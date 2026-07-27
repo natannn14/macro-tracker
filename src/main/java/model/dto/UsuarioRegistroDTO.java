@@ -1,0 +1,21 @@
+package model.dto;
+
+public class UsuarioRegistroDTO {
+    private String nome;
+    private double peso;
+    private double altura;
+    private String equipamentos;
+    private int metaObjetivo;
+
+    // Getters and Setters
+    public String getNome() { return nome; }
+    public void setNome(String nome) { this.nome = nome; }
+    public double getPeso() { return peso; }
+    public void setPeso(double peso) { this.peso = peso; }
+    public double getAltura() { return altura; }
+    public void setAltura(double altura) { this.altura = altura; }
+    public String getEquipamentos() { return equipamentos; }
+    public void setEquipamentos(String equipamentos) { this.equipamentos = equipamentos; }
+    public int getMetaObjetivo() { return metaObjetivo; }
+    public void setMetaObjetivo(int metaObjetivo) { this.metaObjetivo = metaObjetivo; }
+}

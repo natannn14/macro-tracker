@@ -109,45 +109,35 @@ public class Usuario {
     }
 
     public void definirMetaObjetivo(int opcao) {
+        double p, c, g;
         switch (opcao) {
             case 1: //cut agressivo
-                this.metaProteina = this.peso * 2.5;
-                this.metaCarbo = this.peso * 1.5;
-                this.metaGordura = this.peso * 0.7;
+                p = 2.5; c = 1.5; g = 0.7;
                 break;
             case 2: //cut moderado
-                this.metaProteina = this.peso * 2.2;
-                this.metaCarbo = this.peso * 2.5;
-                this.metaGordura = this.peso * 0.8;
+                p = 2.2; c = 2.5; g = 0.8;
                 break;
             case 3: //cut leve
-                this.metaProteina = this.peso * 2.0;
-                this.metaCarbo = this.peso * 3.0;
-                this.metaGordura = this.peso * 0.9;
+                p = 2.0; c = 3.0; g = 0.9;
                 break;
             case 4: //manutenção
-                this.metaProteina = this.peso * 1.8;
-                this.metaCarbo = this.peso * 3.5;
-                this.metaGordura = this.peso * 0.9;
+                p = 1.8; c = 3.5; g = 0.9;
                 break;
             case 5: //bulk leve
-                this.metaProteina = this.peso * 1.8;
-                this.metaCarbo = this.peso * 4.5;
-                this.metaGordura = this.peso * 0.9;
+                p = 1.8; c = 4.5; g = 0.9;
                 break;
             case 6: //bulk moderado
-                this.metaProteina = this.peso * 1.9;
-                this.metaCarbo = this.peso * 5.5;
-                this.metaGordura = this.peso * 1.0;
+                p = 1.9; c = 5.5; g = 1.0;
                 break;
             case 7: //bulk agressivo
-                this.metaProteina = this.peso * 2.0;
-                this.metaCarbo = this.peso * 6.5;
-                this.metaGordura = this.peso * 1.1;
+                p = 2.0; c = 6.5; g = 1.1;
                 break;
             default:
-                throw new IllegalArgumentException("Aviso: Objetivo Inválida");
+                throw new IllegalArgumentException("Aviso: Objetivo Inválido");
         }
+        setMetaProteina(this.peso * p);
+        setMetaCarbo(this.peso * c);
+        setMetaGordura(this.peso * g);
     }
 
     public void adicionarRefeicao(Refeicao refeicao) {
@@ -189,7 +179,8 @@ public class Usuario {
     }
 
     private double validarMeta(double valor, double min, double max) {
-        if (valor >= min && valor <= max) {
+        double epsilon = 0.5; // tolerância para arredondamentos e imprecisão de float
+        if (valor >= (min - epsilon) && valor <= (max + epsilon)) {
             return valor;
         } else throw new IllegalArgumentException("Meta não recomendada");
     }

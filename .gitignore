@@ -32,3 +32,9 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Build & IDE Artifacts ###
+target/
+.idea/
+*.iml
+*.db

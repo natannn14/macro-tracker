@@ -311,6 +311,10 @@ function refreshDailyQuests() {
     const today = new Date().toISOString().slice(0, 10);
     if (currentUser.updatedAt !== today) {
         currentUser.questStatus = [false, false, false, false];
+        currentUser.refeicoes = [];
+        currentUser.water = 0;
+        currentUser.proteinUnlocked = false;
+        currentUser.waterUnlocked = false;
         currentUser.updatedAt = today;
         DB.saveUser(currentUser);
     }

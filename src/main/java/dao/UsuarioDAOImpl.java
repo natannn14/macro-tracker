@@ -78,6 +78,39 @@ public class UsuarioDAOImpl implements UsuarioDAO {
         return null;
     }
 
+    public Usuario buscarPorId(int id) throws SQLException {
+        String sql = "SELECT * FROM usuarios WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, id);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    Usuario user = new Usuario(rs.getString("nome"), rs.getDouble("peso"), rs.getDouble("altura"));
+                    user.setId(rs.getInt("id"));
+                    user.setMetaProteina(rs.getDouble("metaProteina"));
+                    user.setMetaCarbo(rs.getDouble("metaCarbo"));
+                    user.setMetaGordura(rs.getDouble("metaGordura"));
+                    user.setMetaAgua(rs.getDouble("metaAgua"));
+                    user.setNivel(rs.getInt("nivel"));
+                    user.setXp(rs.getInt("xp"));
+                    user.setXpTotal(rs.getInt("xpTotal"));
+                    user.setStreakAtual(rs.getInt("streakAtual"));
+                    String ultimaAtividade = rs.getString("ultimaAtividade");
+                    if (ultimaAtividade != null) {
+                        user.setUltimaAtividade(java.time.LocalDate.parse(ultimaAtividade));
+                    }
+                    user.setRank(rs.getString("rank"));
+                    user.setForma(rs.getString("forma"));
+                    user.setTitulo(rs.getString("titulo"));
+                    user.setEquipamentos(rs.getString("equipamentos"));
+                    return user;
+                }
+            }
+        }
+        return null;
+    }
+
     @Override
     public void atualizar(Usuario usuario) throws SQLException {
         String sql = "UPDATE usuarios SET peso = ?, altura = ?, metaProteina = ?, metaCarbo = ?, metaGordura = ?, metaAgua = ?, nivel = ?, xp = ?, xpTotal = ?, streakAtual = ?, ultimaAtividade = ?, rank = ?, forma = ?, titulo = ?, equipamentos = ? WHERE id = ?";

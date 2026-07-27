@@ -7,6 +7,7 @@ public class Refeicao {
     private String nome;
     private int id;
     private int usuarioId;
+    private java.time.LocalDate dataRegistro = java.time.LocalDate.now();
 
     public Refeicao (String nome, double gramaProt, double gramaCarbo, double gramaGordura) {
         if (nome == null || nome.equals("")) {
@@ -54,4 +55,7 @@ public class Refeicao {
 
     public int getUsuarioId() { return usuarioId; }
     public void setUsuarioId(int usuarioId) { this.usuarioId = usuarioId; }
+
+    public java.time.LocalDate getDataRegistro() { return dataRegistro; }
+    public void setDataRegistro(java.time.LocalDate dataRegistro) { this.dataRegistro = dataRegistro; }
 }

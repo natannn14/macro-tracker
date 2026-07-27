@@ -40,6 +40,7 @@ public class DatabaseConnection {
                 "gramaProt REAL," +
                 "gramaCarbo REAL," +
                 "gramaGordura REAL," +
+                "data_registro TEXT," +
                 "FOREIGN KEY(usuario_id) REFERENCES usuarios(id)" +
                 ");";
 
@@ -47,6 +48,11 @@ public class DatabaseConnection {
              Statement stmt = conn.createStatement()) {
             stmt.execute(sqlUsuario);
             stmt.execute(sqlRefeicao);
+            try {
+                stmt.execute("ALTER TABLE refeicoes ADD COLUMN data_registro TEXT;");
+            } catch (SQLException ignored) {
+                // Coluna já existe
+            }
         } catch (SQLException e) {
             System.out.println("Erro ao inicializar o banco de dados: " + e.getMessage());
         }

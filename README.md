@@ -61,6 +61,8 @@ Para transformar o **Evolua seu Shape** em um produto digital lucrativo e altame
 - [ ] **Visualização de Demo Interativa (Try Before Buying):** Permitir que o usuário teste a adição de uma refeição diretamente na Landing Page antes de efetuar o login ou pagamento.
 
 ### Fase 3: Conectividade & Recursos Avançados
+> ⚠️ **Nota de Segurança / Autenticação:** A versão atual utiliza identificação simples por nome de usuário para priorizar a validação rápida da experiência (MVP). O controle de acesso seguro (com senhas com hash e tokens JWT/sessão) será implementado na Fase 3 e a aplicação não deve ser usada com dados sensíveis até lá.
+
 - [ ] **Backend Unificado em Java REST API:** Substituição do `localStorage` por autenticação em nuvem ligada ao banco de dados SQLite/PostgreSQL.
 - [ ] **Social & Virabilidade:**
   * Rodapé com CTA memorável para compartilhamento de status atual (ex: *"Sou Rank-A Hunter. Desafie o meu shape"*).

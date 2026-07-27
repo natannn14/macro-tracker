@@ -12,7 +12,7 @@ public class RefeicaoDAOImpl implements RefeicaoDAO {
 
     @Override
     public void salvar(Refeicao refeicao) throws SQLException {
-        String sql = "INSERT INTO refeicoes (usuario_id, nome, gramaProt, gramaCarbo, gramaGordura) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO refeicoes (usuario_id, nome, gramaProt, gramaCarbo, gramaGordura, data_registro) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
 
@@ -21,6 +21,7 @@ public class RefeicaoDAOImpl implements RefeicaoDAO {
             pstmt.setDouble(3, refeicao.getProt());
             pstmt.setDouble(4, refeicao.getCarbo());
             pstmt.setDouble(5, refeicao.getGordura());
+            pstmt.setString(6, refeicao.getDataRegistro() != null ? refeicao.getDataRegistro().toString() : java.time.LocalDate.now().toString());
 
             int affectedRows = pstmt.executeUpdate();
             if (affectedRows == 0) {
@@ -53,6 +54,10 @@ public class RefeicaoDAOImpl implements RefeicaoDAO {
                     );
                     ref.setId(rs.getInt("id"));
                     ref.setUsuarioId(rs.getInt("usuario_id"));
+                    String dataStr = rs.getString("data_registro");
+                    if (dataStr != null && !dataStr.isEmpty()) {
+                        ref.setDataRegistro(java.time.LocalDate.parse(dataStr));
+                    }
                     refeicoes.add(ref);
                 }
             }
