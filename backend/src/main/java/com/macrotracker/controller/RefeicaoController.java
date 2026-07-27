@@ -31,6 +31,14 @@ public class RefeicaoController {
         // Refetch do usuário para pegar estado atualizado e na mesma sessão do Hibernate
         Usuario usuario = usuarioRepository.findById(authUsuario.getId()).orElseThrow();
 
+        // Paywall: Limite de 3 refeições para Rank-E (Iniciantes/Grátis)
+        if (Usuario.RANK_E.equals(usuario.getRank())) {
+            long refeicoesHoje = refeicaoRepository.findByUsuarioIdAndDataRegistro(usuario.getId(), LocalDate.now()).size();
+            if (refeicoesHoje >= 3) {
+                return ResponseEntity.status(403).body("Paywall: Caçadores Rank-E só podem registrar 3 refeições por dia. Faça o upgrade para Rank-D para desbloquear.");
+            }
+        }
+
         // 1. Cria a refeição
         Refeicao refeicao = new Refeicao(req.nome(), req.proteina(), req.carboidrato(), req.gordura(), usuario);
         refeicaoRepository.save(refeicao);

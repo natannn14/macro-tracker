@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 
 const Register = () => {
+  const location = useLocation();
+  const prefillEmail = location.state?.prefillEmail || '';
+
   const [formData, setFormData] = useState({
-    nome: '', email: '', senha: '', peso: '', altura: '', objetivo: 4
+    nome: '', email: prefillEmail, senha: '', peso: '', altura: '', objetivo: 4
   });
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -32,7 +35,7 @@ const Register = () => {
         <h2>Cadastro de Caçador</h2>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
           <input name="nome" placeholder="Nome" onChange={handleChange} required style={{ padding: '0.8rem' }} />
-          <input name="email" type="email" placeholder="Email" onChange={handleChange} required style={{ padding: '0.8rem' }} />
+          <input name="email" type="email" placeholder="Email" value={formData.email} onChange={handleChange} required style={{ padding: '0.8rem' }} />
           <input name="senha" type="password" placeholder="Senha" onChange={handleChange} required style={{ padding: '0.8rem' }} />
           <input name="peso" type="number" step="0.1" placeholder="Peso (kg)" onChange={handleChange} required style={{ padding: '0.8rem' }} />
           <input name="altura" type="number" step="0.01" placeholder="Altura (m)" onChange={handleChange} required style={{ padding: '0.8rem' }} />
