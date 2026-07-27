@@ -108,36 +108,82 @@ public class Usuario {
         this.metaAgua = validarMetaAgua(metaAgua);
     }
 
-    public void definirMetaObjetivo(int opcao) {
-        double p, c, g;
-        switch (opcao) {
-            case 1: //cut agressivo
-                p = 2.5; c = 1.5; g = 0.7;
-                break;
-            case 2: //cut moderado
-                p = 2.2; c = 2.5; g = 0.8;
-                break;
-            case 3: //cut leve
-                p = 2.0; c = 3.0; g = 0.9;
-                break;
-            case 4: //manutenção
-                p = 1.8; c = 3.5; g = 0.9;
-                break;
-            case 5: //bulk leve
-                p = 1.8; c = 4.5; g = 0.9;
-                break;
-            case 6: //bulk moderado
-                p = 1.9; c = 5.5; g = 1.0;
-                break;
-            case 7: //bulk agressivo
-                p = 2.0; c = 6.5; g = 1.1;
-                break;
-            default:
-                throw new IllegalArgumentException("Aviso: Objetivo Inválido");
+    // espelha getRank() em app.js — manter sincronizado até a unificação de backend
+    public static final int XP_RANK_SS = 4200;
+    public static final int XP_RANK_S  = 2800;
+    public static final int XP_RANK_A  = 1800;
+    public static final int XP_RANK_B  = 1000;
+    public static final int XP_RANK_C  = 500;
+    public static final int XP_RANK_D  = 200;
+
+    public static final String RANK_SS = "SS-Rank";
+    public static final String RANK_S  = "S-Rank";
+    public static final String RANK_A  = "A-Rank";
+    public static final String RANK_B  = "B-Rank";
+    public static final String RANK_C  = "C-Rank";
+    public static final String RANK_D  = "D-Rank";
+    public static final String RANK_E  = "E-Rank";
+
+    // espelha getForma() em app.js — manter sincronizado até a unificação de backend
+    public static final int STREAK_FORMA_DEUS     = 21;
+    public static final int STREAK_FORMA_LENDARIO = 14;
+    public static final int STREAK_FORMA_ELITE    = 7;
+    public static final int STREAK_FORMA_AVANCADO = 4;
+
+    public static final String FORMA_DEUS      = "Deus";
+    public static final String FORMA_LENDARIO  = "Lendário";
+    public static final String FORMA_ELITE     = "Elite";
+    public static final String FORMA_AVANCADO  = "Avançado";
+    public static final String FORMA_INICIANTE = "Iniciante";
+
+    // espelha getTitulo() em app.js — manter sincronizado até a unificação de backend
+    public static final String TITULO_MESTRE_SHAPE         = "Mestre do Shape";
+    public static final String TITULO_SENHOR_ROTINA        = "Senhor da Rotina";
+    public static final String TITULO_GUARDIAO_CONSISTENCIA = "Guardião da Consistência";
+    public static final String TITULO_HEROI_HABITO         = "Herói do Hábito";
+    public static final String TITULO_NEOFITO              = "Neófito";
+
+    // espelha calcularMetas() em app.js — manter sincronizado até a unificação de backend
+    public enum ObjetivoNutricional {
+        CUTTING_AGRESSIVO(1, 2.5, 1.5, 0.7),
+        CUTTING_MODERADO(2, 2.2, 2.5, 0.8),
+        CUTTING_LEVE(3, 2.0, 3.0, 0.9),
+        MANUTENCAO(4, 1.8, 3.5, 0.9),
+        BULKING_LEVE(5, 1.8, 4.5, 0.9),
+        BULKING_MODERADO(6, 1.9, 5.5, 1.0),
+        BULKING_AGRESSIVO(7, 2.0, 6.5, 1.1);
+
+        private final int codigo;
+        private final double multProteina;
+        private final double multCarbo;
+        private final double multGordura;
+
+        ObjetivoNutricional(int codigo, double multProteina, double multCarbo, double multGordura) {
+            this.codigo = codigo;
+            this.multProteina = multProteina;
+            this.multCarbo = multCarbo;
+            this.multGordura = multGordura;
         }
-        setMetaProteina(this.peso * p);
-        setMetaCarbo(this.peso * c);
-        setMetaGordura(this.peso * g);
+
+        public int getCodigo() { return codigo; }
+        public double getMultProteina() { return multProteina; }
+        public double getMultCarbo() { return multCarbo; }
+        public double getMultGordura() { return multGordura; }
+
+        public static ObjetivoNutricional porCodigo(int codigo) {
+            for (ObjetivoNutricional obj : values()) {
+                if (obj.codigo == codigo) return obj;
+            }
+            throw new IllegalArgumentException("Aviso: Objetivo Inválido");
+        }
+    }
+
+    // espelha calcularMetas() em app.js — manter sincronizado até a unificação de backend
+    public void definirMetaObjetivo(int opcao) {
+        ObjetivoNutricional obj = ObjetivoNutricional.porCodigo(opcao);
+        setMetaProteina(this.peso * obj.getMultProteina());
+        setMetaCarbo(this.peso * obj.getMultCarbo());
+        setMetaGordura(this.peso * obj.getMultGordura());
     }
 
     public void adicionarRefeicao(Refeicao refeicao) {
@@ -316,49 +362,52 @@ public class Usuario {
         atualizarTitulo();
     }
 
+    // espelha getRank() em app.js — manter sincronizado até a unificação de backend
     private void atualizarRank() {
-        if (xpTotal >= 4200) {
-            rank = "SS-Rank";
-        } else if (xpTotal >= 2800) {
-            rank = "S-Rank";
-        } else if (xpTotal >= 1800) {
-            rank = "A-Rank";
-        } else if (xpTotal >= 1000) {
-            rank = "B-Rank";
-        } else if (xpTotal >= 500) {
-            rank = "C-Rank";
-        } else if (xpTotal >= 200) {
-            rank = "D-Rank";
+        if (xpTotal >= XP_RANK_SS) {
+            rank = RANK_SS;
+        } else if (xpTotal >= XP_RANK_S) {
+            rank = RANK_S;
+        } else if (xpTotal >= XP_RANK_A) {
+            rank = RANK_A;
+        } else if (xpTotal >= XP_RANK_B) {
+            rank = RANK_B;
+        } else if (xpTotal >= XP_RANK_C) {
+            rank = RANK_C;
+        } else if (xpTotal >= XP_RANK_D) {
+            rank = RANK_D;
         } else {
-            rank = "E-Rank";
+            rank = RANK_E;
         }
     }
 
+    // espelha getForma() em app.js — manter sincronizado até a unificação de backend
     private void atualizarForma() {
-        if (streakAtual >= 21) {
-            forma = "Deus";
-        } else if (streakAtual >= 14) {
-            forma = "Lendário";
-        } else if (streakAtual >= 7) {
-            forma = "Elite";
-        } else if (streakAtual >= 4) {
-            forma = "Avançado";
+        if (streakAtual >= STREAK_FORMA_DEUS) {
+            forma = FORMA_DEUS;
+        } else if (streakAtual >= STREAK_FORMA_LENDARIO) {
+            forma = FORMA_LENDARIO;
+        } else if (streakAtual >= STREAK_FORMA_ELITE) {
+            forma = FORMA_ELITE;
+        } else if (streakAtual >= STREAK_FORMA_AVANCADO) {
+            forma = FORMA_AVANCADO;
         } else {
-            forma = "Iniciante";
+            forma = FORMA_INICIANTE;
         }
     }
 
+    // espelha getTitulo() em app.js — manter sincronizado até a unificação de backend
     private void atualizarTitulo() {
-        if (rank.equals("SS-Rank") || forma.equals("Deus")) {
-            titulo = "Mestre do Shape";
-        } else if (rank.equals("S-Rank")) {
-            titulo = "Senhor da Rotina";
-        } else if (forma.equals("Lendário")) {
-            titulo = "Guardião da Consistência";
-        } else if (forma.equals("Elite")) {
-            titulo = "Herói do Hábito";
+        if (rank.equals(RANK_SS) || forma.equals(FORMA_DEUS)) {
+            titulo = TITULO_MESTRE_SHAPE;
+        } else if (rank.equals(RANK_S)) {
+            titulo = TITULO_SENHOR_ROTINA;
+        } else if (forma.equals(FORMA_LENDARIO)) {
+            titulo = TITULO_GUARDIAO_CONSISTENCIA;
+        } else if (forma.equals(FORMA_ELITE)) {
+            titulo = TITULO_HEROI_HABITO;
         } else {
-            titulo = "Neófito";
+            titulo = TITULO_NEOFITO;
         }
     }
 
