@@ -1,0 +1,5 @@
+service\MacroService.class
+dao\RefeicaoDAOImpl.class
+dao\RefeicaoDAO.class
+dao\DatabaseConnection.class
+model\Refeicao.class

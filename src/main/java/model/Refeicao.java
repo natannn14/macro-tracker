@@ -1,10 +1,12 @@
-package main.java.model;
+package model;
 
 public class Refeicao {
     private double gramaProt;
     private double gramaCarbo;
     private double gramaGordura;
     private String nome;
+    private int id;
+    private int usuarioId;
 
     public Refeicao (String nome, double gramaProt, double gramaCarbo, double gramaGordura) {
         if (nome == null || nome.equals("")) {
@@ -46,4 +48,10 @@ public class Refeicao {
             return quantMacro;
         } else throw new IllegalArgumentException("Aviso: MacroNutriente negativo");
     }
+
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public int getUsuarioId() { return usuarioId; }
+    public void setUsuarioId(int usuarioId) { this.usuarioId = usuarioId; }
 }
