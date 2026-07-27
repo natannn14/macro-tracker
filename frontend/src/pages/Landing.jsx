@@ -39,7 +39,7 @@ const Landing = () => {
           maxWidth: '600px',
           margin: '0 auto 3rem'
         }}>
-          92% falham na dieta. O Macro Tracker gamifica sua rotina e te transforma na elite. Desperte como um Caçador hoje.
+          A consistência é o maior desafio. O Macro Tracker gamifica sua rotina e te transforma na elite. Desperte como um Caçador hoje.
         </p>
 
         <form 
