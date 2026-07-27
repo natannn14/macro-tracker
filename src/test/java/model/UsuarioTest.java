@@ -73,11 +73,11 @@ public class UsuarioTest {
         user.adicionarXp(250);
         assertEquals(Usuario.RANK_D, user.getRank());
 
-        user.adicionarXp(2600); // xpTotal = 2850
+        user.adicionarXp(2600); // xpTotal = 2850 (S-Rank)
         assertEquals(Usuario.RANK_S, user.getRank());
         assertEquals(Usuario.TITULO_SENHOR_ROTINA, user.getTitulo());
 
-        // Transição de Forma por Streak (Iniciante -> Avançado -> Elite -> Lendário -> Deus)
+        // Com S-Rank ativo, a prioridade do título é TITULO_SENHOR_ROTINA até a forma Deus
         LocalDate inicio = LocalDate.of(2026, 7, 1);
         for (int i = 0; i < 4; i++) {
             user.atualizarStreak(inicio.plusDays(i));
@@ -90,14 +90,14 @@ public class UsuarioTest {
         }
         assertEquals(7, user.getStreakAtual());
         assertEquals(Usuario.FORMA_ELITE, user.getForma());
-        assertEquals(Usuario.TITULO_HEROI_HABITO, user.getTitulo());
+        assertEquals(Usuario.TITULO_SENHOR_ROTINA, user.getTitulo());
 
         for (int i = 7; i < 14; i++) {
             user.atualizarStreak(inicio.plusDays(i));
         }
         assertEquals(14, user.getStreakAtual());
         assertEquals(Usuario.FORMA_LENDARIO, user.getForma());
-        assertEquals(Usuario.TITULO_GUARDIAO_CONSISTENCIA, user.getTitulo());
+        assertEquals(Usuario.TITULO_SENHOR_ROTINA, user.getTitulo());
 
         for (int i = 14; i < 21; i++) {
             user.atualizarStreak(inicio.plusDays(i));
@@ -105,5 +105,28 @@ public class UsuarioTest {
         assertEquals(21, user.getStreakAtual());
         assertEquals(Usuario.FORMA_DEUS, user.getForma());
         assertEquals(Usuario.TITULO_MESTRE_SHAPE, user.getTitulo());
+    }
+
+    @Test
+    public void testTransicaoTituloPorStreakSemSRank() {
+        Usuario novato = new Usuario("Novato", 60.0, 1.70);
+        assertEquals(Usuario.RANK_E, novato.getRank());
+        assertEquals(Usuario.TITULO_NEOFITO, novato.getTitulo());
+
+        LocalDate inicio = LocalDate.of(2026, 7, 1);
+
+        // Streak 7 -> Elite -> Herói do Hábito
+        for (int i = 0; i < 7; i++) {
+            novato.atualizarStreak(inicio.plusDays(i));
+        }
+        assertEquals(Usuario.FORMA_ELITE, novato.getForma());
+        assertEquals(Usuario.TITULO_HEROI_HABITO, novato.getTitulo());
+
+        // Streak 14 -> Lendário -> Guardião da Consistência
+        for (int i = 7; i < 14; i++) {
+            novato.atualizarStreak(inicio.plusDays(i));
+        }
+        assertEquals(Usuario.FORMA_LENDARIO, novato.getForma());
+        assertEquals(Usuario.TITULO_GUARDIAO_CONSISTENCIA, novato.getTitulo());
     }
 }
