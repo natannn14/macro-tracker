@@ -99,7 +99,7 @@ public class MacroTrackerController {
         }
         List<Refeicao> historico = refeicaoDAO.buscarPorUsuario(user.getId());
         for (Refeicao r : historico) {
-            if (r.getDataRegistro() == null || r.getDataRegistro().equals(hoje)) {
+            if (r.getDataRegistro() != null && r.getDataRegistro().equals(hoje)) {
                 user.adicionarRefeicao(r);
             }
         }
