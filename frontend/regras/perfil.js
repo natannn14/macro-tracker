@@ -1,6 +1,6 @@
 // O perfil salvo: como nasce no cadastro e como um perfil antigo é atualizado.
 import { missoesDoDia } from './dia.js';
-import { calcularMetas, metaDeAgua } from './nutricao.js';
+import { calcularMetas, metaDeAgua, protegerMetas } from './nutricao.js';
 import { SERIES_DE_QUEM_JA_USAVA } from './porte.js';
 import { DIAS_POR_ESCUDO, MAXIMO_DE_ESCUDOS, RANK_INICIAL, posicaoDoRank } from './progresso.js';
 
@@ -81,5 +81,7 @@ export function migrarPerfil(perfil, hoje) {
     atual.escudos ??= Math.min(MAXIMO_DE_ESCUDOS, Math.floor(atual.streak / DIAS_POR_ESCUDO));
     // O porte chegou na fase 12, com um começo mais magro: quem já usava o app parte do herói que conhecia.
     if (atual.seriesDePorte === undefined) Object.assign(atual, { seriesDePorte: SERIES_DE_QUEM_JA_USAVA, porteDesde: hoje });
+    // As proteções das metas também valem para quem se cadastrou antes delas.
+    if (atual.onboardingCompleted) Object.assign(atual, protegerMetas(atual));
     return atual;
 }

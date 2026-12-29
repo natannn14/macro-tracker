@@ -15,6 +15,7 @@ Vêm de reclamações reais de quem usa apps de treino, dieta e hidratação. **
 7. **Os dados são da pessoa.** Ficam no aparelho, e exportar ou restaurar é sempre grátis.
 8. **Aviso só no horário que a pessoa escolher.** Sem servidor, lembrete com o app fechado não é confiável: não prometa.
 9. **Limitação ou dor só filtra exercícios.** O app não trata lesão.
+10. **Metas com proteção.** Nunca menos de 1.500 kcal nem mais de 220 g de proteína, e o cadastro é para maiores de 18.
 
 ## Dinheiro
 

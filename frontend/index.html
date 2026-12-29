@@ -35,6 +35,20 @@
     <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
 </defs></svg>
 
+    <div id="sem-salvar" class="erro" role="alert" hidden><p>Não consegui salvar. Libere espaço no celular e exporte um backup em Ajustes.</p><button id="btn-sem-salvar">Entendi</button></div>
+
+    <section id="screen-resgate" class="screen">
+        <div class="miolo">
+            <h1 class="titulo">Seus dados não abriram</h1>
+            <p>Nada foi apagado. Primeiro guarde uma cópia do que está salvo. Depois restaure um backup, se tiver um.</p>
+            <div class="pilha">
+                <button id="btn-resgate-copia" class="principal">Guardar cópia dos dados</button>
+                <button id="btn-resgate-restaurar">Restaurar backup</button>
+                <button id="btn-resgate-apagar">Apagar e começar de novo</button>
+            </div>
+        </div>
+    </section>
+
     <section id="screen-login" class="screen active">
         <div class="miolo">
             <h1 class="marca">Shape Hero</h1>
@@ -71,6 +85,8 @@
                 <label class="campo">Peso (kg)
                     <input type="number" inputmode="decimal" id="input-peso" step="0.1" min="30" max="300">
                 </label>
+                <button id="btn-maior" class="interruptor" aria-pressed="false"><span>Tenho 18 anos ou mais</span><span class="num" id="maior-text">não</span></button>
+                <p class="nota">O app é para maiores de 18. As metas são uma estimativa pelo peso e não substituem um nutricionista.</p>
                 <button id="btn-step2-next" class="principal">Continuar</button>
             </div>
 

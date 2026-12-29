@@ -78,6 +78,13 @@ describe('perfil de versão anterior', () => {
         assert.equal(migrarPerfil(novoPerfil({ streak: 40, escudos: 0 }), HOJE).escudos, 0); // já gastou
     });
 
+    test('metas antigas abaixo do mínimo são corrigidas ao abrir', () => {
+        const u = migrarPerfil(novoPerfil({ metaProteina: 113, metaCarbo: 68, metaGordura: 32 }), HOJE);
+        assert.equal(Math.round(u.metaProteina * 4 + u.metaCarbo * 4 + u.metaGordura * 9), 1500);
+        assert.deepEqual(migrarPerfil(u, HOJE), u);
+        assert.equal(migrarPerfil(novoPerfil({ metaProteina: 500 }), HOJE).metaProteina, 220);
+    });
+
     test('dia salvo em UTC à frente é trazido para hoje', () => {
         const { ultimoDiaAtivo, ...antigo } = novoPerfil({ updatedAt: '2026-12-11', refeicoes: [LANCHE] });
         assert.equal(migrarPerfil(antigo, HOJE).ultimoDiaAtivo, HOJE);

@@ -40,6 +40,14 @@ function mudar(novo) {
     desenharTreino();
 }
 
+/** O treino foi mudado por outra janela do app: acompanha, ou sai se ele acabou. */
+export function acompanharTreino() {
+    if (!$('screen-treino').classList.contains('active')) return;
+    if (usuario().treinoAtual) return desenharTreino();
+    $('fim-modal').close();
+    mostrarTela('dashboard');
+}
+
 function desenharTreino() {
     const { treinoAtual: t } = usuario();
     if (!t) return;

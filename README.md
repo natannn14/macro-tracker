@@ -51,7 +51,7 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 | `frontend/app.js` | Liga as telas e abre o último perfil. | tudo |
 
 - Toda mudança segue o mesmo caminho: a tela chama uma regra, que devolve um perfil novo, e `salvar()` (ou `registrar()`, quando rende XP) grava e redesenha.
-- Arquivo novo entra na lista `ASSETS` de `frontend/service-worker.js`, para o app abrir sem internet. Um teste avisa se faltar.
+- Arquivo novo entra na lista `ASSETS` de `frontend/service-worker.js`, para o app abrir sem internet. Um teste avisa se faltar. Cada publicação vira um pacote fechado no celular, que entra na abertura seguinte do app.
 - A cada merge na `main`, o GitHub Actions roda os testes e, se passarem, publica a pasta `frontend/`.
 
 ## Antes de lançar

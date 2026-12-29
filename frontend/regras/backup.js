@@ -72,6 +72,7 @@ const CAMPOS = {
     seriesDePorte: opcional(ehNumero),
     porteDesde: opcional(ehDia),
     medidas: opcional(ehMedidas),
+    maiorDeIdade: opcional(ehSimOuNao),
     comTecnicas: opcional(ehSimOuNao),
     semRir: opcional(ehSimOuNao),
     semSugestoes: opcional(ehSimOuNao),

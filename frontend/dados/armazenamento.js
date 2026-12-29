@@ -3,11 +3,32 @@
 const CHAVE_PERFIS = 'esh_users';
 const CHAVE_ABERTO = 'esh_perfil_aberto';
 
-/** Todos os perfis: { nome: perfil }. */
+/** Todos os perfis: { nome: perfil }. Dá erro quando o que está salvo não pode ser lido: confira com dadosIlegiveis(). */
 export function lerPerfis() {
-    return JSON.parse(localStorage.getItem(CHAVE_PERFIS) || '{}');
+    const perfis = JSON.parse(localStorage.getItem(CHAVE_PERFIS) || '{}');
+    if (typeof perfis !== 'object' || perfis === null || Array.isArray(perfis)) throw new Error('perfis ilegíveis');
+    return perfis;
 }
 
+export function dadosIlegiveis() {
+    try {
+        lerPerfis();
+        return false;
+    } catch {
+        return true;
+    }
+}
+
+/** O que está salvo, do jeito que está, para recuperar depois. */
+export const textoSalvo = () => localStorage.getItem(CHAVE_PERFIS) ?? '';
+
+/** Só os perfis que existem mesmo: um nome como 'constructor' não pode achar nada herdado. */
+export function lerPerfil(nome) {
+    const perfis = lerPerfis();
+    return Object.hasOwn(perfis, nome) ? perfis[nome] : undefined;
+}
+
+/** Dá erro se o aparelho recusar a gravação ou se os dados salvos estiverem ilegíveis, para não apagá-los. */
 export function guardarPerfil(perfil) {
     localStorage.setItem(CHAVE_PERFIS, JSON.stringify({ ...lerPerfis(), [perfil.nome]: perfil }));
 }
@@ -24,6 +45,8 @@ export function perfilLembrado() {
 }
 
 export function lembrarPerfil(nome) {
-    if (nome) localStorage.setItem(CHAVE_ABERTO, nome);
-    else localStorage.removeItem(CHAVE_ABERTO);
+    try {
+        if (nome) localStorage.setItem(CHAVE_ABERTO, nome);
+        else localStorage.removeItem(CHAVE_ABERTO);
+    } catch { /* é só um atalho: sem ele, a pessoa digita o nome */ }
 }

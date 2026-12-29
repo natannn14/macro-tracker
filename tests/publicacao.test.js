@@ -19,3 +19,9 @@ test('regras não conhecem dados nem telas, e dados não conhecem telas', () => 
         .filter((c) => c.startsWith(`${pasta}/`) && c.endsWith('.js') && texto(c).includes(`'../${proibida}/`));
     assert.deepEqual([...importa('regras', 'dados'), ...importa('regras', 'telas'), ...importa('dados', 'telas')], []);
 });
+
+test('o deploy carimba a versão do service worker, para cada publicação ser um pacote novo', () => {
+    const fluxo = readFileSync(new URL('../.github/workflows/publicar.yml', import.meta.url), 'utf8');
+    assert.match(texto('service-worker.js'), /const VERSAO = '__VERSAO__';/);
+    assert.match(fluxo, /sed -i "s\/'__VERSAO__'\//);
+});

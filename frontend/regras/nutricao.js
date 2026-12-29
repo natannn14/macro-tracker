@@ -16,6 +16,17 @@ const POR_QUILO = {
 };
 const PARA_MANTER = { prot: 1.8, carbo: 3.5, gordura: 0.9 }; // o prazo não muda nada
 const LITROS_POR_QUILO = 0.04;
+
+// Proteção: a conta só usa o peso, então ela não pode sugerir pouco demais nem um exagero de proteína.
+export const MINIMO_DE_KCAL = 1500;
+export const MAXIMO_DE_PROTEINA = 220;
+
+/** Limita a proteína e completa com carbo o que faltar para o mínimo de calorias. */
+export function protegerMetas({ metaProteina, metaCarbo, metaGordura }) {
+    const proteina = Math.min(metaProteina, MAXIMO_DE_PROTEINA);
+    const falta = MINIMO_DE_KCAL - calcularKcal({ prot: proteina, carbo: metaCarbo, gordura: metaGordura });
+    return { metaProteina: proteina, metaCarbo: falta > 0 ? metaCarbo + falta / 4 : metaCarbo, metaGordura };
+}
 export const PESO_PADRAO = 70; // para quem prefere não dizer o peso
 const MAXIMO_DE_LITROS = 6; // água demais também faz mal
 
@@ -32,9 +43,7 @@ export function calcularMetas(peso, objetivo, prazo) {
     const { prot, carbo, gordura } = POR_QUILO[objetivo]?.[prazo] ?? PARA_MANTER;
     const quilos = peso ?? PESO_PADRAO;
     return {
-        metaProteina: quilos * prot,
-        metaCarbo: quilos * carbo,
-        metaGordura: quilos * gordura,
+        ...protegerMetas({ metaProteina: quilos * prot, metaCarbo: quilos * carbo, metaGordura: quilos * gordura }),
         metaAgua: metaDeAgua(peso),
     };
 }
@@ -46,6 +55,12 @@ const FOLGA_DA_META = 0.1;
 export function faixaDaMeta(meta, passo = 5) {
     const redondo = (valor) => Math.round(valor / passo) * passo;
     return [redondo(meta * (1 - FOLGA_DA_META)), redondo(meta * (1 + FOLGA_DA_META))];
+}
+
+/** A faixa das calorias: o começo dela também respeita o mínimo. */
+export function faixaDeKcal(meta) {
+    const [min, max] = faixaDaMeta(meta, 50);
+    return [Math.max(min, MINIMO_DE_KCAL), max];
 }
 
 /** Usa as calorias da tabela quando há: elas contam o álcool e descontam a fibra. */

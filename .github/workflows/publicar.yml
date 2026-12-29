@@ -33,6 +33,10 @@ jobs:
     concurrency: pages
     steps:
       - uses: actions/checkout@v5
+      # Cada publicação vira um pacote novo no celular. Falha o deploy se o número não entrar.
+      - run: |
+          sed -i "s/'__VERSAO__'/'${GITHUB_SHA::12}'/" frontend/service-worker.js
+          grep -q "const VERSAO = '${GITHUB_SHA::12}'" frontend/service-worker.js
       - uses: actions/upload-pages-artifact@v4
         with:
           path: frontend

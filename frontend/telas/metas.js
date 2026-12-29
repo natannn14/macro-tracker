@@ -1,6 +1,6 @@
 // "Ajustar metas": peso (opcional), objetivo e prazo, com a prévia do que muda.
 import { salvar, usuario } from '../dados/estado.js';
-import { PESO_PADRAO, calcularKcal, calcularMetas, faixaDaMeta } from '../regras/nutricao.js';
+import { PESO_PADRAO, calcularKcal, calcularMetas, faixaDaMeta, faixaDeKcal } from '../regras/nutricao.js';
 import { mudarMetas, validarPeso } from '../regras/perfil.js';
 import { $, avisar, criarOpcao, lerPeso } from './base.js';
 
@@ -34,7 +34,7 @@ function desenharPrevia() {
     $('metas-previa').hidden = Boolean(erro);
     if (erro) return;
     const { metaProteina, metaCarbo, metaGordura } = calcularMetas(peso, rascunho.goalType, rascunho.duration);
-    const [min, max] = faixaDaMeta(calcularKcal({ prot: metaProteina, carbo: metaCarbo, gordura: metaGordura }), 50);
+    const [min, max] = faixaDeKcal(calcularKcal({ prot: metaProteina, carbo: metaCarbo, gordura: metaGordura }));
     const faixa = (meta) => faixaDaMeta(meta).join(' a ');
     $('metas-previa').textContent = `${peso === null ? `Sem o peso, usamos ${PESO_PADRAO} kg. ` : ''}Por dia: ${min.toLocaleString('pt-BR')} a ${max.toLocaleString('pt-BR')} kcal, ${faixa(metaProteina)} g de proteína, ${faixa(metaCarbo)} g de carbo e ${faixa(metaGordura)} g de gordura.`;
 }
