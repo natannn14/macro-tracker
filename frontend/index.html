@@ -71,7 +71,7 @@
     <section id="screen-onboarding" class="screen">
         <div class="miolo">
             <div class="passos" role="img" aria-label="Etapas do cadastro">
-                <i class="progress-step" data-step="1"></i><i class="progress-step" data-step="2"></i><i class="progress-step" data-step="3"></i><i class="progress-step" data-step="4"></i><i class="progress-step" data-step="5"></i>
+                <i class="progress-step" data-step="1"></i><i class="progress-step" data-step="2"></i><i class="progress-step" data-step="3"></i><i class="progress-step" data-step="4"></i><i class="progress-step" data-step="5"></i><i class="progress-step" data-step="6"></i>
             </div>
 
             <div id="onboarding-step-1" class="onboarding-step active">
@@ -123,10 +123,17 @@
             </div>
 
             <div id="onboarding-step-5" class="onboarding-step">
+                <h2>Você já treina?</h2>
+                <p>Não tem resposta errada. Dá para mudar depois.</p>
+                <div id="perfil-cadastro"></div>
+                <button id="btn-step5-next" class="principal">Continuar</button>
+            </div>
+
+            <div id="onboarding-step-6" class="onboarding-step">
                 <h2>Em quais dias você treina?</h2>
                 <p>O app monta seus treinos a partir daqui. Dá para mudar depois.</p>
                 <div id="plano-cadastro"></div>
-                <button id="btn-step5-finish" class="principal">Montar meus treinos</button>
+                <button id="btn-step6-finish" class="principal">Montar meus treinos</button>
             </div>
         </div>
     </section>
@@ -154,11 +161,12 @@
                         <h2>Sua semana</h2>
                         <p id="divisao-text"></p>
                         <ul class="semana" id="semana"></ul>
-                        <button class="largo" data-ajustar-plano>Ajustar divisão</button>
+                        <button class="largo" data-ajustar-plano>Ajustar meu treino</button>
                     </section>
                     <section class="bloco" id="treinos-bloco">
                         <h2>Seus treinos</h2>
                         <ul class="lista" id="treinos-lista"></ul>
+                        <button class="largo" data-termo="">Palavras do treino</button>
                     </section>
                     <section class="bloco">
                         <p id="header-name"></p>
@@ -291,9 +299,12 @@
     </dialog>
 
     <dialog id="plano-modal" aria-labelledby="plano-title">
-        <div class="lado"><h2 id="plano-title">Sua divisão</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
-        <p>Em quais dias você treina?</p>
+        <div class="lado"><h2 id="plano-title">Seu treino</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p class="pergunta">Em quais dias você treina?</p>
         <div id="plano-ajuste"></div>
+        <p class="pergunta">Sua experiência</p>
+        <div id="perfil-ajuste"></div>
+        <p class="nota">Mudar a experiência ou o foco remonta seus treinos. Cargas, histórico e recordes continuam.</p>
         <button id="btn-save-plan" class="principal">Salvar</button>
     </dialog>
 
@@ -306,6 +317,7 @@
         </div>
         <p id="exercicio-falta">O gráfico aparece a partir do segundo treino com este exercício.</p>
         <p class="nota" id="exercicio-modo"></p>
+        <button class="mais-serie" data-termo="forca">Entender força estimada</button>
         <ul class="lista" id="exercicio-dias"></ul>
     </dialog>
 
@@ -315,6 +327,21 @@
             <input type="search" id="busca" autocomplete="off" maxlength="40">
         </label>
         <ul class="lista biblioteca" id="biblioteca"></ul>
+    </dialog>
+
+    <dialog id="termos-modal" aria-labelledby="termos-title">
+        <div class="lado"><h2 id="termos-title">Palavras do treino</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <dl class="termos">
+            <dt id="termo-serie">Série</dt><dd>Um grupo de repetições seguidas, sem parar. "3 séries de 10" é fazer 10 vezes, descansar, e repetir até completar 3 grupos.</dd>
+            <dt id="termo-repeticao">Repetição (reps)</dt><dd>Fazer o movimento completo uma vez: ir e voltar.</dd>
+            <dt id="termo-carga">Carga</dt><dd>O peso que você usa, em quilos. Anote sempre do mesmo jeito: por exemplo, o peso de um halter.</dd>
+            <dt id="termo-rir">RIR</dt><dd>Quantas repetições ainda sairiam quando você parou. Se fez 10 e faria mais 2, o RIR é 2. RIR 0 é não conseguir mais nenhuma. Começando agora, pare com 3 sobrando: dá resultado e é mais seguro.</dd>
+            <dt id="termo-descanso">Descanso</dt><dd>A pausa entre as séries. Ela recupera a força para a próxima. O app conta o tempo por você.</dd>
+            <dt id="termo-divisao">Divisão</dt><dd>Como os músculos são separados pelos dias. "Superior e inferior" treina braços e tronco num dia e pernas no outro.</dd>
+            <dt id="termo-volume">Volume</dt><dd>Carga vezes repetições, somando todas as séries. Mostra quanto trabalho você fez no treino.</dd>
+            <dt id="termo-forca">Força estimada</dt><dd>Um cálculo de quanto você levantaria uma vez só. Serve para comparar treinos diferentes; não precisa testar na prática.</dd>
+            <dt id="termo-sequencia">Sequência</dt><dd>Dias seguidos com treino, refeição ou descanso planejado. Uma falta corta pela metade, mas não zera.</dd>
+        </dl>
     </dialog>
 
     <!-- Conquista: o único lugar com carimbo e corte diagonal. -->

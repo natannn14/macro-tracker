@@ -227,7 +227,20 @@ details button { margin-bottom: 14px; }
 .dias [aria-pressed=true] + [aria-pressed=true] { border-left-color: var(--papel); }
 .dias [aria-pressed=true], .rir [aria-pressed=true] { background: var(--tinta); color: var(--papel); }
 
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 14px; }
+.chip { padding: 0 4px; }
+.chip[aria-pressed=true] { background: var(--tinta); color: var(--papel); }
+
+.termos dt { margin-top: 14px; font-weight: 900; font-size: 18px; }
+.termos dt.marcado { padding: 4px 8px; background: var(--amarelo); }
+.termos dd { margin: 4px 0 0; }
+
 /* ---------- Treino ---------- */
+
+.dica { margin: 4px 0 10px; padding: 10px 12px; border-left: 6px solid var(--tinta); background: var(--papel-escuro); font-size: 15px; color: var(--tinta); }
+.dica p { color: inherit; }
+.dica button { margin-top: 8px; }
+.pergunta-linha { align-items: center; margin-top: 4px; }
 
 .treino-topo {
     position: sticky;
@@ -338,6 +351,7 @@ dialog {
 dialog::backdrop { background: rgba(20, 20, 20, .6); }
 dialog > .lado { align-items: center; }
 dialog h2 { font-size: 30px; }
+dialog > .principal { margin-top: 14px; }
 .previa { margin: 12px 0; font-weight: 700; color: var(--tinta); }
 .erro { margin-bottom: 12px; font-weight: 700; color: var(--vermelho); }
 .erro:empty { display: none; }

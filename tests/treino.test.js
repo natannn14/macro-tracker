@@ -6,6 +6,7 @@ import {
     EXERCICIOS,
     adicionarExercicio,
     adicionarSerie,
+    aplicarSugestao,
     apagarTreino,
     ajustarSerie,
     comecarTreino,
@@ -15,12 +16,16 @@ import {
     diaDaSemana,
     editarSerie,
     montarTreino,
+    mudarPerfilDeTreino,
+    planejarTreino,
     mudarDescanso,
     proximoTreino,
     resumoDoTreino,
     salvarTreino,
     semana,
     sugerirDivisao,
+    sugestaoDeAumento,
+    FOCOS,
     tirarExercicio,
 } from '../frontend/treino.js';
 
@@ -72,6 +77,95 @@ describe('divisão e exercícios', () => {
 
     test('nomes de exercícios são únicos', () => {
         assert.equal(new Set(EXERCICIOS.map((e) => e.nome)).size, EXERCICIOS.length);
+    });
+});
+
+describe('foco e modo iniciante', () => {
+    const ACADEMIA = ['Academia Completa'];
+    const series = (lista) => lista.reduce((soma, e) => soma + e.series, 0);
+    const doGrupo = (lista, ...grupos) => lista.filter((e) => grupos.includes(dadosDoExercicio(e.nome).grupo));
+
+    test('o músculo em foco ganha séries e um exercício, e o treino cresce no máximo 2 séries', () => {
+        const normal = planejarTreino('Superior A', { equipamentos: ACADEMIA });
+        const foco = planejarTreino('Superior A', { equipamentos: ACADEMIA, focos: ['bracos'] });
+        const bracos = (l) => doGrupo(l, 'bíceps', 'tríceps');
+        assert.equal(bracos(foco).length, bracos(normal).length + 1);
+        assert.ok(series(bracos(foco)) >= series(bracos(normal)) + 5);
+        assert.ok(series(foco) <= series(normal) + 2, `${series(normal)} -> ${series(foco)}`);
+    });
+
+    test('foco não mexe no treino de outra região', () => {
+        assert.deepEqual(
+            planejarTreino('Inferior A', { equipamentos: ACADEMIA, focos: ['peito'] }),
+            planejarTreino('Inferior A', { equipamentos: ACADEMIA }),
+        );
+    });
+
+    test('glúteo entra nos dias de perna', () => {
+        const lista = planejarTreino('Pernas A', { equipamentos: ACADEMIA, focos: ['gluteos'] });
+        assert.equal(doGrupo(lista, 'glúteos').length, 1);
+        assert.equal(doGrupo(planejarTreino('Empurrar A', { equipamentos: ACADEMIA, focos: ['gluteos'] }), 'glúteos').length, 0);
+    });
+
+    test('todo treino fica entre 2 e 5 séries, sem repetir, em qualquer combinação', () => {
+        const kits = [['Nenhum'], ['Halteres'], ['Barra'], ['Kettlebell'], ACADEMIA];
+        const chaves = Object.keys(FOCOS);
+        const pares = [[], ...chaves.map((f) => [f]), ...chaves.flatMap((a, i) => chaves.slice(i + 1).map((b) => [a, b]))];
+        for (const equipamentos of kits) for (const focos of pares) for (const iniciante of [true, false]) {
+            for (const nome of Object.values(DIVISOES).flatMap((d) => d.ciclo)) {
+                const lista = planejarTreino(nome, { equipamentos, focos, iniciante });
+                const caso = [nome, equipamentos, focos, iniciante].join(' | ');
+                assert.ok(lista.length > 0 && lista.length <= (iniciante ? 7 : 9), caso);
+                assert.ok(lista.every((e) => e.series >= 2 && e.series <= 5), caso);
+                assert.ok(series(lista) <= series(planejarTreino(nome, { equipamentos, iniciante })) + 2, caso);
+                assert.equal(new Set(lista.map((e) => e.nome)).size, lista.length, caso);
+            }
+        }
+    });
+
+    test('iniciante recebe treino menor e sem os exercícios mais técnicos', () => {
+        const lista = planejarTreino('Corpo inteiro A', { equipamentos: ACADEMIA, iniciante: true });
+        assert.equal(lista.length, 5);
+        assert.ok(lista.every((e) => e.series <= 3));
+        assert.ok(!lista.some((e) => ['Agachamento livre', 'Remada curvada', 'Stiff'].includes(e.nome)));
+    });
+
+    test('nem dois focos deixam o treino longo demais', () => {
+        const total = (iniciante, focos) => series(planejarTreino('Superior A', { equipamentos: ACADEMIA, focos, iniciante }));
+        assert.ok(total(true, ['ombros', 'bracos']) <= total(true, []) + 2);
+        assert.ok(total(false, ['ombros', 'bracos']) <= total(false, []) + 2);
+    });
+
+    test('mudar o foco remonta os treinos e guarda o histórico; não mudar nada não mexe', () => {
+        const u = novoUsuario({ focos: [], iniciante: false, modelos: { 'Superior A': [{ nome: 'X', series: 3 }] }, treinos: [feito('Superior A', QUINTA)] });
+        const novo = mudarPerfilDeTreino(u, { focos: ['peito'], iniciante: false });
+        assert.deepEqual(novo.modelos, {});
+        assert.equal(novo.treinos.length, 1);
+        assert.equal(mudarPerfilDeTreino(u, { focos: [], iniciante: false }), u);
+    });
+});
+
+describe('hora de aumentar', () => {
+    const com = (nome, ...series) => [feito('Superior A', '2026-12-01', [{ nome, series: series.map(([kg, reps, rir]) => ({ kg, reps, rir })) }])];
+
+    test('sobe quando todas as séries bateram a meta com folga', () => {
+        assert.deepEqual(sugestaoDeAumento(com('Supino reto', [60, 8, 2], [60, 9, 3]), 'Supino reto'), { kg: 62.5 });
+    });
+
+    test('mantém se faltou repetição ou folga em alguma série', () => {
+        assert.equal(sugestaoDeAumento(com('Supino reto', [60, 8, 2], [60, 7, 2]), 'Supino reto'), null);
+        assert.equal(sugestaoDeAumento(com('Supino reto', [60, 8, 2], [60, 8, 1]), 'Supino reto'), null);
+        assert.equal(sugestaoDeAumento([], 'Supino reto'), null);
+    });
+
+    test('peso do corpo sobe em repetições', () => {
+        assert.deepEqual(sugestaoDeAumento(com('Flexão de braço', [0, 12, 2]), 'Flexão de braço'), { reps: 13 });
+    });
+
+    test('aplicar muda só as séries abertas', () => {
+        let u = ajustarSerie(comecar(), { kg: 60 });
+        u = aplicarSugestao(concluirSerie(u, AGORA, QUINTA), 0, { kg: 65 });
+        assert.deepEqual(u.treinoAtual.exercicios[0].series.map((s) => s.kg), [60, 65, 65, 65]);
     });
 });
 
