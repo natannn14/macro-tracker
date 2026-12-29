@@ -5,6 +5,7 @@ import { DIAS_POR_ESCUDO, MAXIMO_DE_ESCUDOS, RANK_INICIAL, posicaoDoRank } from 
 
 // Campos que surgiram ao longo das versões. Perfil antigo recebe os que faltam.
 const camposVazios = () => ({
+    comTecnicas: false,
     contarBebidas: true,
     dias: [],
     focos: [],
@@ -13,6 +14,8 @@ const camposVazios = () => ({
     limitacoes: [],
     meusAlimentos: [],
     modelos: {},
+    semRir: false,
+    semSugestoes: false,
     plano: null,
     treinoAtual: null,
     treinos: [],

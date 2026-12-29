@@ -39,7 +39,10 @@ export function carga({ kg, reps }, nome) {
 }
 
 /** Série já salva: '60 kg × 8' ou '12 reps'. */
-export const textoDaSerie = ({ kg, reps }) => (kg ? `${formatarNumero(kg)} kg × ${reps}` : `${reps} reps`);
+export function textoDaSerie({ kg, reps, queda }) {
+    const texto = kg ? `${formatarNumero(kg)} kg × ${reps}` : `${reps} reps`;
+    return queda ? `queda ${texto}` : texto;
+}
 
 /** 0.35 -> '350 ml'; 1.5 -> '1,5 L'. */
 export const textoDeLitros = (litros) => (litros < 1 ? `${Math.round(litros * 1000)} ml` : `${formatarNumero(litros)} L`);

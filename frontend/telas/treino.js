@@ -4,10 +4,12 @@ import { diaLocal } from '../regras/datas.js';
 import { recordesDoTreino } from '../regras/evolucao.js';
 import { dadosDoExercicio, fichaDoExercicio } from '../regras/exercicios.js';
 import { formatarNumero } from '../regras/numeros.js';
+import { parDe, podeJuntar } from '../regras/pares.js';
 import {
     adicionarExercicio,
     adicionarSerie,
     ajustarSerie,
+    alternarSuperset,
     aplicarSugestao,
     concluirSerie,
     desfazerSerie,
@@ -19,6 +21,7 @@ import {
     tirarExercicio,
     treinoFeito,
     trocarExercicio,
+    usaTecnicas,
     xpDoTreino,
 } from '../regras/treino.js';
 import { $, avisar, criar, criarOpcao, encher, icone, mostrarTela } from './base.js';
@@ -41,44 +44,62 @@ function desenharTreino() {
     const { treinoAtual: t } = usuario();
     if (!t) return;
     $('treino-nome').textContent = t.nome;
-    $('exercicios').replaceChildren(...t.exercicios.map((e, i) => desenharExercicio(e, i, t.cursor)));
+    $('exercicios').replaceChildren(...t.exercicios.map((e, i) => desenharExercicio(e, i, t)));
     desenharDoca(t);
     desenharFim(t);
     bater();
 }
 
-function desenharExercicio(exercicio, i, cursor) {
+const intocada = (exercicio) => !exercicio.series.some((s) => s.feita);
+
+/** Botão de juntar ou separar, só no modo avançado e antes da primeira série dos dois. */
+function botaoDeSuperset(exercicios, i) {
+    if (!usaTecnicas(usuario())) return [];
+    const par = parDe(exercicios, i);
+    const outro = par ?? i + 1;
+    if ((par === null && !podeJuntar(exercicios, i)) || !intocada(exercicios[i]) || !intocada(exercicios[outro])) return [];
+    const rotulo = par === null ? `Fazer superset com ${exercicios[outro].nome}` : `Separar de ${exercicios[outro].nome}`;
+    return [criar('button', { classe: 'mais-serie', texto: par === null ? 'Juntar com o próximo' : 'Separar', dados: { acao: 'superset', i }, rotulo })];
+}
+
+function desenharExercicio(exercicio, i, { exercicios, cursor }) {
     const { nome } = exercicio;
-    const intocado = !exercicio.series.some((s) => s.feita);
+    const intocado = intocada(exercicio);
+    const par = parDe(exercicios, i);
     const temFicha = Boolean(fichaDoExercicio(nome));
     const foto = temFicha ? criar('button', { classe: 'foto', dados: { ficha: nome }, rotulo: `Como fazer ${nome}` }, miniatura(nome)) : miniatura(nome);
     const titulo = criar('div', { classe: 'exercicio-topo' },
         foto,
         criar('div', {},
+            ...(par === null ? [] : [criar('span', { classe: 'etiqueta', texto: `Superset com ${exercicios[par].nome}` })]),
             criar('h2', { texto: nome }),
             criar('div', { classe: 'exercicio-acoes' },
                 ...(temFicha ? [criar('button', { classe: 'mais-serie', texto: 'Como fazer', dados: { ficha: nome } })] : []),
                 ...(intocado ? [criar('button', { classe: 'mais-serie', texto: 'Trocar', dados: { acao: 'trocar', i }, rotulo: `Trocar ${nome}` })] : []),
+                ...botaoDeSuperset(exercicios, i),
             ),
         ),
         ...(intocado ? [criar('button', { classe: 'so-icone', dados: { acao: 'tirar', i }, rotulo: `Tirar ${nome}` }, icone('x'))] : []),
     );
     const cabecalho = criar('div', { classe: 'serie cabeca' }, criar('span', { texto: 'Série' }), criar('span', { texto: 'Última vez' }), criar('span', { texto: 'Hoje' }), criar('span'));
+    let numero = 0;
     const linhas = exercicio.series.flatMap((s, j) => {
+        if (!s.queda) numero += 1;
+        const nomeDaSerie = s.queda ? 'Queda' : `Série ${numero}`;
         const ativa = cursor?.[0] === i && cursor[1] === j;
         const estado = s.feita ? 'feita, toque para corrigir' : ativa ? 'em edição' : 'toque para registrar';
         const linha = criar('button', {
             classe: `serie num ${s.feita ? 'feita' : ''} ${ativa ? 'ativa' : ''}`,
             dados: { acao: 'editar', i, j },
-            rotulo: `Série ${j + 1}, ${estado}. ${s.antes ? `Última vez: ${carga(s.antes, exercicio.nome)}.` : ''} ${s.feita || ativa ? `Hoje: ${carga(s, exercicio.nome)}.` : ''}`,
+            rotulo: `${nomeDaSerie}, ${estado}. ${s.antes ? `Última vez: ${carga(s.antes, exercicio.nome)}.` : ''} ${s.feita || ativa ? `Hoje: ${carga(s, exercicio.nome)}.` : ''}`,
         },
-        criar('span', { texto: j + 1 }),
+        s.queda ? icone('baixo') : criar('span', { texto: numero }),
         criar('span', { classe: 'antes', texto: s.antes ? carga(s.antes, exercicio.nome) : '-' }),
         criar('span', { classe: 'hoje', texto: s.feita || ativa ? carga(s, exercicio.nome) : '' }),
         s.feita ? icone('ok') : ativa ? '' : icone('mais'));
         return ativa ? [linha, desenharEditor(exercicio, s)] : [linha];
     });
-    return criar('section', { classe: 'exercicio' }, titulo, ...desenharDica(exercicio, i), cabecalho, ...linhas,
+    return criar('section', { classe: par !== null && par > i ? 'exercicio emendado' : 'exercicio' }, titulo, ...desenharDica(exercicio, i), cabecalho, ...linhas,
         criar('button', { classe: 'mais-serie', texto: 'Adicionar série', dados: { acao: 'serie', i } }));
 }
 
@@ -86,7 +107,7 @@ const mantidas = new Set(); // exercícios em que a pessoa preferiu manter a car
 
 /** Dica antes da primeira série: como achar a carga, ou se já dá para aumentar. */
 function desenharDica({ nome, series }, i) {
-    if (series.some((s) => s.feita)) return [];
+    if (usuario().semSugestoes || series.some((s) => s.feita)) return [];
     const { reps } = dadosDoExercicio(nome);
     const nunca = series.every((s) => !s.antes);
     if (nunca && precisaDeCarga(nome)) {
@@ -98,7 +119,7 @@ function desenharDica({ nome, series }, i) {
     if (series.every((s) => s[campo] === valor)) return [];
     const alvo = campo === 'kg' ? `${formatarNumero(valor)} kg` : `${valor} repetições`;
     return [criar('div', { classe: 'dica' },
-        criar('p', { texto: 'Na última vez sobrou força em todas as séries. Hora de subir.' }),
+        criar('p', { texto: usuario().semRir ? 'Na última vez você passou da meta de repetições em todas as séries. Hora de subir.' : 'Na última vez sobrou força em todas as séries. Hora de subir.' }),
         criar('div', { classe: 'dupla' },
             criar('button', { texto: `Usar ${alvo}`, dados: { acao: 'subir', i } }),
             criar('button', { texto: 'Manter', dados: { acao: 'manter', i } }),
@@ -122,11 +143,17 @@ function desenharEditor(exercicio, serie) {
     ));
     return criar('div', { classe: 'editor' },
         criar('div', { classe: 'dupla' }, ajuste('kg', 'kg', passo, 'Carga em kg'), ajuste('reps', 'reps', 1, 'Repetições')),
-        criar('div', { classe: 'lado pergunta-linha' },
-            criar('p', { classe: 'pergunta', texto: 'RIR: quantas ainda sairiam?' }),
-            criar('button', { classe: 'mais-serie', texto: 'O que é?', dados: { termo: 'rir' }, rotulo: 'O que é RIR?' }),
-        ),
-        criar('div', { classe: 'rir num' }, ...rir),
+        ...(usuario().semRir ? [] : [
+            criar('div', { classe: 'lado pergunta-linha' },
+                criar('p', { classe: 'pergunta', texto: 'RIR: quantas ainda sairiam?' }),
+                criar('button', { classe: 'mais-serie', texto: 'O que é?', dados: { termo: 'rir' }, rotulo: 'O que é RIR?' }),
+            ),
+            criar('div', { classe: 'rir num' }, ...rir),
+        ]),
+        ...(usaTecnicas(usuario()) ? [criarOpcao({ classe: 'interruptor', dados: { acao: 'emendar' } }, Boolean(serie.emendar),
+            criar('span', { texto: serie.queda ? 'Emendar mais uma queda' : 'Emendar em drop-set' }),
+            criar('span', { classe: 'num', texto: serie.emendar ? 'sim' : 'não' }),
+        )] : []),
     );
 }
 
@@ -169,6 +196,8 @@ const ACOES = {
         mantidas.add(`${inicio} ${exercicios[Number(d.i)].nome}`);
         desenharTreino();
     },
+    superset: (d) => mudar(alternarSuperset(usuario(), Number(d.i))),
+    emendar: () => mudar(ajustarSerie(usuario(), { emendar: !serieAtual().emendar })),
     rir: (d) => mudar(ajustarSerie(usuario(), { rir: Number(d.valor) })),
     mexer: (d) => {
         const minimo = d.campo === 'reps' ? 1 : 0;

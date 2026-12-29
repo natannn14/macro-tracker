@@ -31,11 +31,11 @@ const ehRefeicao = (r) => temMacros(r) && opcional(ehNumero)(r.kcal) && opcional
 const ehAlimentoCriado = (a) => temMacros(a) && ehTexto(a.id);
 const ehGole = (g) => ehObjeto(g) && ehTexto(g.hora) && ehNumero(g.litros);
 const ehDiaAnterior = (d) => ehObjeto(d) && ehDia(d.dia) && ehNumero(d.water) && ehListaDe(ehRefeicao)(d.refeicoes);
-const ehSerie = (s) => ehObjeto(s) && [s.kg, s.reps, s.rir].every(ehNumero);
+const ehSerie = (s) => ehObjeto(s) && [s.kg, s.reps].every(ehNumero) && ouNulo(ehNumero)(s.rir);
 const ehExercicio = (e) => ehObjeto(e) && ehTexto(e.nome) && ehListaDe(ehSerie)(e.series) && e.series.length > 0;
 const ehTreino = (t) => ehObjeto(t) && ehTexto(t.nome) && ehDia(t.dia) && ehListaDe(ehExercicio)(t.exercicios);
 const ehTreinoAtual = (t) => ehTreino(t) && ehNumero(t.inicio);
-const ehModelo = ehListaDe((e) => ehObjeto(e) && ehTexto(e.nome));
+const ehModelo = ehListaDe((e) => ehObjeto(e) && ehTexto(e.nome) && [e.series, e.reps, e.kg].every(opcional(ehNumero)) && opcional(ehTexto)(e.parCom));
 const ehPlano = (p) => ehObjeto(p) && Object.hasOwn(DIVISOES, p.divisao)
     && ehListaDe((d) => Number.isInteger(d) && d >= 0 && d <= 6)(p.dias) && p.dias.length > 0;
 
@@ -65,6 +65,9 @@ const CAMPOS = {
     goles: opcional(ehListaDe(ehGole)),
     dias: opcional(ehListaDe(ehDiaAnterior)),
     plano: opcional(ouNulo(ehPlano)),
+    comTecnicas: opcional(ehSimOuNao),
+    semRir: opcional(ehSimOuNao),
+    semSugestoes: opcional(ehSimOuNao),
     contarBebidas: opcional(ehSimOuNao),
     diaXpTreino: opcional(ehDia),
     equipamentos: opcional(ehListaDe(ehTexto)),

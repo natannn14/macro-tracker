@@ -7,6 +7,7 @@ App gamificado de treino, nutrição e água, com cara de RPG shounen. Funciona 
 ## O que ele faz
 
 - **Treino:** você escolhe os dias, o app sugere a divisão e os exercícios conforme seu equipamento, foco, experiência e limitações, e diz o motivo. Você registra carga, repetições e RIR de cada série.
+- **Modo avançado:** superset, drop-set, RIR opcional, sugestões desligáveis e treino colado como texto.
 - **Catálogo:** 150 exercícios com desenho, passos e erro comum.
 - **Evolução:** recordes, gráfico por exercício e um herói cujos músculos ficam mais vermelhos conforme as séries feitas.
 - **Nutrição:** busca com 600 alimentos e medidas caseiras ("2 colheres de arroz"), pratos de fora, meta em faixa e refeições de sempre em 1 toque.
@@ -53,7 +54,6 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 
 ## Próximas fases
 
-- [ ] **Fase 11:** modo avançado: superset, drop-set, RIR opcional, desligar sugestões e importar treino.
 - [ ] **Fase 12:** medidas do corpo e porte do herói.
 
 **Se o app for lançado:** teste com pessoas que não treinam, revisão por um profissional de educação física e IA para tirar dúvidas. A IA precisa de um pequeno servidor, porque a chave de acesso não pode ficar no app.
