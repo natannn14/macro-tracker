@@ -7,7 +7,9 @@ import {
     getForma,
     getRank,
     getTitulo,
+    lerBackup,
     migrarUsuario,
+    montarBackup,
     registrarAgua,
     registrarRefeicao,
     somarMacro,
@@ -17,13 +19,28 @@ import {
 
 const DB = {
     getUser(nome) {
-        const users = JSON.parse(localStorage.getItem('esh_users') || '{}');
+        const users = DB.getTodos();
         return users[nome] || null;
     },
     saveUser(user) {
-        const users = JSON.parse(localStorage.getItem('esh_users') || '{}');
+        const users = DB.getTodos();
         users[user.nome] = user;
         localStorage.setItem('esh_users', JSON.stringify(users));
+    },
+    getTodos() {
+        return JSON.parse(localStorage.getItem('esh_users') || '{}');
+    },
+    trocarTodos(users) {
+        localStorage.setItem('esh_users', JSON.stringify(users));
+        localStorage.removeItem('esh_perfil_aberto');
+    },
+    // Perfil que abre direto, sem digitar o nome de novo.
+    getPerfilAberto() {
+        return localStorage.getItem('esh_perfil_aberto');
+    },
+    setPerfilAberto(nome) {
+        if (nome) localStorage.setItem('esh_perfil_aberto', nome);
+        else localStorage.removeItem('esh_perfil_aberto');
     },
 };
 
@@ -117,11 +134,7 @@ $('btn-login').addEventListener('click', () => {
     if (user) {
         currentUser = user;
         if (currentUser.onboardingCompleted) {
-            currentUser = migrarUsuario(currentUser, diaLocal());
-            atualizarDia();
-            DB.saveUser(currentUser);
-            initDashboard();
-            showScreen('dashboard');
+            entrarNoPainel();
             showToast(`Bem-vindo de volta, ${user.nome}!`, '👋');
         } else {
             currentUser = {
@@ -140,6 +153,18 @@ $('btn-login').addEventListener('click', () => {
         showScreen('onboarding');
     }
 });
+
+/** Abre o painel do currentUser e lembra dele para a próxima vez. */
+function entrarNoPainel() {
+    currentUser = migrarUsuario(currentUser, diaLocal());
+    atualizarDia();
+    DB.saveUser(currentUser);
+    DB.setPerfilAberto(currentUser.nome);
+    initDashboard();
+    showScreen('dashboard');
+    // Pede ao navegador para não apagar os dados quando faltar espaço.
+    navigator.storage?.persist?.();
+}
 
 $('login-nome').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('btn-login').click();
@@ -262,9 +287,7 @@ $('btn-step4-finish').addEventListener('click', () => {
         currentStep: 5,
         updatedAt: diaLocal(),
     };
-    DB.saveUser(currentUser);
-    initDashboard();
-    showScreen('dashboard');
+    entrarNoPainel();
     showToast('Build criada! Hora de subir de nível.', '✅');
 });
 
@@ -308,14 +331,22 @@ function initDashboard() {
     $('atk-value').textContent = `${prot}g / ${arredondar(currentUser.metaProteina)}g`;
     $('hp-value').textContent = `${carbo}g / ${arredondar(currentUser.metaCarbo)}g`;
     $('mp-value').textContent = `${currentUser.water}L / ${arredondar(currentUser.metaAgua)}L`;
-    $('dex-value').textContent = `${currentUser.streak} dias`;
+    $('dex-value').textContent = `${currentUser.streak} ${currentUser.streak === 1 ? 'dia' : 'dias'}`;
+    $('combo-text').textContent = `Combo x${getComboMultiplier(currentUser.streak)}`;
     $('dex-multiplier').textContent = `+${Math.round((getComboMultiplier(currentUser.streak) - 1) * 100)}% XP`;
     renderQuestList();
     $('quests-status').textContent = `${currentUser.questStatus.filter(Boolean).length}/4 concluídas`;
     updateProgressBar('atk-bar', prot / currentUser.metaProteina);
     updateProgressBar('hp-bar', carbo / currentUser.metaCarbo);
     updateProgressBar('mp-bar', currentUser.water / currentUser.metaAgua);
+    const gordura = somarMacro(currentUser.refeicoes, 'gordura');
+    const kcal = currentUser.refeicoes.reduce((soma, refeicao) => soma + calcularKcal(refeicao), 0);
+    $('meals-total').textContent = `${kcal} kcal • Gordura ${gordura}g / ${arredondar(currentUser.metaGordura)}g`;
     renderMeals();
+}
+
+function calcularKcal({ prot, carbo, gordura }) {
+    return Math.round(prot * 4 + carbo * 4 + gordura * 9);
 }
 
 /** Cria um elemento. O texto entra como texto puro, nunca como HTML. */
@@ -359,13 +390,12 @@ function renderMeals() {
         return;
     }
     $('meals-list').replaceChildren(...meals.map((meal) => {
-        const kcal = Math.round(meal.prot * 4 + meal.carbo * 4 + meal.gordura * 9);
         return criar('div', { classe: 'meal-card' },
             criar('div', {},
                 criar('strong', { texto: meal.nome }),
                 criar('p', { texto: `P: ${meal.prot.toFixed(1)}g • C: ${meal.carbo.toFixed(1)}g • G: ${meal.gordura.toFixed(1)}g` }),
             ),
-            criar('span', { texto: `${kcal} kcal` }),
+            criar('span', { texto: `${calcularKcal(meal)} kcal` }),
         );
     }));
 }
@@ -399,10 +429,12 @@ $('meal-modal').addEventListener('click', (e) => { if (e.target === $('meal-moda
 
 ['meal-prot', 'meal-carb', 'meal-fat'].forEach(id => {
     $(id).addEventListener('input', () => {
-        const p = parseFloat($('meal-prot').value) || 0;
-        const c = parseFloat($('meal-carb').value) || 0;
-        const f = parseFloat($('meal-fat').value) || 0;
-        $('preview-cal').textContent = `${Math.round((p * 4) + (c * 4) + (f * 9))} kcal`;
+        const kcal = calcularKcal({
+            prot: Number($('meal-prot').value),
+            carbo: Number($('meal-carb').value),
+            gordura: Number($('meal-fat').value),
+        });
+        $('preview-cal').textContent = `${kcal} kcal`;
     });
 });
 
@@ -456,10 +488,51 @@ function showReward(title, description, xp) {
 
 $('btn-close-levelup').addEventListener('click', () => $('levelup-modal').close());
 $('btn-close-reward').addEventListener('click', () => $('reward-modal').close());
-$('btn-logout').addEventListener('click', () => {
+$('btn-open-settings').addEventListener('click', () => $('settings-modal').showModal());
+$('btn-close-settings').addEventListener('click', () => $('settings-modal').close());
+$('settings-modal').addEventListener('click', (e) => { if (e.target === $('settings-modal')) $('settings-modal').close(); });
+
+$('btn-export').addEventListener('click', () => {
+    const hoje = diaLocal();
+    const arquivo = new Blob([JSON.stringify(montarBackup(DB.getTodos(), hoje), null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(arquivo);
+    link.download = `shape-hero-backup-${hoje}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    $('settings-modal').close();
+    showToast('Backup gerado. Guarde uma cópia fora do celular.', '💾');
+});
+
+// O mesmo seletor de arquivo serve à tela de entrada e aos ajustes.
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('btn-import-login').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', async (e) => {
+    const [arquivo] = e.target.files;
+    if (!arquivo) return;
+    const { erro, usuarios, exportadoEm } = lerBackup(await arquivo.text());
+    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+    if ($('settings-modal').open) $('settings-modal').close();
+    if (erro) return showToast(erro, '⚠️');
+
+    const nomes = Object.keys(usuarios);
+    const data = exportadoEm.split('-').reverse().join('/');
+    const temDados = Object.keys(DB.getTodos()).length > 0;
+    if (temDados && !confirm(`Restaurar o backup de ${data} (${nomes.join(', ')})?\n\nTudo o que está salvo neste aparelho será substituído.`)) return;
+
+    DB.trocarTodos(usuarios);
     currentUser = null;
+    if (nomes.length === 1 && usuarios[nomes[0]].onboardingCompleted) abrirPerfilSalvo(nomes[0]);
+    else showScreen('login');
+    showToast('Backup restaurado!', '✅');
+});
+
+$('btn-logout').addEventListener('click', () => {
+    $('settings-modal').close();
+    currentUser = null;
+    DB.setPerfilAberto(null);
     showScreen('login');
-    showToast('Sessão encerrada.', '🔒');
+    showToast('Escolha ou crie um perfil.', '👤');
 });
 
 function playPowerSound() {
@@ -506,5 +579,13 @@ function registerServiceWorker() {
     }
 }
 
+function abrirPerfilSalvo(nome) {
+    const salvo = nome && DB.getUser(nome);
+    if (!salvo?.onboardingCompleted) return false;
+    currentUser = salvo;
+    entrarNoPainel();
+    return true;
+}
+
 registerServiceWorker();
-showScreen('login');
+if (!abrirPerfilSalvo(DB.getPerfilAberto())) showScreen('login');

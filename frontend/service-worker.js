@@ -1,8 +1,8 @@
 // Estratégia: rede primeiro, cache como reserva.
 // Com internet, o app abre sempre na versão publicada mais nova.
 // Sem internet (ou com sinal muito lento), abre a última versão guardada.
-const PREFIXO = 'evolua-seu-shape-';
-const CACHE_NAME = `${PREFIXO}v2`;
+const PREFIXO = 'shape-hero-';
+const CACHE_NAME = `${PREFIXO}v1`;
 const ESPERA_MAXIMA_MS = 3000;
 const ASSETS = [
   './',
@@ -11,7 +11,9 @@ const ASSETS = [
   'app.js',
   'regras.js',
   'manifest.json',
-  'icons/icon.svg'
+  'icons/icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

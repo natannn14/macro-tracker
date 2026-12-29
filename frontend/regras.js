@@ -233,3 +233,67 @@ export function validarRefeicao({ nome, prot, carbo, gordura }) {
     if (macros.every((valor) => valor === 0)) return { erro: 'Insira pelo menos um valor nutricional.' };
     return { refeicao: { nome: nomeLimpo, prot, carbo, gordura } };
 }
+
+// ---------- Backup ----------
+
+const BACKUP_APP = 'shape-hero';
+const BACKUP_VERSAO = 1;
+
+/** `usuarios` é um objeto { nome: perfil }, do jeito que fica salvo no aparelho. */
+export function montarBackup(usuarios, hoje) {
+    return { app: BACKUP_APP, versao: BACKUP_VERSAO, exportadoEm: hoje, usuarios };
+}
+
+const ehObjeto = (valor) => typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+const ehNumero = (valor) => Number.isFinite(valor) && valor >= 0;
+const ehDia = (valor) => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor);
+
+function perfilValido(perfil, nome) {
+    if (!ehObjeto(perfil) || !nome || perfil.nome !== nome) return false;
+    if (!perfil.onboardingCompleted) return true; // cadastro pela metade: o app pede o resto
+    const numeros = [
+        'peso', 'metaProteina', 'metaCarbo', 'metaGordura', 'metaAgua',
+        'nivel', 'xp', 'xpTotal', 'streak', 'water',
+    ];
+    return numeros.every((campo) => ehNumero(perfil[campo]))
+        && ehDia(perfil.updatedAt)
+        && (perfil.ultimoDiaAtivo == null || ehDia(perfil.ultimoDiaAtivo))
+        && Array.isArray(perfil.questStatus) && perfil.questStatus.length === MISSOES.length
+        && Array.isArray(perfil.refeicoes)
+        && perfil.refeicoes.every((r) => ehObjeto(r) && typeof r.nome === 'string'
+            && [r.prot, r.carbo, r.gordura].every(ehNumero));
+}
+
+/** Confere o texto de um arquivo antes de trocar os dados. Devolve { erro } ou { usuarios, exportadoEm }. */
+export function lerBackup(texto) {
+    let dados;
+    try {
+        dados = JSON.parse(texto);
+    } catch {
+        return { erro: 'Este arquivo não é um backup do Shape Hero.' };
+    }
+    if (!ehObjeto(dados) || dados.app !== BACKUP_APP || !ehObjeto(dados.usuarios)) {
+        return { erro: 'Este arquivo não é um backup do Shape Hero.' };
+    }
+    if (dados.versao !== BACKUP_VERSAO) {
+        return { erro: 'Este backup é de outra versão do app. Atualize o app e tente de novo.' };
+    }
+    const perfis = Object.entries(dados.usuarios);
+    if (!perfis.length || !ehDia(dados.exportadoEm) || !perfis.every(([nome, p]) => perfilValido(p, nome))) {
+        return { erro: 'O backup está vazio ou danificado. Nada foi alterado.' };
+    }
+    return { usuarios: dados.usuarios, exportadoEm: dados.exportadoEm };
+}
+
+/**
+ * EXERCÍCIO DA FASE 2: escreva você esta função.
+ * Está na hora de lembrar o usuário de fazer backup?
+ *   Nunca fez (null)                 -> true
+ *   O último foi há 7 dias ou mais   -> true
+ *   O último foi há menos de 7 dias  -> false
+ * Dica: a sua diasEntre() já faz a conta difícil.
+ * O app ainda não usa esta função. Os testes dela estão em tests/exercicio-fase2.test.js.
+ */
+export function precisaDeBackup(ultimoBackup, hoje) {
+    throw new Error('precisaDeBackup ainda não foi escrita');
+}
