@@ -1,3 +1,20 @@
+import {
+    MISSOES,
+    arredondar,
+    calcularMetas,
+    diaLocal,
+    getComboMultiplier,
+    getForma,
+    getRank,
+    getTitulo,
+    migrarUsuario,
+    registrarAgua,
+    registrarRefeicao,
+    somarMacro,
+    validarRefeicao,
+    virarDia,
+} from './regras.js';
+
 const DB = {
     getUser(nome) {
         const users = JSON.parse(localStorage.getItem('esh_users') || '{}');
@@ -9,58 +26,6 @@ const DB = {
         localStorage.setItem('esh_users', JSON.stringify(users));
     },
 };
-
-function calcularMetas(peso, opcao) {
-    const metas = {
-        1: { prot: 2.5, carbo: 1.5, gordura: 0.7 },
-        2: { prot: 2.2, carbo: 2.5, gordura: 0.8 },
-        3: { prot: 2.0, carbo: 3.0, gordura: 0.9 },
-        4: { prot: 1.8, carbo: 3.5, gordura: 0.9 },
-        5: { prot: 1.8, carbo: 4.5, gordura: 0.9 },
-        6: { prot: 1.9, carbo: 5.5, gordura: 1.0 },
-        7: { prot: 2.0, carbo: 6.5, gordura: 1.1 },
-    };
-    const m = metas[opcao];
-    return {
-        metaProteina: peso * m.prot,
-        metaCarbo: peso * m.carbo,
-        metaGordura: peso * m.gordura,
-        metaAgua: Number((peso * 0.04).toFixed(2)),
-    };
-}
-
-function getRank(xpTotal) {
-    if (xpTotal >= 4200) return 'SS-Rank';
-    if (xpTotal >= 2800) return 'S-Rank';
-    if (xpTotal >= 1800) return 'A-Rank';
-    if (xpTotal >= 1000) return 'B-Rank';
-    if (xpTotal >= 500) return 'C-Rank';
-    if (xpTotal >= 200) return 'D-Rank';
-    return 'E-Rank';
-}
-
-function getForma(streak) {
-    if (streak >= 21) return 'Deus';
-    if (streak >= 14) return 'Lendário';
-    if (streak >= 7) return 'Elite';
-    if (streak >= 4) return 'Avançado';
-    return 'Iniciante';
-}
-
-function getTitulo(rank, forma) {
-    if (rank === 'SS-Rank' || forma === 'Deus') return 'Mestre do Shape';
-    if (rank === 'S-Rank') return 'Senhor da Rotina';
-    if (forma === 'Lendário') return 'Guardião da Consistência';
-    if (forma === 'Elite') return 'Herói do Hábito';
-    return 'Neófito';
-}
-
-function getComboMultiplier(streak) {
-    if (streak >= 14) return 1.5;
-    if (streak >= 7) return 1.25;
-    if (streak >= 3) return 1.1;
-    return 1.0;
-}
 
 let currentUser = null;
 let selectedGoalType = null;
@@ -86,11 +51,7 @@ window.addEventListener('beforeinstallprompt', (event) => {
 function showScreen(name) {
     Object.values(screens).forEach(s => s.classList.remove('active'));
     screens[name].classList.add('active');
-    if (name === 'onboarding') {
-        document.body.classList.add('onboarding-active');
-    } else {
-        document.body.classList.remove('onboarding-active');
-    }
+    window.scrollTo(0, 0);
 }
 
 function setOnboardingStep(step) {
@@ -156,7 +117,9 @@ $('btn-login').addEventListener('click', () => {
     if (user) {
         currentUser = user;
         if (currentUser.onboardingCompleted) {
-            refreshDailyQuests();
+            currentUser = migrarUsuario(currentUser, diaLocal());
+            atualizarDia();
+            DB.saveUser(currentUser);
             initDashboard();
             showScreen('dashboard');
             showToast(`Bem-vindo de volta, ${user.nome}!`, '👋');
@@ -263,6 +226,7 @@ $('equip-grid').addEventListener('click', (e) => {
         document.querySelectorAll('.equip-option').forEach(el => el.classList.toggle('selected', el.dataset.equip === 'Nenhum'));
         return;
     }
+    selectedEquipments = selectedEquipments.filter(e => e !== 'Nenhum');
     document.querySelector('.equip-option[data-equip="Nenhum"]')?.classList.remove('selected');
     option.classList.toggle('selected');
     if (selectedEquipments.includes(equip)) {
@@ -293,32 +257,33 @@ $('btn-step4-finish').addEventListener('click', () => {
         water: 0,
         refeicoes: [],
         questStatus: [false, false, false, false],
-        proteinUnlocked: false,
-        waterUnlocked: false,
+        ultimoDiaAtivo: null,
         onboardingCompleted: true,
         currentStep: 5,
-        updatedAt: new Date().toISOString().slice(0, 10),
+        updatedAt: diaLocal(),
     };
     DB.saveUser(currentUser);
-    refreshDailyQuests();
     initDashboard();
     showScreen('dashboard');
     showToast('Build criada! Hora de subir de nível.', '✅');
 });
 
-function refreshDailyQuests() {
-    if (!currentUser) return;
-    const today = new Date().toISOString().slice(0, 10);
-    if (currentUser.updatedAt !== today) {
-        currentUser.questStatus = [false, false, false, false];
-        currentUser.refeicoes = [];
-        currentUser.water = 0;
-        currentUser.proteinUnlocked = false;
-        currentUser.waterUnlocked = false;
-        currentUser.updatedAt = today;
-        DB.saveUser(currentUser);
-    }
+/** Vira o dia se a data mudou. Devolve true quando houve mudança. */
+function atualizarDia() {
+    const atualizado = virarDia(currentUser, diaLocal());
+    if (atualizado === currentUser) return false;
+    currentUser = atualizado;
+    DB.saveUser(currentUser);
+    return true;
 }
+
+// O app pode ficar aberto de um dia para o outro: confere ao voltar para ele e a cada minuto.
+function conferirViradaDoDia() {
+    if (!currentUser?.onboardingCompleted) return;
+    if (atualizarDia()) initDashboard();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirViradaDoDia(); });
+setInterval(conferirViradaDoDia, 60_000);
 
 function initDashboard() {
     if (!currentUser) return;
@@ -333,26 +298,33 @@ function initDashboard() {
 
     $('header-name').textContent = currentUser.nome;
     $('header-level').textContent = `Nv. ${currentUser.nivel}`;
-    $('header-rank').textContent = `${rankLabel} Hunter • ${forma}${currentUser.premium ? ' • Passe S-Rank' : ''}`;
+    $('header-rank').textContent = `${rankLabel} Hunter • ${forma}`;
     $('rank-title').textContent = titulo;
-    $('rank-badge').textContent = currentUser.premium ? 'Premium' : forma;
+    $('rank-badge').textContent = forma;
     $('xp-text').textContent = `${currentUser.xp} / 100 XP`;
     $('xp-progress').style.width = `${currentUser.xp}%`;
-    $('atk-value').textContent = `${sumMacro('prot')}g / ${currentUser.metaProteina.toFixed(0)}g`;
-    $('hp-value').textContent = `${sumMacro('carbo')}g / ${currentUser.metaCarbo.toFixed(0)}g`;
-    $('mp-value').textContent = `${currentUser.water.toFixed(1)}L / ${currentUser.metaAgua.toFixed(1)}L`;
+    const prot = somarMacro(currentUser.refeicoes, 'prot');
+    const carbo = somarMacro(currentUser.refeicoes, 'carbo');
+    $('atk-value').textContent = `${prot}g / ${arredondar(currentUser.metaProteina)}g`;
+    $('hp-value').textContent = `${carbo}g / ${arredondar(currentUser.metaCarbo)}g`;
+    $('mp-value').textContent = `${currentUser.water}L / ${arredondar(currentUser.metaAgua)}L`;
     $('dex-value').textContent = `${currentUser.streak} dias`;
     $('dex-multiplier').textContent = `+${Math.round((getComboMultiplier(currentUser.streak) - 1) * 100)}% XP`;
-    $('quest-list').innerHTML = renderQuestList();
+    renderQuestList();
     $('quests-status').textContent = `${currentUser.questStatus.filter(Boolean).length}/4 concluídas`;
-    updateProgressBar('atk-bar', sumMacro('prot') / currentUser.metaProteina);
-    updateProgressBar('hp-bar', sumMacro('carbo') / currentUser.metaCarbo);
+    updateProgressBar('atk-bar', prot / currentUser.metaProteina);
+    updateProgressBar('hp-bar', carbo / currentUser.metaCarbo);
     updateProgressBar('mp-bar', currentUser.water / currentUser.metaAgua);
     renderMeals();
 }
 
-function sumMacro(key) {
-    return (currentUser.refeicoes || []).reduce((sum, meal) => sum + (meal[key] || 0), 0);
+/** Cria um elemento. O texto entra como texto puro, nunca como HTML. */
+function criar(tag, { classe, texto } = {}, ...filhos) {
+    const el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texto !== undefined) el.textContent = texto;
+    el.append(...filhos);
+    return el;
 }
 
 function updateProgressBar(id, ratio) {
@@ -361,106 +333,55 @@ function updateProgressBar(id, ratio) {
 }
 
 function renderQuestList() {
-    const quests = [
-        {
-            label: 'Bater meta de proteína',
-            detail: `${currentUser.metaProteina.toFixed(0)}g`,
-            check: () => sumMacro('prot') >= currentUser.metaProteina,
-        },
-        {
-            label: 'Completar carbs diários',
-            detail: `${currentUser.metaCarbo.toFixed(0)}g`,
-            check: () => sumMacro('carbo') >= currentUser.metaCarbo,
-        },
-        {
-            label: 'Hidratar o corpo',
-            detail: `${currentUser.metaAgua.toFixed(1)}L`,
-            check: () => currentUser.water >= currentUser.metaAgua,
-        },
-        {
-            label: 'Manter streak diário',
-            detail: 'Entrar no app hoje',
-            check: () => currentUser.questStatus[3],
-        },
-    ];
-
-    return quests.map((quest, index) => {
-        const completed = currentUser.questStatus[index] || quest.check();
-        return `
-            <div class="quest-item">
-                <div class="quest-content">
-                    <span>${quest.label}</span>
-                    <small>${quest.detail}</small>
-                </div>
-                <button class="quest-action ${completed ? 'completed' : ''}" onclick="completeQuest(${index})">
-                    ${completed ? 'Concluído' : 'Marcar'}
-                </button>
-            </div>
-        `;
-    }).join('');
-}
-
-window.completeQuest = function (index) {
-    if (!currentUser) return;
-    const questChecks = [
-        () => sumMacro('prot') >= currentUser.metaProteina,
-        () => sumMacro('carbo') >= currentUser.metaCarbo,
-        () => currentUser.water >= currentUser.metaAgua,
-        () => currentUser.questStatus[3] || currentUser.refeicoes.length > 0,
-    ];
-    if (currentUser.questStatus[index]) return showToast('Quest já concluída.', '✨');
-    if (!questChecks[index]()) return showToast('Ainda não atingiu os requisitos.', '⚠️');
-    currentUser.questStatus[index] = true;
-    const bonus = index === 3 ? 20 : 15;
-    addXp(bonus);
-    DB.saveUser(currentUser);
-    initDashboard();
-    showReward('Missão concluída!', `Você ganhou +${bonus} XP.`, bonus);
-};
-
-function addXp(amount) {
-    const multiplier = getComboMultiplier(currentUser.streak);
-    const earned = Math.round(amount * multiplier);
-    currentUser.xp += earned;
-    currentUser.xpTotal += earned;
-    if (currentUser.xp >= 100) {
-        const leveled = Math.floor(currentUser.xp / 100);
-        currentUser.nivel += leveled;
-        currentUser.xp %= 100;
-        showLevelUp(currentUser.nivel);
-    }
-}
-
-function checkGoalProgress() {
-    if (!currentUser) return;
-    if (!currentUser.proteinUnlocked && sumMacro('prot') >= currentUser.metaProteina) {
-        currentUser.proteinUnlocked = true;
-        showReward('Meta de Proteína!', 'Você bateu sua meta diária de proteína.', 14);
-    }
-    if (!currentUser.waterUnlocked && currentUser.water >= currentUser.metaAgua) {
-        currentUser.waterUnlocked = true;
-        showReward('Hidratação Completa!', 'Sua meta diária de água foi atingida.', 12);
-    }
+    $('quest-list').replaceChildren(...MISSOES.map((missao, i) => {
+        const feita = currentUser.questStatus[i];
+        return criar('div', { classe: 'quest-item' },
+            criar('div', { classe: 'quest-content' },
+                criar('span', { texto: missao.nome }),
+                criar('small', { texto: missao.detalhe(currentUser) }),
+            ),
+            criar('span', {
+                classe: `quest-action ${feita ? 'completed' : ''}`,
+                texto: feita ? 'Concluída' : `+${missao.xp} XP`,
+            }),
+        );
+    }));
 }
 
 function renderMeals() {
-    const list = $('meals-list');
-    const meals = currentUser.refeicoes || [];
+    const meals = currentUser.refeicoes;
     if (!meals.length) {
-        list.innerHTML = `<div class="empty-meals"><span>🍽️</span><p>Nenhuma refeição registrada hoje.</p><small>Adicione macros para começar sua jornada.</small></div>`;
+        $('meals-list').replaceChildren(criar('div', { classe: 'empty-meals' },
+            criar('span', { texto: '🍽️' }),
+            criar('p', { texto: 'Nenhuma refeição registrada hoje.' }),
+            criar('small', { texto: 'Adicione macros para começar sua jornada.' }),
+        ));
         return;
     }
-    list.innerHTML = meals.map(meal => {
+    $('meals-list').replaceChildren(...meals.map((meal) => {
         const kcal = Math.round(meal.prot * 4 + meal.carbo * 4 + meal.gordura * 9);
-        return `
-            <div class="meal-card">
-                <div>
-                    <strong>${meal.nome}</strong>
-                    <p>P: ${meal.prot.toFixed(1)}g • C: ${meal.carbo.toFixed(1)}g • G: ${meal.gordura.toFixed(1)}g</p>
-                </div>
-                <span>${kcal} kcal</span>
-            </div>`;
-    }).join('');
+        return criar('div', { classe: 'meal-card' },
+            criar('div', {},
+                criar('strong', { texto: meal.nome }),
+                criar('p', { texto: `P: ${meal.prot.toFixed(1)}g • C: ${meal.carbo.toFixed(1)}g • G: ${meal.gordura.toFixed(1)}g` }),
+            ),
+            criar('span', { texto: `${kcal} kcal` }),
+        );
+    }));
+}
+
+/** Salva o resultado de um registro, atualiza a tela e comemora só o XP que foi somado. */
+function aplicarRegistro({ usuario, concluidas }) {
+    const nivelAntes = currentUser.nivel;
+    currentUser = usuario;
+    DB.saveUser(currentUser);
+    initDashboard();
+    if (currentUser.nivel > nivelAntes) showLevelUp(currentUser.nivel);
+    if (concluidas.length) {
+        const total = concluidas.reduce((soma, missao) => soma + missao.ganho, 0);
+        const titulo = concluidas.length === 1 ? 'Missão concluída!' : `${concluidas.length} missões concluídas!`;
+        showReward(titulo, concluidas.map((missao) => missao.nome).join(' • '), total);
+    }
 }
 
 $('btn-add-meal').addEventListener('click', () => {
@@ -469,6 +390,7 @@ $('btn-add-meal').addEventListener('click', () => {
     $('meal-carb').value = '';
     $('meal-fat').value = '';
     $('preview-cal').textContent = '0 kcal';
+    showMealError('');
     $('meal-modal').showModal();
 });
 
@@ -484,31 +406,37 @@ $('meal-modal').addEventListener('click', (e) => { if (e.target === $('meal-moda
     });
 });
 
-$('btn-save-meal').addEventListener('click', () => {
-    const nome = $('meal-name').value.trim();
-    const prot = parseFloat($('meal-prot').value) || 0;
-    const carbo = parseFloat($('meal-carb').value) || 0;
-    const gordura = parseFloat($('meal-fat').value) || 0;
-    if (!nome) return showToast('Nome da refeição obrigatório.', '⚠️');
-    if (prot + carbo + gordura === 0) return showToast('Insira pelo menos um valor nutricional.', '⚠️');
+/** Campo vazio vale 0; texto que não é número vira NaN e é recusado na validação. */
+function lerMacro(id) {
+    const campo = $(id);
+    if (campo.validity.badInput) return NaN;
+    return campo.value === '' ? 0 : Number(campo.value);
+}
 
-    currentUser.refeicoes.push({ nome, prot, carbo, gordura });
-    currentUser.streak = Math.max(currentUser.streak, 1);
-    addXp(10);
-    checkGoalProgress();
-    DB.saveUser(currentUser);
+$('btn-save-meal').addEventListener('click', () => {
+    const { erro, refeicao } = validarRefeicao({
+        nome: $('meal-name').value,
+        prot: lerMacro('meal-prot'),
+        carbo: lerMacro('meal-carb'),
+        gordura: lerMacro('meal-fat'),
+    });
+    if (erro) return showMealError(erro);
+
+    const resultado = registrarRefeicao(currentUser, refeicao, diaLocal());
     $('meal-modal').close();
-    initDashboard();
-    showToast('+10 XP por registrar refeição!', '⚡');
+    aplicarRegistro(resultado);
+    showToast(`+${resultado.ganho} XP por registrar refeição!`, '⚡');
 });
 
 $('btn-add-water').addEventListener('click', () => {
-    currentUser.water = Number((currentUser.water + 0.5).toFixed(1));
-    checkGoalProgress();
-    DB.saveUser(currentUser);
-    initDashboard();
+    aplicarRegistro(registrarAgua(currentUser, 0.5, diaLocal()));
     showToast('+0.5L adicionados à sua mana.', '💧');
 });
+
+// O aviso fica dentro da janela: um toast apareceria atrás dela.
+function showMealError(mensagem) {
+    $('meal-error').textContent = mensagem;
+}
 
 function showLevelUp(level) {
     $('levelup-message').textContent = `Você agora é Nível ${level}. Continue sua ascensão!`;
@@ -526,22 +454,7 @@ function showReward(title, description, xp) {
     triggerPowerUpEffect();
 }
 
-function unlockPremium() {
-    if (!currentUser) return;
-    currentUser.premium = true;
-    DB.saveUser(currentUser);
-    initDashboard();
-    showToast('Passe S-Rank desbloqueado!', '🏅');
-}
-
 $('btn-close-levelup').addEventListener('click', () => $('levelup-modal').close());
-$('btn-open-upgrade').addEventListener('click', () => $('upgrade-modal').showModal());
-$('btn-close-upgrade').addEventListener('click', () => $('upgrade-modal').close());
-$('btn-later-upgrade').addEventListener('click', () => $('upgrade-modal').close());
-$('btn-buy-upgrade').addEventListener('click', () => {
-    unlockPremium();
-    $('upgrade-modal').close();
-});
 $('btn-close-reward').addEventListener('click', () => $('reward-modal').close());
 $('btn-logout').addEventListener('click', () => {
     currentUser = null;
@@ -577,7 +490,7 @@ function showToast(message, icon = '✅') {
     const container = $('toast-container');
     const toast = document.createElement('div');
     toast.className = 'toast';
-    toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+    toast.append(criar('span', { texto: icon }), criar('span', { texto: message }));
     container.appendChild(toast);
     setTimeout(() => {
         toast.style.opacity = '0';
@@ -587,7 +500,7 @@ function showToast(message, icon = '✅') {
 
 function registerServiceWorker() {
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('service-worker.js')
+        navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
             .then(() => console.log('Service Worker registrado.'))
             .catch(() => console.warn('Falha ao registrar Service Worker.'));
     }
