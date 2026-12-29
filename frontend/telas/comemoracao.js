@@ -4,8 +4,8 @@ import { rankDoUsuario } from '../regras/progresso.js';
 import { $, avisar } from './base.js';
 import { nomeDoRank } from './formatos.js';
 
-/** Salva o resultado de um registro e comemora só o XP que foi mesmo somado. */
-export function registrar({ usuario: novo, concluidas }, mensagem) {
+/** Salva o resultado de um registro e comemora só o XP que foi mesmo somado. `desfazer` põe o botão no aviso. */
+export function registrar({ usuario: novo, concluidas }, mensagem, desfazer) {
     const antes = usuario();
     salvar(novo);
 
@@ -21,7 +21,7 @@ export function registrar({ usuario: novo, concluidas }, mensagem) {
     // Nível sobe quase todo dia: vira aviso, e a tela cheia fica para rank, capítulo e treino completo.
     if (novo.nivel > antes.nivel) linhas.push(`Você chegou ao nível ${novo.nivel}!`);
     if (mensagem) linhas.unshift(mensagem);
-    if (linhas.length) avisar(linhas.join('\n'));
+    if (linhas.length) avisar(linhas.join('\n'), desfazer);
 }
 
 let depoisDoCapitulo = null;

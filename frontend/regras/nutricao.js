@@ -1,4 +1,4 @@
-// Metas de comida e água, contas de macros e validação da refeição.
+// Metas de comida e água, contas de macros e as refeições do dia.
 import { arredondar } from './numeros.js';
 
 // Gramas por quilo de peso, conforme o objetivo e o prazo escolhidos no cadastro.
@@ -28,9 +28,24 @@ export function calcularMetas(peso, objetivo, prazo) {
     };
 }
 
-export function calcularKcal({ prot, carbo, gordura }) {
-    return Math.round(prot * 4 + carbo * 4 + gordura * 9);
+// A meta é uma direção, não um número exato: 10% para cada lado.
+const FOLGA_DA_META = 0.1;
+
+/** Começo e fim da meta, em números redondos: 135 g -> [120, 150]. */
+export function faixaDaMeta(meta, passo = 5) {
+    const redondo = (valor) => Math.round(valor / passo) * passo;
+    return [redondo(meta * (1 - FOLGA_DA_META)), redondo(meta * (1 + FOLGA_DA_META))];
 }
+
+/** Usa as calorias da tabela quando há: elas contam o álcool e descontam a fibra. */
+export function calcularKcal({ kcal, prot, carbo, gordura }) {
+    return kcal ?? Math.round(prot * 4 + carbo * 4 + gordura * 9);
+}
+
+export const somarKcal = (registros) => registros.reduce((soma, r) => soma + calcularKcal(r), 0);
+
+/** Quem não tem balança não tem número exato: de 5 em 5 a partir de 20. */
+export const aproximar = (valor) => (valor < 20 ? Math.round(valor) : Math.round(valor / 5) * 5);
 
 export function somarMacro(refeicoes, macro) {
     return arredondar(refeicoes.reduce((soma, refeicao) => soma + refeicao[macro], 0));
@@ -41,13 +56,53 @@ export function bateuMeta(total, meta) {
     return arredondar(total) >= arredondar(meta);
 }
 
-/** Confere o formulário. Devolve { erro } ou { refeicao }. */
-export function validarRefeicao({ nome, prot, carbo, gordura }) {
+/** Confere o alimento digitado a partir do rótulo. Devolve { erro } ou { alimento }. */
+export function validarAlimento({ nome, prot, carbo, gordura }) {
     const nomeLimpo = nome.trim();
-    if (!nomeLimpo) return { erro: 'Nome da refeição obrigatório.' };
+    if (!nomeLimpo) return { erro: 'Coloque o nome do alimento.' };
     const macros = [prot, carbo, gordura];
-    if (!macros.every(Number.isFinite)) return { erro: 'Use apenas números nos macros.' };
-    if (macros.some((valor) => valor < 0)) return { erro: 'Os macros não podem ser negativos.' };
-    if (macros.every((valor) => valor === 0)) return { erro: 'Insira pelo menos um valor nutricional.' };
-    return { refeicao: { nome: nomeLimpo, prot, carbo, gordura } };
+    if (!macros.every(Number.isFinite)) return { erro: 'Use apenas números.' };
+    if (macros.some((valor) => valor < 0)) return { erro: 'Os valores não podem ser negativos.' };
+    if (macros.every((valor) => valor === 0)) return { erro: 'Coloque ao menos um valor do rótulo.' };
+    return { alimento: { nome: nomeLimpo, prot, carbo, gordura } };
+}
+
+// ---------- Refeições do dia ----------
+
+/** `ate`: hora em que a refeição deixa de ser a sugerida. */
+export const REFEICOES = {
+    cafe: { nome: 'Café da manhã', curto: 'Café', ate: 10 },
+    almoco: { nome: 'Almoço', curto: 'Almoço', ate: 15 },
+    lanche: { nome: 'Lanche', curto: 'Lanche', ate: 18 },
+    jantar: { nome: 'Jantar', curto: 'Jantar', ate: 24 },
+};
+const FIM_DA_MADRUGADA = 4;
+
+export function refeicaoDaHora(hora) {
+    if (hora < FIM_DA_MADRUGADA) return 'jantar';
+    return Object.keys(REFEICOES).find((chave) => hora < REFEICOES[chave].ate);
+}
+
+/** Quantas refeições há numa lista de registros. Os de antes da fase 9 não dizem a refeição: cada um era uma. */
+export function contarRefeicoes(registros) {
+    const antigos = registros.filter((r) => !r.refeicao).length;
+    return antigos + new Set(registros.map((r) => r.refeicao).filter(Boolean)).size;
+}
+
+const DIAS_PARA_REPETIR = 14;
+const MAXIMO_PARA_REPETIR = 3;
+
+/** O que a pessoa costuma comer nesta refeição, do mais frequente ao mais recente: [[registros], ...]. */
+export function refeicoesDeSempre({ dias }, refeicao) {
+    const vistas = new Map();
+    for (const { refeicoes } of dias.slice(-DIAS_PARA_REPETIR).reverse()) {
+        const daRefeicao = refeicoes.filter((r) => r.refeicao === refeicao);
+        const grupos = [daRefeicao, ...refeicoes.filter((r) => !r.refeicao).map((r) => [r])].filter((g) => g.length);
+        for (const grupo of grupos) {
+            const chave = grupo.map((r) => r.nome).sort().join('|');
+            const vista = vistas.get(chave) ?? { registros: grupo, vezes: 0 };
+            vistas.set(chave, { ...vista, vezes: vista.vezes + 1 });
+        }
+    }
+    return [...vistas.values()].sort((a, b) => b.vezes - a.vezes).slice(0, MAXIMO_PARA_REPETIR).map((v) => v.registros);
 }

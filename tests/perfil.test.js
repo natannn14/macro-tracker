@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { registrarRefeicao } from '../frontend/regras/dia.js';
-import { criarPerfil, migrarPerfil } from '../frontend/regras/perfil.js';
+import { registrarAlimentos } from '../frontend/regras/dia.js';
+import { criarPerfil, migrarPerfil, validarMedidas } from '../frontend/regras/perfil.js';
 import { rankDoUsuario } from '../frontend/regras/progresso.js';
 import { HOJE, LANCHE, PLANO, novoPerfil } from './ajudantes.js';
 
@@ -13,6 +13,12 @@ test('cadastro vira um perfil completo, pronto para o primeiro treino', () => {
     assert.deepEqual([p.nivel, p.xpTotal, p.streak, p.capitulos], [1, 0, 0, 0]);
     assert.deepEqual([p.iniciante, p.focos, p.plano], [true, ['pernas'], PLANO]);
     assert.deepEqual(migrarPerfil(p, HOJE), p); // nada a atualizar num perfil novo
+});
+
+test('peso e altura impossíveis são recusados', () => {
+    const aceita = (peso, altura) => !validarMedidas({ peso, altura }).erro;
+    assert.ok(aceita(30, 1) && aceita(75.5, 1.75) && aceita(300, 2.5));
+    assert.ok(![[29.9, 1.75], [900, 1.75], [NaN, 1.75], [75, 175], [75, 0.9], [75, NaN]].some(([p, a]) => aceita(p, a)));
 });
 
 describe('perfil de versão anterior', () => {
@@ -42,7 +48,16 @@ describe('perfil de versão anterior', () => {
         const { ultimoDiaAtivo, ...antigo } = novoPerfil({ streak: 1, refeicoes: [LANCHE] });
         const u = migrarPerfil(antigo, HOJE);
         assert.equal(u.ultimoDiaAtivo, HOJE);
-        assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').usuario.streak, 2);
+        assert.equal(registrarAlimentos(u, [LANCHE], 'cafe', '2026-12-11').usuario.streak, 2);
+    });
+
+    test('refeições de hoje, registradas antes da fase 9, contam uma a uma e não pagam de novo', () => {
+        const { refeicoesPagas, meusAlimentos, ...antigo } = novoPerfil({ refeicoes: [LANCHE, LANCHE] });
+        const u = migrarPerfil(antigo, HOJE);
+        assert.equal(u.refeicoesPagas.length, 2);
+        assert.deepEqual(u.meusAlimentos, []);
+        const r = registrarAlimentos(u, [LANCHE], 'jantar', HOJE);
+        assert.deepEqual(r.concluidas.map((m) => m.id), ['comer']); // 2 antigas + 1 nova
     });
 
     test('dia salvo em UTC à frente é trazido para hoje', () => {

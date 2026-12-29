@@ -2,7 +2,7 @@
 // Com internet, o app abre sempre na versão publicada mais nova.
 // Sem internet (ou com sinal muito lento), abre a última versão guardada.
 const PREFIXO = 'shape-hero-';
-const CACHE_NAME = `${PREFIXO}v2`;
+const CACHE_NAME = `${PREFIXO}v3`;
 // Desenhos não mudam: ficam num cache próprio e saem dele sem consultar a rede.
 const CACHE_DESENHOS = `${PREFIXO}desenhos-v1`;
 const ESPERA_MAXIMA_MS = 3000;
@@ -15,6 +15,7 @@ const ASSETS = [
   'app.js',
   'dados/armazenamento.js',
   'dados/estado.js',
+  'regras/alimentos.js',
   'regras/backup.js',
   'regras/datas.js',
   'regras/dia.js',
@@ -25,6 +26,7 @@ const ASSETS = [
   'regras/perfil.js',
   'regras/planos.js',
   'regras/progresso.js',
+  'regras/tabela-de-alimentos.js',
   'regras/treino.js',
   'telas/agua.js',
   'telas/ajustes.js',
@@ -32,7 +34,9 @@ const ASSETS = [
   'telas/biblioteca.js',
   'telas/cadastro.js',
   'telas/comemoracao.js',
+  'telas/comida.js',
   'telas/desenho-do-heroi.js',
+  'telas/desenhos-de-comida.js',
   'telas/editor.js',
   'telas/evolucao.js',
   'telas/formatos.js',
