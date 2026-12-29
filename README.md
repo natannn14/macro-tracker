@@ -1,4 +1,4 @@
-# 🚀 Evolua seu Shape (Macro Tracker)
+# 🚀 Shape Hero (Macro Tracker)
 
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
@@ -14,7 +14,7 @@ App pessoal de nutrição gamificada com HUD JRPG inspirado na estética Shonen 
 
 ## 🧠 About the Project / Sobre o Projeto
 
-**Evolua seu Shape** transforma o registro e acompanhamento de rotinas nutricionais em uma jornada de RPG (Hunter JRPG).
+**Shape Hero** transforma o registro e acompanhamento de rotinas nutricionais em uma jornada de RPG (Hunter JRPG).
 
 * **Gamificação Shonen:** Suba de nível e mude sua **Forma física** (Iniciante, Avançado, Elite, Lendário, Deus) e ganhe **Títulos dinâmicos** (Neófito, Herói do Hábito, Mestre do Shape) conforme mantém o seu streak de disciplina diária.
 * **Metas Inteligentes:** Cálculo automático de nutrientes baseados em peso corporal e tipo de classe/objetivo (Cut Radical, Estabilidade, Ganho de Força) em ritmos personalizáveis.
@@ -46,7 +46,7 @@ App pessoal de nutrição gamificada com HUD JRPG inspirado na estética Shonen 
 App de uso próprio: sem backend, login com senha ou monetização. Os dados ficam no aparelho.
 
 - [x] **Fase 1:** streak, XP e virada do dia corrigidos, com testes automáticos.
-- [ ] **Fase 2:** nome Shape Hero, layout para celular, backup e publicação.
+- [x] **Fase 2:** nome Shape Hero, layout para celular, backup e publicação.
 - [ ] **Fase 3:** registro de treino (exercícios, séries, carga, repetições e RIR).
 - [ ] **Fase 4:** histórico e evolução por exercício.
 - [ ] **Fase 5:** XP, rank e streak ligados a treino e alimentação.
@@ -63,6 +63,12 @@ python3 -m http.server 8000 --directory frontend
 ```
 
 Depois abra `http://localhost:8000`.
+
+### No celular
+
+A cada merge na `main`, o GitHub Actions roda os testes e, se passarem, publica a pasta `frontend/` no GitHub Pages. No Android, abra o endereço no Chrome e use o menu **⋮ > Adicionar à tela inicial > Instalar**.
+
+Os dados ficam só no aparelho. Em **Ajustes (⚙️) > Exportar backup** você gera um arquivo para guardar fora dele.
 
 ### Testes das regras (XP, streak e virada do dia)
 

@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Evolua seu shape - Nutrição gamificada com HUD JRPG.">
-    <title>Evolua seu Shape</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Shape Hero - treino e nutrição gamificados.">
+    <title>Shape Hero</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -13,14 +13,15 @@
     <meta name="theme-color" content="#05060f">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="icons/icon.svg">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-180.png">
 </head>
 <body>
     <section id="screen-login" class="screen active">
         <div class="login-container">
             <div class="login-brand">
-                <div class="brand-icon">⛩️</div>
-                <h1>Evolua seu <span class="accent">Shape</span></h1>
+                <img class="brand-icon" src="icons/icon.svg" alt="">
+                <h1>Shape <span class="accent">Hero</span></h1>
                 <p class="tagline">Treine suas rotinas como um verdadeiro Hunter.</p>
             </div>
             <div class="login-card glass-card">
@@ -33,6 +34,7 @@
                     <span>Entrar na missão</span>
                 </button>
                 <div class="login-note">Use o mesmo nome para voltar ao seu progresso.</div>
+                <button id="btn-import-login" class="btn-secondary btn-block">Restaurar backup</button>
             </div>
         </div>
     </section>
@@ -51,7 +53,7 @@
 
             <div id="onboarding-step-1" class="onboarding-step active glass-card">
                 <div class="step-icon">⚔️</div>
-                <h2>Bem-vindo ao seu Shape</h2>
+                <h2>Bem-vindo, herói</h2>
                 <p>Escolha sua Classe e prepare-se para a jornada.</p>
                 <div class="goal-grid" id="goal-grid">
                     <button class="goal-option" data-goaltype="perder">
@@ -79,11 +81,11 @@
                 <p>Defina seu peso e altura para calcular suas metas.</p>
                 <div class="input-group">
                     <label for="input-peso">Peso (kg)</label>
-                    <input type="number" id="input-peso" placeholder="75" step="0.1" min="30" max="300">
+                    <input type="number" inputmode="decimal" id="input-peso" placeholder="75" step="0.1" min="30" max="300">
                 </div>
                 <div class="input-group">
                     <label for="input-altura">Altura (m)</label>
-                    <input type="number" id="input-altura" placeholder="1.75" step="0.01" min="1.0" max="2.5">
+                    <input type="number" inputmode="decimal" id="input-altura" placeholder="1.75" step="0.01" min="1.0" max="2.5">
                 </div>
                 <button id="btn-step2-next" class="btn-primary">Próxima Missão</button>
             </div>
@@ -131,10 +133,10 @@
     <section id="screen-dashboard" class="screen">
         <header class="dashboard-header">
             <div class="header-brand">
-                <div class="brand-icon">⚡</div>
+                <img class="brand-icon" src="icons/icon.svg" alt="">
                 <div>
-                    <strong>Evolua seu Shape</strong>
-                    <span>HUD JRPG de Nutrição</span>
+                    <strong>Shape Hero</strong>
+                    <span>Sua jornada de hoje</span>
                 </div>
             </div>
             <div class="header-actions">
@@ -145,7 +147,7 @@
                     </div>
                     <span class="profile-level" id="header-level">Nv. 1</span>
                 </div>
-                <button id="btn-logout" class="btn-icon" title="Sair">⏻</button>
+                <button id="btn-open-settings" class="btn-icon" aria-label="Ajustes">⚙️</button>
             </div>
         </header>
 
@@ -188,7 +190,7 @@
                     </div>
                     <div class="stat-value" id="dex-value">0 dias</div>
                     <div class="combo-pill">
-                        <span>Combo x1</span>
+                        <span id="combo-text">Combo x1</span>
                         <small id="dex-multiplier">+0%</small>
                     </div>
                 </div>
@@ -226,17 +228,17 @@
                 <div class="meals-header">
                     <div>
                         <span>Refeições de Hoje</span>
-                        <small>Registre macros e ganhe XP.</small>
+                        <small id="meals-total">0 kcal</small>
                     </div>
-                    <button id="btn-add-meal" class="btn-secondary">+ Nova refeição</button>
                 </div>
                 <div class="meals-list" id="meals-list"></div>
-                <div class="water-action">
-                    <span>Hidratação</span>
-                    <button id="btn-add-water" class="btn-secondary">Adicionar 0.5L</button>
-                </div>
             </section>
         </main>
+
+        <nav class="action-bar" aria-label="Registrar">
+            <button id="btn-add-meal" class="btn-primary">+ Refeição</button>
+            <button id="btn-add-water" class="btn-secondary">💧 + 0,5 L</button>
+        </nav>
     </section>
 
     <dialog id="meal-modal" class="modal">
@@ -253,15 +255,15 @@
                 <div class="macro-inputs">
                     <div class="input-group">
                         <label for="meal-prot">Proteína (g)</label>
-                        <input type="number" id="meal-prot" placeholder="0" min="0" step="0.1">
+                        <input type="number" inputmode="decimal" id="meal-prot" placeholder="0" min="0" step="0.1">
                     </div>
                     <div class="input-group">
-                        <label for="meal-carb">Carboidrato (g)</label>
-                        <input type="number" id="meal-carb" placeholder="0" min="0" step="0.1">
+                        <label for="meal-carb">Carbo (g)</label>
+                        <input type="number" inputmode="decimal" id="meal-carb" placeholder="0" min="0" step="0.1">
                     </div>
                     <div class="input-group">
                         <label for="meal-fat">Gordura (g)</label>
-                        <input type="number" id="meal-fat" placeholder="0" min="0" step="0.1">
+                        <input type="number" inputmode="decimal" id="meal-fat" placeholder="0" min="0" step="0.1">
                     </div>
                 </div>
                 <div class="modal-footnote">
@@ -296,6 +298,22 @@
         </div>
     </dialog>
 
+    <dialog id="settings-modal" class="modal">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h2>Ajustes</h2>
+                <button id="btn-close-settings" class="btn-icon" aria-label="Fechar">✕</button>
+            </div>
+            <p class="settings-note">Seus dados ficam só neste aparelho. Se você limpar o navegador ou trocar de celular, só o backup traz tudo de volta.</p>
+            <div class="settings-actions">
+                <button id="btn-export" class="btn-primary">Exportar backup</button>
+                <button id="btn-import" class="btn-secondary">Restaurar backup</button>
+                <button id="btn-logout" class="btn-secondary">Trocar de perfil</button>
+            </div>
+        </div>
+    </dialog>
+
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
     <div id="toast-container" class="toast-container"></div>
     <script type="module" src="app.js"></script>
 </body>
