@@ -432,6 +432,25 @@ select { width: 100%; height: 50px; padding: 0 8px; border: var(--traco); border
 .painel button { border-color: var(--preto); background: var(--claro); }
 .painel .cheio { background: var(--vermelho); color: var(--claro); }
 
+.blocos.oito { grid-template-columns: repeat(8, 1fr); }
+.blocos .parte { background: linear-gradient(90deg, var(--suave) var(--parte), var(--fundo-2) var(--parte)); }
+#semanas { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin: 12px 0 4px; }
+#semanas i { height: 28px; border: 2px solid var(--suave); }
+#semanas .um { border-color: var(--texto); background: linear-gradient(0deg, var(--texto) 50%, transparent 50%); }
+#semanas .dois { border-color: var(--texto); background: var(--texto); }
+#semanas .agora { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.medida .tendencia { width: 92px; height: 36px; flex: none; }
+.medida .tendencia svg { display: block; width: 100%; height: 100%; }
+.medida polyline { fill: none; stroke: var(--texto); stroke-width: 3; stroke-linejoin: round; }
+.medida > .num { flex: none; min-width: 76px; text-align: right; }
+.medida .tendencia:empty { display: none; }
+.medida > svg.i { margin: 0 26px; }
+#btn-medidas { margin-top: 12px; }
+#medida-leitura { margin-top: 8px; }
+#medida-modal .ajuste { margin: 8px 0 0; }
+#medida-modal .ajuste label { align-content: center; }
+#medida-modal .ajuste input { height: 40px; font-size: 28px; }
+#medida-historico .so-icone { margin-right: -12px; }
 .atributo { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 0; }
 .atributo + .atributo { border-top: 1px solid var(--texto); }
 .atributo b { font-size: 17px; }
@@ -453,8 +472,8 @@ details .feito-linha + button { margin-top: 10px; }
 #leitura-valor { font-size: 30px; font-weight: 700; line-height: 1.1; }
 #leitura-detalhe { font-size: 14px; color: var(--suave); }
 
-#exercicio-grafico { display: block; width: 100%; height: 190px; margin: 6px 0; touch-action: pan-y; }
-#exercicio-grafico text { fill: var(--suave); font: 400 13px 'Space Mono', monospace; }
+.grafico { display: block; width: 100%; height: 190px; margin: 6px 0; touch-action: pan-y; }
+.grafico text { fill: var(--suave); font: 400 13px 'Space Mono', monospace; }
 .grade { stroke: var(--fundo-2); stroke-width: 1; }
 .guia { stroke: var(--suave); stroke-width: 1; }
 .traco { fill: none; stroke: var(--texto); stroke-width: 3; stroke-linejoin: round; }

@@ -257,6 +257,23 @@
                         <ul class="lista" id="musculos-lista"></ul>
                     </details>
                     <section class="bloco">
+                        <div class="lado"><h2>Constância</h2><span class="num" id="constancia-numero"></span></div>
+                        <p>1 ou 2 treinos por semana já mantêm seu shape.</p>
+                        <div id="semanas" role="img"></div>
+                        <p class="motivo" id="constancia-texto"></p>
+                    </section>
+                    <section class="bloco">
+                        <div class="lado"><h2>Porte do herói</h2><b id="porte-nome"></b></div>
+                        <p>Cresce um pouco a cada treino, devagar como na vida real.</p>
+                        <div id="portes"></div>
+                    </section>
+                    <section class="bloco">
+                        <h2>Medidas do corpo</h2>
+                        <p>Opcional. Só aparecem quando você abre, e não mudam o herói nem o XP.</p>
+                        <ul class="lista" id="medidas-lista" hidden></ul>
+                        <button id="btn-medidas" class="largo" aria-expanded="false">Abrir medidas</button>
+                    </section>
+                    <section class="bloco">
                         <h2>Atributos</h2>
                         <div id="atributos"></div>
                     </section>
@@ -377,6 +394,32 @@
         <button id="btn-metas-salvar" class="principal">Salvar metas</button>
     </dialog>
 
+    <dialog id="medida-modal" data-avisos aria-labelledby="medida-title">
+        <div class="lado"><h2 id="medida-title"></h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p class="nota" id="medida-dica"></p>
+        <div id="medida-grafico-bloco">
+            <p class="num" id="medida-leitura"></p>
+            <svg class="grafico" id="medida-grafico" role="img" tabindex="0"></svg>
+        </div>
+        <div class="ajuste largo">
+            <button id="btn-medida-menos" aria-label="Menos"><svg class="i" aria-hidden="true"><use href="#menos"/></svg></button>
+            <label><input type="number" inputmode="decimal" id="medida-valor"><span id="medida-unidade"></span></label>
+            <button id="btn-medida-mais" aria-label="Mais"><svg class="i" aria-hidden="true"><use href="#mais"/></svg></button>
+        </div>
+        <button id="btn-medida-salvar" class="principal">Registrar hoje</button>
+        <p class="nota" id="medida-quantos" role="status"></p>
+        <ul class="lista" id="medida-historico"></ul>
+    </dialog>
+
+    <dialog id="peso-modal" aria-labelledby="peso-title">
+        <div class="lado"><h2 id="peso-title">Metas</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p id="peso-texto"></p>
+        <div class="pilha">
+            <button id="btn-peso-sim" class="principal">Recalcular metas</button>
+            <button data-fechar>Deixar como está</button>
+        </div>
+    </dialog>
+
     <dialog id="fora-modal" data-fecha-fora aria-labelledby="fora-title">
         <div class="lado"><h2 id="fora-title">Comi fora</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
         <p>Escolha o mais parecido. É só uma estimativa.</p>
@@ -418,7 +461,7 @@
         <p class="recorde-linha"><b>Recorde</b> <span class="num" id="exercicio-recorde"></span></p>
         <div id="exercicio-grafico-bloco">
             <div class="leitura"><span class="num" id="leitura-valor"></span><span class="num" id="leitura-detalhe"></span></div>
-            <svg id="exercicio-grafico" role="img" tabindex="0"></svg>
+            <svg class="grafico" id="exercicio-grafico" role="img" tabindex="0"></svg>
         </div>
         <p id="exercicio-falta">O gráfico aparece a partir do segundo treino com este exercício.</p>
         <p class="nota" id="exercicio-modo"></p>
@@ -486,6 +529,7 @@
             <dt id="termo-volume">Volume</dt><dd>Carga vezes repetições, somando todas as séries. Mostra quanto trabalho você fez no treino.</dd>
             <dt id="termo-superset">Superset</dt><dd>Dois exercícios em alternância: uma série de um, uma do outro, e só então o descanso.</dd>
             <dt id="termo-dropset">Drop-set</dt><dd>Terminar a série, tirar um pouco do peso e continuar sem descansar. Cansa bastante: use em poucas séries.</dd>
+            <dt id="termo-porte">Porte</dt><dd>O tamanho do herói, por região, conforme as séries que você fez. Só até 20 por semana em cada região contam. Numa pausa de mais de 3 semanas ele diminui aos poucos, e volta rápido.</dd>
             <dt id="termo-forca">Força estimada</dt><dd>Um cálculo de quanto você levantaria uma vez só. Serve para comparar treinos diferentes; não precisa testar na prática.</dd>
             <dt id="termo-sequencia">Sequência</dt><dd>Dias seguidos com treino, refeição ou descanso planejado. Uma falta gasta um escudo; sem escudo, corta pela metade, mas não zera.</dd>
         </dl>

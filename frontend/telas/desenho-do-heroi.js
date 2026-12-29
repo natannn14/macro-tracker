@@ -1,5 +1,5 @@
 // O herói: arte original, desenhada para este app. Cada músculo é uma forma própria, para receber cor.
-// Aqui só há desenho; quem decide a intensidade é evolucao.js.
+// Aqui só há desenho: a cor vem de evolucao.js, e o tamanho de cada músculo, de porte.js.
 
 // [músculo, contorno]. Só a metade direita, com o centro em x = 150: a esquerda é o espelho.
 const FRENTE = [
@@ -41,6 +41,7 @@ const COSTAS = [
 // Partes que não são músculo de treino: mãos, joelhos, canela, pés.
 const BASE_F = ['M249 277L263 272C271 281 272 296 266 304C257 311 249 306 247 297Z','M172 395C178 399 184 398 188 396L186 409L173 410Z','M175 414L179 413C181 445 179 478 176 505L174 505C178 470 178 440 175 414Z','M151 84L163 82L165 90L156 104L151 106Z'];
 const BASE_C = ['M249 277L263 272C271 281 272 296 266 304C257 311 249 306 247 297Z','M170 470L189 470C186 486 183 497 181 506L171 506Z','M172 401L190 401L190 404L174 405Z'];
+const MAO = 'M247 266L263 263L264 273L249 278Z';
 const BOTA = 'M165 502L185 502C187 514 194 524 201 531C203 538 199 541 193 541L165 541Z';
 const SUNGA = 'M150 262L191 261C194 273 197 286 198 298C188 306 176 309 166 306L150 303Z';
 const FIOS_F = 'M165 122C176 120 188 122 197 127M163 133C176 131 188 133 199 137M212 113C217 123 220 136 220 148M197 178L190 184M197 188L190 194M196 198L189 204M253 288H268M252 295H267';
@@ -58,6 +59,65 @@ const espelhar = (forma) => `<g>${forma}</g><g transform="matrix(-1 0 0 1 300 0)
 const caminho = (d) => `<path d="${d}"/>`;
 let recortes = 0; // cada recorte precisa de um id único na página
 
+// ---------- Porte ----------
+// Cada ponto do traçado se afasta do eixo da sua parte conforme o tamanho do músculo: 0 é o desenho original.
+
+const BRACO = ['ombros', 'bíceps', 'tríceps', 'antebraço', 'mão'];
+const TRONCO = ['trapézio', 'costas', 'peito', 'abdômen'];
+
+/** 1 na altura `centro`, caindo suave para longe dela. */
+const perto = (y, centro, alcance) => Math.exp(-(((y - centro) / alcance) ** 2));
+
+/** Devolve a função que move um ponto (x, y) da parte do corpo. O corpo é espelhado em x = 150. */
+function molde(parte, tamanho) {
+    const t = (musculo) => tamanho[musculo] ?? 0;
+    const bracos = (t('bíceps') + t('tríceps')) / 2;
+    const largura = (y) => 1 + (0.022 * t('costas') + 0.016 * t('peito') + 0.012 * t('ombros')) * perto(y, 138, 46);
+
+    if (BRACO.includes(parte)) {
+        const afastar = 56 * (largura(138) - 1) + 1.2 * t('ombros'); // o tronco empurra o braço para fora
+        const grosso = { ombros: 0.055 * t('ombros'), antebraço: 0.03 * bracos, mão: 0 }[parte] ?? 0.075 * bracos;
+        return (x, y) => {
+            const eixo = 218 + Math.max(0, y - 132) * 0.25;
+            const subir = parte === 'ombros' ? (1 - (y - 100) / 63) * 1.1 * t('ombros') : 0;
+            return [eixo + (x - eixo) * (1 + grosso) + afastar, y - subir];
+        };
+    }
+    if (TRONCO.includes(parte)) {
+        return (x, y) => [150 + (x - 150) * largura(y), y - (parte === 'trapézio' && x > 158 ? 1.3 * t('costas') * perto(y, 92, 12) : 0)];
+    }
+    if (parte === 'sunga') return (x, y) => [150 + (x - 150) * (1 + 0.014 * t('quadríceps') + 0.016 * t('glúteos')), y];
+    if (parte === 'glúteos') return (x, y) => [150 + (x - 150) * (1 + 0.035 * t('glúteos')), y + (y > 290 ? 1.2 * t('glúteos') : 0)];
+    return (x, y) => {
+        const coxa = (0.03 * t('quadríceps') + 0.02 * t('posterior')) * perto(y, 335, 62) + 0.03 * t('glúteos') * perto(y, 292, 30);
+        const eixo = y > 395 ? 181 : 166;
+        return [eixo + (x - eixo) * (1 + coxa + 0.045 * t('panturrilha') * perto(y, 440, 34)), y];
+    };
+}
+
+/** Aplica o molde aos pontos de um caminho SVG. Os caminhos deste arquivo só usam M, L, H, C e Z, absolutos. */
+function moldar(caminhoSvg, mover) {
+    let y = 0;
+    const ponto = (x, novoY) => {
+        y = novoY;
+        return mover(x, y).map((v) => Math.round(v * 10) / 10).join(' ');
+    };
+    return caminhoSvg.replace(/([MLHC])([^MLHCZ]*)/g, (_, comando, argumentos) => {
+        const n = argumentos.match(/-?\d*\.?\d+/g).map(Number);
+        if (comando === 'H') return `L${ponto(n[0], y)}`;
+        return comando + Array.from({ length: n.length / 2 }, (__, i) => ponto(n[2 * i], n[2 * i + 1])).join(' ');
+    });
+}
+
+/** Os riscos de sombra acompanham o músculo onde estão. */
+function moldarRiscos(riscos, tamanho) {
+    return riscos.replace(/M[^M]+/g, (risco) => {
+        const [x, y] = risco.match(/-?\d*\.?\d+/g).map(Number);
+        const parte = y > 270 ? 'mão' : y < 150 && x > 205 ? 'ombros' : 'peito';
+        return moldar(risco, molde(parte, tamanho));
+    });
+}
+
 /** Volume em tinta chapada, sem degradê: a forma inteira em sombra e, por cima, ela mesma um pouco deslocada em luz. */
 function pintar(d, cor, recorte, classe = '') {
     return `<g class="${classe}"><path d="${d}" fill="${cor}"/><g clip-path="url(#${recorte})"><path d="${d}" fill="#141414" opacity=".26"/><path d="${d}" fill="${cor}" transform="translate(-3 -6)"/></g></g>`;
@@ -69,18 +129,21 @@ function musculo([nome, d], intensidades) {
     return `<g class="musculo" data-musculo="${nome}"><clipPath id="${recorte}"><path d="${d}"/></clipPath>${pintar(d, CORES[0], recorte)}${nivel ? pintar(d, CORES[nivel], recorte, 'calor') : ''}</g>`;
 }
 
-/** SVG do herói. `intensidades`: { peito: 0 a 4, ... }. O texto é montado só com constantes e números deste arquivo. */
-export function desenharHeroi({ costas = false, intensidades = {} } = {}) {
-    const musculos = costas ? COSTAS : FRENTE;
-    const base = costas ? BASE_C : BASE_F;
-    const silhueta = `${espelhar([...musculos.map(([, d]) => d), ...base, BOTA, SUNGA].map(caminho).join(''))}<path d="M128 40V70L150 86 172 70V40Z"/>`;
-    const metade = `${base.map((d) => `<path d="${d}" fill="${CORES[0]}"/>`).join('')}<path d="M247 266L263 263 264 273 249 278Z" fill="#141414"/>${musculos.map((m) => musculo(m, intensidades)).join('')}<path d="${costas ? FIOS_C : FIOS_F}" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" pointer-events="none"/>`;
-    return `<svg viewBox="26 -12 248 562" role="img" aria-label="Herói de ${costas ? 'costas' : 'frente'}">
-        <ellipse cx="150" cy="540" rx="104" ry="11" fill="#141414"/>${FITA}
-        <g stroke-linejoin="round"><g fill="#141414" stroke="#F2EAD8" stroke-width="12">${silhueta}</g><g fill="#141414" stroke="#141414" stroke-width="7">${silhueta}</g></g>
-        ${espelhar(metade)}${costas ? '' : espelhar(`<path d="${SUNGA}" fill="#141414"/>`)}
-        <path d="M108 259H192V269H108Z" fill="#141414" stroke="#F2EAD8" stroke-width="2"/><path d="M141 257H159V271H141Z" fill="#FFC400" stroke="#141414" stroke-width="2"/>
-        ${espelhar(`<path d="${BOTA}" fill="#242320"/><path d="M165 504H185V511H165Z" fill="#F2EAD8"/><path d="M165 535H202" stroke="#F2EAD8" stroke-width="3"/>`)}
-        ${costas ? NUCA : ROSTO}${CABELO}
-    </svg>`;
+/** SVG do herói. `intensidades`: { peito: 0 a 4 }; `porte`: { peito: -3 a 4 }. O texto é montado só com constantes e números deste arquivo. */
+export function desenharHeroi({ costas = false, intensidades = {}, porte = {} } = {}) {
+    const musculos = (costas ? COSTAS : FRENTE).map(([nome, d]) => [nome, moldar(d, molde(nome, porte))]);
+    const [mao, ...outras] = costas ? BASE_C : BASE_F;
+    const base = [moldar(mao, molde('mão', porte)), ...outras.map((d) => moldar(d, molde('perna', porte)))];
+    const sunga = moldar(SUNGA, molde('sunga', porte));
+    const silhueta = `${espelhar([...musculos.map(([, d]) => d), ...base, BOTA, sunga].map(caminho).join(''))}<path d="M128 40V70L150 86 172 70V40Z"/>`;
+    const metade = `${base.map((d) => `<path d="${d}" fill="${CORES[0]}"/>`).join('')}<path d="${moldar(MAO, molde('mão', porte))}" fill="#141414"/>${musculos.map((m) => musculo(m, intensidades)).join('')}<path d="${moldarRiscos(costas ? FIOS_C : FIOS_F, porte)}" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" pointer-events="none"/>`;
+
+    return `<svg viewBox="26 -12 248 562" overflow="visible" role="img" aria-label="Herói de ${costas ? 'costas' : 'frente'}">
+<ellipse cx="150" cy="540" rx="104" ry="11" fill="#141414"/>${FITA}
+<g stroke-linejoin="round"><g fill="#141414" stroke="#F2EAD8" stroke-width="12">${silhueta}</g><g fill="#141414" stroke="#141414" stroke-width="7">${silhueta}</g></g>
+${espelhar(metade)}${costas ? '' : espelhar(`<path d="${sunga}" fill="#141414"/>`)}
+<path d="M108 259H192V269H108Z" fill="#141414" stroke="#F2EAD8" stroke-width="2"/><path d="M141 257H159V271H141Z" fill="#FFC400" stroke="#141414" stroke-width="2"/>
+${espelhar(`<path d="${BOTA}" fill="#242320"/><path d="M165 504H185V511H165Z" fill="#F2EAD8"/><path d="M165 535H202" stroke="#F2EAD8" stroke-width="3"/>`)}
+${costas ? NUCA : ROSTO}${CABELO}
+</svg>`;
 }
