@@ -54,6 +54,7 @@ test('recusa backup vazio ou danificado', () => {
         { xp: '10' }, { streak: -1 }, { peso: undefined }, { updatedAt: 'ontem' },
         { refeicoes: null }, { refeicoes: [{ nome: 'X' }] }, { questStatus: [] },
         { goles: [{ hora: '08:00', litros: 'x' }] },
+        { dias: [{ dia: HOJE, water: 1, refeicoes: [{ nome: 'X' }] }] },
     ]) {
         assert.ok(ler({ Teste: perfil(estrago) }).erro, JSON.stringify(estrago));
     }

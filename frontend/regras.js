@@ -179,8 +179,12 @@ export function virarDia(usuario, hoje) {
     // Data salva no futuro (versão antiga em UTC, ou relógio que voltou): acerta sem apagar o dia.
     if (usuario.updatedAt > hoje) return { ...usuario, updatedAt: hoje };
 
+    const teveRegistro = usuario.refeicoes.length > 0 || usuario.water > 0;
+    const ontem = { dia: usuario.updatedAt, refeicoes: usuario.refeicoes, water: usuario.water };
     return {
         ...usuario,
+        // Antes de zerar, guarda o dia no histórico de comida e água.
+        dias: teveRegistro ? [...(usuario.dias ?? []), ontem] : usuario.dias ?? [],
         refeicoes: [],
         water: 0,
         goles: [],
@@ -198,7 +202,7 @@ export function migrarUsuario(usuario, hoje) {
         resto.ultimoDiaAtivo = resto.refeicoes.length > 0 ? dia : null;
     }
     // Campos que chegaram depois: perfil antigo começa com eles vazios.
-    return { goles: [], plano: null, treinoAtual: null, treinos: [], modelos: {}, ...resto };
+    return { goles: [], dias: [], plano: null, treinoAtual: null, treinos: [], modelos: {}, ...resto };
 }
 
 // ---------- Missões e registros ----------
@@ -315,9 +319,9 @@ function perfilValido(perfil, nome) {
         && Array.isArray(perfil.questStatus) && perfil.questStatus.length === MISSOES.length
         && (perfil.goles === undefined || (Array.isArray(perfil.goles)
             && perfil.goles.every((g) => ehObjeto(g) && typeof g.hora === 'string' && ehNumero(g.litros))))
-        && Array.isArray(perfil.refeicoes)
-        && perfil.refeicoes.every((r) => ehObjeto(r) && typeof r.nome === 'string'
-            && [r.prot, r.carbo, r.gordura].every(ehNumero))
+        && refeicoesValidas(perfil.refeicoes)
+        && (perfil.dias === undefined || (Array.isArray(perfil.dias)
+            && perfil.dias.every((d) => ehObjeto(d) && ehDia(d.dia) && ehNumero(d.water) && refeicoesValidas(d.refeicoes))))
         && planoValido(perfil.plano)
         && (perfil.treinos === undefined || (Array.isArray(perfil.treinos)
             && perfil.treinos.every((t) => ehObjeto(t) && typeof t.nome === 'string' && ehDia(t.dia) && exerciciosValidos(t.exercicios))))
@@ -325,6 +329,11 @@ function perfilValido(perfil, nome) {
             && ehDia(perfil.treinoAtual.dia) && ehNumero(perfil.treinoAtual.inicio) && exerciciosValidos(perfil.treinoAtual.exercicios)))
         && (perfil.modelos === undefined || (ehObjeto(perfil.modelos)
             && Object.values(perfil.modelos).every((m) => Array.isArray(m) && m.every((e) => ehObjeto(e) && typeof e.nome === 'string'))));
+}
+
+function refeicoesValidas(refeicoes) {
+    return Array.isArray(refeicoes) && refeicoes.every((r) => ehObjeto(r) && typeof r.nome === 'string'
+        && [r.prot, r.carbo, r.gordura].every(ehNumero));
 }
 
 const DIVISOES_CONHECIDAS = ['corpo', 'superior_inferior', 'mista', 'ppl'];

@@ -6,6 +6,7 @@ import {
     EXERCICIOS,
     adicionarExercicio,
     adicionarSerie,
+    apagarTreino,
     ajustarSerie,
     comecarTreino,
     concluirSerie,
@@ -182,6 +183,14 @@ describe('salvar treino', () => {
         assert.deepEqual(r.concluidas.map((m) => m.nome), ['Manter a sequência']);
         assert.equal(r.usuario.xpTotal, 70);
         assert.equal(salvarTreino(treinar(r.usuario), AGORA, QUINTA).ganho, 0);
+    });
+
+    test('apagar o treino do dia não deixa ganhar o XP de novo', () => {
+        const { usuario } = salvarTreino(treinar(novoUsuario()), AGORA, QUINTA);
+        const semTreino = apagarTreino(usuario, usuario.treinos[0]);
+        assert.equal(semTreino.treinos.length, 0);
+        assert.equal(semTreino.xpTotal, usuario.xpTotal);
+        assert.equal(salvarTreino(treinar(semTreino), AGORA, QUINTA).ganho, 0);
     });
 
     test('na próxima vez mostra a última carga e mantém a lista inteira', () => {

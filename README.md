@@ -19,7 +19,7 @@ App pessoal de nutrição gamificada com identidade de zine shounen e arte origi
 * **Gamificação Shonen:** Suba de nível e mude sua **Forma física** (Iniciante, Avançado, Elite, Lendário, Deus) e ganhe **Títulos dinâmicos** (Neófito, Herói do Hábito, Mestre do Shape) conforme mantém o seu streak de disciplina diária.
 * **Metas Inteligentes:** Cálculo automático de nutrientes baseados em peso corporal e tipo de classe/objetivo (Cut Radical, Estabilidade, Ganho de Força) em ritmos personalizáveis.
 * **Treino:** você escolhe os dias, o app sugere a divisão e os exercícios conforme seu equipamento, e você registra cada série.
-* **Abas:** Início (treino do dia, semana e missões), Nutrição e Água.
+* **Abas:** Início (treino do dia, semana e missões), Nutrição, Água e Evolução.
 * **Daily Quests:** Missões diárias dinâmicas para bater macros e registrar hábitos.
 * **PWA (Progressive Web App):** Instalável no celular para uso ágil no dia a dia.
 
@@ -46,8 +46,11 @@ App de uso próprio: sem backend, login com senha ou monetização. Os dados fic
 - [x] **Fase 2:** nome Shape Hero, layout para celular, backup e publicação.
 - [x] **Fase 3:** identidade visual e abas Início, Nutrição e Água.
 - [x] **Fase 4:** treino: dias e divisão da semana, próximo treino sugerido e registro de séries (carga, repetições e RIR).
-- [ ] **Fase 5:** histórico e evolução por exercício.
+- [x] **Fase 5:** histórico de treinos e de comida, evolução por exercício e recordes.
 - [ ] **Fase 6:** equilíbrio do XP e do rank entre treino e alimentação.
+- [ ] **Fase 7:** foco no músculo escolhido e modo iniciante: como fazer cada exercício, explicação dos termos, primeira carga e hora de aumentar o peso.
+
+**Depois, se o app for lançado:** teste com pessoas que não treinam, revisão por um profissional de educação física e IA para tirar dúvidas. A IA precisa de um pequeno servidor, porque a chave de acesso não pode ficar no app.
 
 ---
 

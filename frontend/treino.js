@@ -330,9 +330,37 @@ export function resumoDoTreino({ exercicios }) {
     };
 }
 
+/** Séries e volume de um treino que já está no histórico. */
+export function resumoSalvo({ exercicios }) {
+    const series = exercicios.flatMap((e) => e.series);
+    return { series: series.length, volume: Math.round(series.reduce((soma, s) => soma + s.kg * s.reps, 0)) };
+}
+
+/** O treino em andamento no formato do histórico: só as séries feitas. */
+export function treinoFeito(atual, agora) {
+    return {
+        nome: atual.nome,
+        dia: atual.dia,
+        inicio: atual.inicio,
+        fim: atual.fim ?? agora,
+        exercicios: atual.exercicios
+            .map((e) => ({
+                nome: e.nome,
+                series: e.series.filter((s) => s.feita).map(({ kg, reps, rir }) => ({ kg, reps, rir })),
+            }))
+            .filter((e) => e.series.length),
+    };
+}
+
+/** Tira um treino do histórico. O XP fica, e o dia não paga de novo. */
+export function apagarTreino(usuario, treino) {
+    return { ...usuario, treinos: usuario.treinos.filter((t) => t !== treino) };
+}
+
 /** XP que este treino vai render: só o primeiro treino do dia paga. */
 export function xpDoTreino(usuario) {
-    if (usuario.treinos.some((t) => t.dia === usuario.treinoAtual.dia)) return 0;
+    const { dia } = usuario.treinoAtual;
+    if (usuario.diaXpTreino === dia || usuario.treinos.some((t) => t.dia === dia)) return 0;
     return somarXp(usuario, XP_TREINO).ganho;
 }
 
@@ -345,18 +373,8 @@ export function salvarTreino(usuario, agora, hoje) {
     const salvo = {
         ...comXp,
         treinoAtual: null,
-        treinos: [...comXp.treinos, {
-            nome: atual.nome,
-            dia: atual.dia,
-            inicio: atual.inicio,
-            fim: atual.fim ?? agora,
-            exercicios: atual.exercicios
-                .map((e) => ({
-                    nome: e.nome,
-                    series: e.series.filter((s) => s.feita).map(({ kg, reps, rir }) => ({ kg, reps, rir })),
-                }))
-                .filter((e) => e.series.length),
-        }],
+        diaXpTreino: atual.dia,
+        treinos: [...comXp.treinos, treinoFeito(atual, agora)],
         modelos: {
             ...comXp.modelos,
             [atual.nome]: atual.exercicios.map((e) => ({ nome: e.nome, series: e.series.length })),
@@ -372,7 +390,7 @@ export function salvarTreino(usuario, agora, hoje) {
  *   melhorSerie([{ kg: 60, reps: 8 }, { kg: 60, reps: 10 }]) -> { kg: 60, reps: 10 }
  *   melhorSerie([]) -> null
  * Dica: comece com `let melhor = null` e percorra a lista com for...of.
- * Ela vai mostrar seus recordes na próxima fase. Testes em tests/exercicio-fase4.test.js.
+ * O app já mostra recordes por força estimada (evolucao.js); a sua compara só a carga. Testes em tests/exercicio-fase4.test.js.
  */
 export function melhorSerie(series) {
     throw new Error('melhorSerie ainda não foi escrita');

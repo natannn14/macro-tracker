@@ -13,6 +13,8 @@ const ASSETS = [
   'treino.js',
   'tela.js',
   'tela-treino.js',
+  'evolucao.js',
+  'tela-evolucao.js',
   'manifest.json',
   'icons/icon.svg',
   'icons/icon-192.png',
