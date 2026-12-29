@@ -3,6 +3,8 @@
 // Sem internet (ou com sinal muito lento), abre a última versão guardada.
 const PREFIXO = 'shape-hero-';
 const CACHE_NAME = `${PREFIXO}v1`;
+// Desenhos não mudam: ficam num cache próprio e saem dele sem consultar a rede.
+const CACHE_DESENHOS = `${PREFIXO}desenhos-v1`;
 const ESPERA_MAXIMA_MS = 3000;
 const ASSETS = [
   './',
@@ -14,6 +16,9 @@ const ASSETS = [
   'tela.js',
   'tela-treino.js',
   'evolucao.js',
+  'exercicios.js',
+  'tela-biblioteca.js',
+  'tela-editor.js',
   'tela-evolucao.js',
   'manifest.json',
   'icons/icon.svg',
@@ -41,7 +46,7 @@ self.addEventListener('activate', (event) => {
       Promise.all(
         // Só os caches deste app: outro site no mesmo domínio pode ter os dele.
         keys
-          .filter((key) => key.startsWith(PREFIXO) && key !== CACHE_NAME)
+          .filter((key) => key.startsWith(PREFIXO) && ![CACHE_NAME, CACHE_DESENHOS].includes(key))
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
@@ -72,10 +77,38 @@ async function responder(request, rede) {
   return response || (await buscarNoCache(request)) || rede;
 }
 
+async function buscarDesenho(request) {
+  const cache = await caches.open(CACHE_DESENHOS);
+  const guardado = await cache.match(request);
+  if (guardado) return guardado;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request, response.clone());
+  return response;
+}
+
+/** Baixa os que faltam, poucos por vez. Se a internet cair, continua na próxima abertura. */
+async function guardarDesenhos(caminhos) {
+  const cache = await caches.open(CACHE_DESENHOS);
+  const guardados = new Set((await cache.keys()).map((r) => r.url));
+  const faltam = caminhos.map((c) => new URL(c, self.registration.scope).href).filter((url) => !guardados.has(url));
+  while (faltam.length) await cache.addAll(faltam.splice(0, 8));
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data?.tipo === 'guardar-desenhos') {
+    event.waitUntil(guardarDesenhos(event.data.caminhos).catch(() => undefined));
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   if (new URL(request.url).origin !== self.location.origin) return;
+
+  if (request.url.startsWith(`${self.registration.scope}desenhos/`)) {
+    event.respondWith(buscarDesenho(request));
+    return;
+  }
 
   const rede = buscarNaRede(request);
   event.respondWith(responder(request, rede));

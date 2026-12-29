@@ -257,8 +257,11 @@ details button { margin-bottom: 14px; }
 .treino-topo small { display: block; color: var(--tinta-suave); }
 
 .exercicio { padding: 16px 0; border-bottom: var(--traco); }
-.exercicio .lado { align-items: center; min-height: 48px; }
-.exercicio h2 { font-size: 28px; overflow-wrap: anywhere; }
+.exercicio-topo { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; align-items: start; margin-bottom: 6px; }
+.exercicio-acoes { display: flex; gap: 18px; }
+.exercicio h2 { font-size: 24px; overflow-wrap: anywhere; }
+.foto { min-height: 0; padding: 0; border: 0; background: none; }
+.exercicio .miniatura { width: 72px; height: 72px; }
 
 .serie { display: grid; grid-template-columns: 38px 1fr 1fr 24px; align-items: center; justify-content: stretch; gap: 6px; width: 100%; padding: 0 8px 0 6px; border: 0; border-top: 1px solid var(--tinta); background: none; font-size: 15px; font-weight: 400; text-align: left; }
 .serie.cabeca { padding-block: 4px; border: 0; color: var(--tinta-suave); font-size: 13px; }
@@ -279,7 +282,7 @@ details button { margin-bottom: 14px; }
 .rir button { padding: 0; border: 0; font-size: 18px; }
 .rir button + button { border-left: var(--traco); }
 
-.mais-serie { padding: 0; border-color: transparent; background: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.mais-serie { min-width: 48px; padding: 0; border-color: transparent; background: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 #btn-add-exercicio { margin: 18px 0; }
 
 .doca { position: sticky; bottom: 0; z-index: 2; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-top: var(--traco); background: var(--papel); }
@@ -292,7 +295,39 @@ details button { margin-bottom: 14px; }
 .so-leitor { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .biblioteca { margin-top: 10px; }
-.biblioteca button { width: 100%; min-height: 56px; justify-content: space-between; padding: 0; border: 0; text-align: left; }
+.biblioteca li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+.escolher { width: 100%; min-height: 80px; justify-content: flex-start; gap: 12px; padding: 0; border: 0; background: none; text-align: left; }
+.filtros { margin: 10px 0 4px; }
+select { width: 100%; height: 50px; padding: 0 8px; border: var(--traco); border-radius: 0; background: var(--papel); color: inherit; font: 700 15px Archivo, Arial, sans-serif; }
+
+/* Os desenhos têm fundo branco: multiply deixa aparecer a cor de trás. */
+.miniatura { display: grid; grid-template: 100% / 100%; place-items: center; flex: none; overflow: hidden; width: 64px; height: 64px; border: var(--traco); background: var(--papel); }
+.miniatura img, .quadros img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+
+.fila { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 8px; margin: 0 0 12px; padding: 0 0 6px; overflow-x: auto; list-style: none; }
+.fila li + li { border: 0; }
+.fila button { width: 112px; margin: 0; padding: 0; border: 0; background: none; }
+.fila .miniatura { width: 112px; height: 96px; }
+.fila small { font-size: 13px; line-height: 1.2; margin-top: 4px; }
+
+.editor-acoes { display: grid; grid-template-columns: 48px 1fr 48px 48px auto 48px; align-items: center; gap: 6px; padding-bottom: 12px; }
+.editor-acoes button { padding: 0 8px; }
+.editor-acoes .num { text-align: center; font-size: 18px; font-weight: 700; }
+.editor-acoes button:disabled { opacity: .35; }
+
+.quadros { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; border: var(--traco); background: var(--tinta); }
+.quadros figure { margin: 0; background: var(--papel); }
+.quadros .movimento { background: var(--amarelo); }
+.quadros figcaption { padding: 4px 10px; background: var(--tinta); color: var(--papel); font-size: 14px; font-weight: 700; }
+.quadros img { height: auto; aspect-ratio: 1; }
+#ficha-nota { margin-top: 8px; }
+.passo-a-passo { margin: 12px 0; padding: 0; list-style: none; counter-reset: passo; }
+.passo-a-passo li { display: grid; grid-template-columns: 34px 1fr; padding: 9px 0; border-bottom: 1px solid var(--tinta); counter-increment: passo; }
+.passo-a-passo li::before { content: counter(passo); font: 700 22px/1.1 'Space Mono', monospace; }
+.erro-comum { margin: 12px 0; padding: 10px 12px; border-left: 6px solid var(--vermelho); background: var(--papel-escuro); }
+.erro-comum p { color: var(--tinta); }
+.nota a { color: inherit; }
+.nota + .nota, .creditos { margin-top: 10px; }
 
 .ajuda { border-top: 1px solid var(--tinta); }
 

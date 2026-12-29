@@ -1,8 +1,11 @@
 // Telas do treino: próximo treino, semana, divisão e registro de séries.
 // As regras ficam em treino.js; aqui só se desenha e se escuta o toque.
 import { recordesDoTreino } from './evolucao.js';
+import { dadosDoExercicio, fichaDoExercicio } from './exercicios.js';
 import { diaLocal, formatarNumero } from './regras.js';
 import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
+import { abrirBiblioteca, miniatura } from './tela-biblioteca.js';
+import { abrirEditor } from './tela-editor.js';
 import {
     DIVISOES,
     FOCOS,
@@ -13,10 +16,8 @@ import {
     aplicarSugestao,
     comecarTreino,
     concluirSerie,
-    dadosDoExercicio,
     desfazerSerie,
     editarSerie,
-    exerciciosDisponiveis,
     modeloDoTreino,
     mudarDescanso,
     mudarPerfilDeTreino,
@@ -28,6 +29,7 @@ import {
     sugestaoDeAumento,
     tirarExercicio,
     treinoFeito,
+    trocarExercicio,
     xpDoTreino,
 } from './treino.js';
 
@@ -40,7 +42,7 @@ let salvar;
 let registrar;
 
 /** Exercício com peso não pode ser concluído sem carga; peso do corpo e os criados por você podem. */
-const precisaDeCarga = (nome) => !['corpo', 'livre'].includes(dadosDoExercicio(nome).equip);
+const precisaDeCarga = (nome) => !['corpo', null].includes(dadosDoExercicio(nome).tipo);
 
 function carga({ kg, reps }, nome) {
     if (kg) return `${formatarNumero(kg)} kg × ${reps}`;
@@ -209,7 +211,8 @@ export function desenharInicio() {
                 criar('span', {}, nome, criar('small', { texto: `${lista.length} exercícios${ultimo ? `, último em ${dataCurta(ultimo.dia)}` : ''}` })),
                 icone('baixo'),
             ),
-            criar('p', { texto: `${lista.map((e) => e.nome).join(', ')}.` }),
+            criar('ul', { classe: 'fila' }, ...lista.map((e) => criar('li', {}, criar('button', { dados: { ficha: e.nome }, rotulo: `Como fazer ${e.nome}` }, miniatura(e.nome)), criar('small', { texto: e.nome })))),
+            criar('button', { classe: 'largo', texto: 'Editar treino', dados: { editarTreino: nome } }),
         );
         if (!u.treinoAtual) detalhes.append(criar('button', { classe: 'largo', texto: `Começar ${nome}`, dados: { comecar: nome } }));
         return criar('li', {}, detalhes);
@@ -237,8 +240,7 @@ function desenharProximo(u) {
     const { nome, dia, emDias } = proximoTreino(u, diaLocal());
     const lista = modeloDoTreino(u, nome);
     const segundos = lista.reduce((soma, e) => {
-        const { series, descanso } = dadosDoExercicio(e.nome);
-        return soma + (e.series ?? series) * (descanso + 40); // 40 s por série feita
+        return soma + e.series * (dadosDoExercicio(e.nome).descanso + 40); // 40 s por série feita
     }, 0);
     const quando = ['Treino de hoje', 'Próximo treino, amanhã'][emDias] ?? `Próximo treino, ${DIAS_LONGOS[(new Date(`${dia}T12:00`).getDay() + 6) % 7]}`;
     caixa.replaceChildren(
@@ -250,9 +252,10 @@ function desenharProximo(u) {
 }
 
 $('screen-dashboard').addEventListener('click', (e) => {
-    const alvo = e.target.closest('[data-comecar], [data-ajustar-plano]');
+    const alvo = e.target.closest('[data-comecar], [data-ajustar-plano], [data-editar-treino]');
     if (!alvo) return;
     if (alvo.dataset.ajustarPlano !== undefined) return abrirAjusteDePlano();
+    if (alvo.dataset.editarTreino) return abrirEditor(alvo.dataset.editarTreino);
     salvar(comecarTreino(usuario(), alvo.dataset.comecar, Date.now(), diaLocal()));
     abrirTreino();
 });
@@ -281,10 +284,21 @@ function desenharTreino() {
 }
 
 function desenharExercicio(exercicio, i, cursor) {
-    const titulo = criar('div', { classe: 'lado' }, criar('h2', { texto: exercicio.nome }));
-    if (!exercicio.series.some((s) => s.feita)) {
-        titulo.append(criar('button', { classe: 'so-icone', dados: { acao: 'tirar', i }, rotulo: `Tirar ${exercicio.nome}` }, icone('x')));
-    }
+    const { nome } = exercicio;
+    const intocado = !exercicio.series.some((s) => s.feita);
+    const temFicha = Boolean(fichaDoExercicio(nome));
+    const foto = temFicha ? criar('button', { classe: 'foto', dados: { ficha: nome }, rotulo: `Como fazer ${nome}` }, miniatura(nome)) : miniatura(nome);
+    const titulo = criar('div', { classe: 'exercicio-topo' },
+        foto,
+        criar('div', {},
+            criar('h2', { texto: nome }),
+            criar('div', { classe: 'exercicio-acoes' },
+                ...(temFicha ? [criar('button', { classe: 'mais-serie', texto: 'Como fazer', dados: { ficha: nome } })] : []),
+                ...(intocado ? [criar('button', { classe: 'mais-serie', texto: 'Trocar', dados: { acao: 'trocar', i }, rotulo: `Trocar ${nome}` })] : []),
+            ),
+        ),
+        ...(intocado ? [criar('button', { classe: 'so-icone', dados: { acao: 'tirar', i }, rotulo: `Tirar ${nome}` }, icone('x'))] : []),
+    );
     const cabecalho = criar('div', { classe: 'serie cabeca' }, criar('span', { texto: 'Série' }), criar('span', { texto: 'Última vez' }), criar('span', { texto: 'Hoje' }), criar('span'));
     const linhas = exercicio.series.flatMap((s, j) => {
         const ativa = cursor?.[0] === i && cursor[1] === j;
@@ -371,6 +385,11 @@ function mostrarSerieAtual() {
 
 const ACOES = {
     editar: (d) => mudar(editarSerie(usuario(), Number(d.i), Number(d.j))),
+    trocar: (d) => {
+        const i = Number(d.i);
+        const { nome } = usuario().treinoAtual.exercicios[i];
+        pedirExercicio(`Trocar ${nome}`, nome, (novo) => trocarExercicio(usuario(), i, novo));
+    },
     tirar: (d) => mudar(tirarExercicio(usuario(), Number(d.i))),
     serie: (d) => mudar(adicionarSerie(usuario(), Number(d.i))),
     subir: (d) => {
@@ -471,36 +490,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) bate
 
 // ---------- Biblioteca ----------
 
-function desenharBiblioteca() {
-    const u = usuario();
-    const busca = $('busca').value.trim();
-    const simples = (texto) => texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
-    const jaTem = u.treinoAtual.exercicios.map((e) => simples(e.nome));
-    const seus = u.treinos.flatMap((t) => t.exercicios.map((e) => e.nome));
-    const nomes = [...new Set([...exerciciosDisponiveis(u.equipamentos).map((e) => e.nome), ...seus])]
-        .filter((n) => !jaTem.includes(simples(n)));
-    const achados = nomes.filter((n) => simples(`${n} ${dadosDoExercicio(n).grupo}`).includes(simples(busca)));
-    const itens = achados.map((n) => criar('li', {}, criar('button', { dados: { exercicio: n } },
-        criar('span', {}, n, criar('small', { texto: dadosDoExercicio(n).grupo })), icone('mais'))));
-    const existe = [...nomes.map(simples), ...jaTem].includes(simples(busca));
-    if (busca && !existe) {
-        itens.push(criar('li', {}, criar('button', { dados: { exercicio: busca } }, criar('span', { texto: `Criar "${busca}"` }), icone('mais'))));
-    }
-    $('biblioteca').replaceChildren(...itens);
-}
+const pedirExercicio = (titulo, parecidoCom, aoEscolher) => abrirBiblioteca({
+    titulo,
+    parecidoCom,
+    excluir: usuario().treinoAtual.exercicios.map((e) => e.nome),
+    seus: usuario().treinos.flatMap((t) => t.exercicios.map((e) => e.nome)),
+    aoEscolher: (nome) => { mudar(aoEscolher(nome)); mostrarSerieAtual(); },
+});
 
 $('btn-add-exercicio').addEventListener('click', () => {
-    $('busca').value = '';
-    desenharBiblioteca();
-    $('biblioteca-modal').showModal();
-});
-$('busca').addEventListener('input', desenharBiblioteca);
-$('biblioteca').addEventListener('click', (e) => {
-    const botao = e.target.closest('[data-exercicio]');
-    if (!botao) return;
-    $('biblioteca-modal').close();
-    mudar(adicionarExercicio(usuario(), botao.dataset.exercicio));
-    mostrarSerieAtual();
+    pedirExercicio('Adicionar exercício', null, (nome) => adicionarExercicio(usuario(), nome));
 });
 
 // ---------- Fim do treino ----------
