@@ -1,4 +1,5 @@
 // Regras do treino: funções puras, sem tela e sem localStorage, como em regras.js.
+import { recordesDoTreino } from './evolucao.js';
 import {
     contarStreak,
     pagarMissoes,
@@ -6,7 +7,9 @@ import {
     virarDia,
 } from './regras.js';
 
-export const XP_TREINO = 50; // provisório: o equilíbrio do XP é assunto da fase do jogo
+export const XP_TREINO = 60;
+export const XP_RECORDE = 10;
+export const RECORDES_COM_XP = 3; // por treino
 
 // ---------- Exercícios ----------
 
@@ -357,19 +360,24 @@ export function apagarTreino(usuario, treino) {
     return { ...usuario, treinos: usuario.treinos.filter((t) => t !== treino) };
 }
 
-/** XP que este treino vai render: só o primeiro treino do dia paga. */
+/** XP base deste treino, com os recordes. Só o primeiro treino do dia paga. */
+function xpBaseDoTreino({ treinoAtual, treinos, diaXpTreino }) {
+    const { dia } = treinoAtual;
+    if (diaXpTreino === dia || treinos.some((t) => t.dia === dia)) return 0;
+    const recordes = recordesDoTreino(treinos, treinoFeito(treinoAtual)).length;
+    return XP_TREINO + XP_RECORDE * Math.min(recordes, RECORDES_COM_XP);
+}
+
+/** XP que este treino vai render, já com o bônus de sequência. */
 export function xpDoTreino(usuario) {
-    const { dia } = usuario.treinoAtual;
-    if (usuario.diaXpTreino === dia || usuario.treinos.some((t) => t.dia === dia)) return 0;
-    return somarXp(usuario, XP_TREINO).ganho;
+    return somarXp(usuario, xpBaseDoTreino(usuario)).ganho;
 }
 
 /** Guarda o treino no histórico, com as séries feitas, e lembra a lista para a próxima vez. */
 export function salvarTreino(usuario, agora, hoje) {
     const doDia = virarDia(usuario, hoje);
     const { treinoAtual: atual } = doDia;
-    const ganho = xpDoTreino(doDia);
-    const comXp = ganho ? somarXp(doDia, XP_TREINO).usuario : doDia;
+    const { ganho, usuario: comXp } = somarXp(doDia, xpBaseDoTreino(doDia));
     const salvo = {
         ...comXp,
         treinoAtual: null,

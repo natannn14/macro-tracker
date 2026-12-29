@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+    MISSOES,
     arredondar,
     bateuMeta,
     calcularMetas,
@@ -13,6 +14,7 @@ import {
     getRank,
     getTitulo,
     migrarUsuario,
+    rankDoUsuario,
     registrarAgua,
     registrarRefeicao,
     somarMacro,
@@ -178,11 +180,11 @@ describe('XP', () => {
 });
 
 describe('registros', () => {
-    test('primeira refeição paga 10 XP + 20 da missão de streak', () => {
+    test('primeira refeição paga 5 XP + 10 da missão de sequência', () => {
         const r = registrarRefeicao(novoUsuario(), LANCHE, HOJE);
-        assert.equal(r.ganho, 10);
-        assert.deepEqual(r.concluidas, [{ nome: 'Manter a sequência', ganho: 20 }]);
-        assert.equal(r.usuario.xpTotal, 30);
+        assert.equal(r.ganho, 5);
+        assert.deepEqual(r.concluidas, [{ nome: 'Manter a sequência', ganho: 10 }]);
+        assert.equal(r.usuario.xpTotal, 15);
         assert.equal(r.usuario.streak, 1);
     });
 
@@ -193,7 +195,24 @@ describe('registros', () => {
         assert.equal(r.concluidas.length, 3);
         assert.equal(r.usuario.xpTotal, anunciado);
         assert.equal(r.usuario.streak, 7);
-        assert.equal(r.ganho, 13); // 10 x 1.25: o bônus do 7º dia já vale hoje
+        assert.equal(r.ganho, 6); // 5 x 1.25: o bônus do 7º dia já vale hoje
+    });
+
+    test('só as 4 primeiras refeições do dia pagam, mas todas ficam registradas', () => {
+        let u = novoUsuario();
+        const ganhos = [];
+        for (let n = 0; n < 5; n++) {
+            const r = registrarRefeicao(u, LANCHE, HOJE);
+            ganhos.push(r.ganho);
+            u = r.usuario;
+        }
+        assert.deepEqual(ganhos, [5, 5, 5, 5, 0]);
+        assert.equal(u.refeicoes.length, 5);
+        assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').ganho, 5);
+    });
+
+    test('as missões de um dia completo somam 55', () => {
+        assert.equal(MISSOES.reduce((soma, m) => soma + m.xp, 0), 55);
     });
 
     test('meta de água paga 15 XP uma única vez', () => {
@@ -283,6 +302,13 @@ describe('migração de perfis antigos', () => {
         assert.equal(u.water, 1.5);
     });
 
+    test('rank conquistado com os limites antigos não cai', () => {
+        const u = migrarUsuario(novoUsuario({ xpTotal: 1100, rank: 'B-Rank' }), HOJE);
+        assert.equal(rankDoUsuario(u), 'B-Rank');
+        assert.equal(rankDoUsuario({ ...u, xpTotal: 9000 }), 'A-Rank');
+        assert.equal(rankDoUsuario(migrarUsuario(novoUsuario({ rank: 'inventado' }), HOJE)), 'E-Rank');
+    });
+
     test('dia salvo em UTC à frente é trazido para hoje', () => {
         const { ultimoDiaAtivo, ...antigo } = novoUsuario({ updatedAt: '2026-12-11', refeicoes: [LANCHE] });
         assert.equal(migrarUsuario(antigo, HOJE).ultimoDiaAtivo, HOJE);
@@ -290,7 +316,7 @@ describe('migração de perfis antigos', () => {
 });
 
 test('rank, forma e título nos limites', () => {
-    assert.deepEqual([199, 200, 4200].map(getRank), ['E-Rank', 'D-Rank', 'SS-Rank']);
+    assert.deepEqual([0, 699, 700, 15000, 29999, 30000].map(getRank), ['E-Rank', 'E-Rank', 'D-Rank', 'S-Rank', 'S-Rank', 'SS-Rank']);
     assert.deepEqual([3, 4, 21].map(getForma), ['Iniciante', 'Avançado', 'Deus']);
     assert.equal(getTitulo('S-Rank', 'Elite'), 'Senhor da Rotina');
 });

@@ -177,11 +177,11 @@ describe('salvar treino', () => {
 
     test('guarda só as séries feitas e paga XP uma vez por dia', () => {
         const r = salvarTreino(treinar(novoUsuario()), AGORA + 5, QUINTA);
-        assert.equal(r.ganho, 50);
+        assert.equal(r.ganho, 60);
         assert.equal(r.usuario.treinoAtual, null);
         assert.deepEqual(r.usuario.treinos[0].exercicios.map((e) => [e.nome, e.series.length]), [['Supino reto', 2]]);
         assert.deepEqual(r.concluidas.map((m) => m.nome), ['Manter a sequência']);
-        assert.equal(r.usuario.xpTotal, 70);
+        assert.equal(r.usuario.xpTotal, 70); // 60 do treino + 10 da missão
         assert.equal(salvarTreino(treinar(r.usuario), AGORA, QUINTA).ganho, 0);
     });
 
@@ -208,6 +208,19 @@ describe('salvar treino', () => {
         const r = salvarTreino(treinar(novoUsuario()), AGORA, '2026-12-11');
         assert.equal(r.usuario.treinos[0].dia, QUINTA);
         assert.equal(r.usuario.streak, 1);
+    });
+
+    test('recorde soma 10 XP, até 3 por treino', () => {
+        const nomes = ['A', 'B', 'C', 'D'];
+        const antigo = feito('Superior A', '2026-12-01', nomes.map((nome) => ({ nome, series: [{ kg: 20, reps: 10, rir: 2 }] })));
+        const ganhoCom = (quantos) => {
+            const exercicios = nomes.map((nome, i) => ({
+                nome, series: [{ kg: i < quantos ? 25 : 20, reps: 10, rir: 2, feita: true }],
+            }));
+            const u = novoUsuario({ treinos: [antigo], treinoAtual: { nome: 'Superior A', dia: QUINTA, inicio: 1, fim: 2, exercicios } });
+            return salvarTreino(u, AGORA, QUINTA).ganho;
+        };
+        assert.deepEqual([0, 1, 3, 4].map(ganhoCom), [60, 70, 90, 90]);
     });
 
     test('resumo soma séries e volume', () => {
