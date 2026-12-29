@@ -14,6 +14,7 @@ import {
     getRank,
     getTitulo,
     migrarUsuario,
+    mudarModoMinimo,
     rankDoUsuario,
     registrarAgua,
     registrarRefeicao,
@@ -44,6 +45,9 @@ function novoUsuario(mudancas = {}) {
         treinoAtual: null,
         treinos: [],
         modelos: {},
+        dias: [],
+        capitulos: 0,
+        modoMinimo: false,
         refeicoes: [],
         questStatus: [false, false, false, false],
         updatedAt: HOJE,
@@ -180,19 +184,22 @@ describe('XP', () => {
 });
 
 describe('registros', () => {
-    test('primeira refeição paga 5 XP + 10 da missão de sequência', () => {
-        const r = registrarRefeicao(novoUsuario(), LANCHE, HOJE);
+    const registrarTres = (u) => [1, 2, 3].reduce((x) => registrarRefeicao(x, LANCHE, HOJE).usuario, u);
+
+    test('refeição paga 5 XP e a terceira cumpre a missão de comer', () => {
+        let r = registrarRefeicao(novoUsuario(), LANCHE, HOJE);
         assert.equal(r.ganho, 5);
-        assert.deepEqual(r.concluidas, [{ nome: 'Manter a sequência', ganho: 10 }]);
-        assert.equal(r.usuario.xpTotal, 15);
+        assert.deepEqual(r.concluidas, []);
+        r = registrarRefeicao(registrarRefeicao(r.usuario, LANCHE, HOJE).usuario, LANCHE, HOJE);
+        assert.deepEqual(r.concluidas, [{ id: 'comer', nome: 'Comer', ganho: 15 }]);
+        assert.equal(r.usuario.xpTotal, 30);
         assert.equal(r.usuario.streak, 1);
     });
 
-    test('todo XP anunciado é somado', () => {
-        const u = novoUsuario({ streak: 6, ultimoDiaAtivo: '2026-12-09' });
-        const r = registrarRefeicao(u, { nome: 'Tudo', prot: 200, carbo: 300, gordura: 0 }, HOJE);
+    test('todo XP anunciado é somado, já com o bônus de hoje', () => {
+        const u = novoUsuario({ streak: 6, ultimoDiaAtivo: '2026-12-09', modoMinimo: true });
+        const r = registrarRefeicao(u, LANCHE, HOJE);
         const anunciado = r.ganho + r.concluidas.reduce((soma, m) => soma + m.ganho, 0);
-        assert.equal(r.concluidas.length, 3);
         assert.equal(r.usuario.xpTotal, anunciado);
         assert.equal(r.usuario.streak, 7);
         assert.equal(r.ganho, 6); // 5 x 1.25: o bônus do 7º dia já vale hoje
@@ -211,17 +218,48 @@ describe('registros', () => {
         assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').ganho, 5);
     });
 
+    test('passar da meta de comida paga igual', () => {
+        const exagero = { nome: 'Rodízio', prot: 300, carbo: 900, gordura: 200 };
+        assert.equal(registrarRefeicao(novoUsuario(), exagero, HOJE).ganho, 5);
+    });
+
     test('as missões de um dia completo somam 55', () => {
         assert.equal(MISSOES.reduce((soma, m) => soma + m.xp, 0), 55);
     });
 
-    test('meta de água paga 15 XP uma única vez', () => {
-        let u = novoUsuario({ water: 2.5 });
-        let r = registrarAgua(u, 0.5, HOJE);
-        assert.deepEqual(r.concluidas, [{ nome: 'Beber a água do dia', ganho: 15 }]);
+    test('chegar perto da água já cumpre a missão, uma única vez', () => {
+        let r = registrarAgua(novoUsuario({ water: 2 }), 0.25, HOJE); // meta 3 L
+        assert.deepEqual(r.concluidas, []);
+        r = registrarAgua(r.usuario, 0.25, HOJE);
+        assert.deepEqual(r.concluidas, [{ id: 'hidratar', nome: 'Hidratar', ganho: 15 }]);
         r = registrarAgua(r.usuario, 0.5, HOJE);
         assert.deepEqual(r.concluidas, []);
         assert.equal(r.usuario.xpTotal, 15);
+    });
+
+    test('as três missões fecham o capítulo, em qualquer ordem', () => {
+        const treino = { nome: 'Superior A', dia: HOJE, inicio: 1, fim: 2, exercicios: [] };
+        const u = registrarTres(novoUsuario({ treinos: [treino] }));
+        assert.equal(u.capitulos, 0);
+        const r = registrarAgua(u, 3, HOJE);
+        assert.deepEqual(r.concluidas.map((m) => m.id), ['hidratar', 'capitulo']);
+        assert.equal(r.usuario.capitulos, 1);
+        assert.equal(registrarAgua(r.usuario, 1, HOJE).usuario.capitulos, 1);
+    });
+
+    test('descanso planejado cumpre a missão de treinar', () => {
+        const plano = { dias: [0, 1], divisao: 'corpo' }; // 10/12/2026 é quinta
+        const u = registrarTres(novoUsuario({ plano }));
+        assert.equal(u.questStatus[0], true);
+        assert.equal(registrarAgua(u, 3, HOJE).usuario.capitulos, 1);
+    });
+
+    test('hoje tô cansado: pede menos, paga o mesmo e volta ao normal amanhã', () => {
+        const u = registrarAgua(registrarRefeicao(novoUsuario(), LANCHE, HOJE).usuario, 0.5, HOJE).usuario;
+        const r = mudarModoMinimo(u, true, HOJE);
+        assert.deepEqual(r.concluidas.map((m) => [m.id, m.ganho]), [['comer', 15], ['hidratar', 15]]);
+        assert.deepEqual(mudarModoMinimo(r.usuario, false, HOJE).usuario.questStatus, r.usuario.questStatus);
+        assert.equal(virarDia(r.usuario, '2026-12-11').modoMinimo, false);
     });
 
     test('água guarda cada registro, sem arredondar 250 ml', () => {
@@ -293,6 +331,15 @@ describe('migração de perfis antigos', () => {
         assert.equal('proteinUnlocked' in u, false);
         assert.equal(u.ultimoDiaAtivo, HOJE);
         assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').usuario.streak, 2);
+    });
+
+    test('perfil da fase 7 ganha capítulos e recomeça as missões do dia', () => {
+        const { capitulos, modoMinimo, ...antigo } = novoUsuario({ questStatus: [true, true, false, true], xpTotal: 90 });
+        const u = migrarUsuario(antigo, HOJE);
+        assert.deepEqual(u.questStatus, [false, false, false, false]);
+        assert.equal(u.capitulos, 0);
+        assert.equal(u.xpTotal, 90);
+        assert.deepEqual(migrarUsuario({ ...u, questStatus: [true, false, false, false] }, HOJE).questStatus, [true, false, false, false]);
     });
 
     test('perfil sem registros de água ganha a lista vazia', () => {

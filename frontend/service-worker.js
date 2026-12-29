@@ -17,6 +17,8 @@ const ASSETS = [
   'tela-treino.js',
   'evolucao.js',
   'exercicios.js',
+  'heroi.js',
+  'tela-heroi.js',
   'tela-biblioteca.js',
   'tela-editor.js',
   'tela-evolucao.js',

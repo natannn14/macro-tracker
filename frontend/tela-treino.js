@@ -2,13 +2,15 @@
 // As regras ficam em treino.js; aqui só se desenha e se escuta o toque.
 import { recordesDoTreino } from './evolucao.js';
 import { dadosDoExercicio, fichaDoExercicio } from './exercicios.js';
-import { diaLocal, formatarNumero } from './regras.js';
+import { MISSOES, descansaHoje, diaLocal, formatarNumero, mudarModoMinimo } from './regras.js';
 import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
 import { abrirBiblioteca, miniatura } from './tela-biblioteca.js';
 import { abrirEditor } from './tela-editor.js';
 import {
     DIVISOES,
     FOCOS,
+    XP_TREINO,
+    XP_TREINO_MINIMO,
     MAXIMO_DE_FOCOS,
     adicionarExercicio,
     adicionarSerie,
@@ -189,11 +191,13 @@ export function desenharInicio() {
     const semPlano = !u.plano;
     $('semana-bloco').hidden = semPlano;
     $('treinos-bloco').hidden = semPlano;
-    desenharProximo(u);
+    const hoje = diaLocal();
+    desenharCapa(u, hoje);
+    desenharMissoes(u, hoje);
+    desenharProximo(u, hoje);
     desenharBarraDeAndamento();
     if (semPlano) return;
 
-    const hoje = diaLocal();
     const foco = u.focos.length ? ` Foco em ${u.focos.map((f) => FOCOS[f].nome.toLowerCase()).join(' e ')}.` : '';
     $('divisao-text').textContent = `${DIVISOES[u.plano.divisao].nome}.${foco} Descanso planejado mantém a sequência.`;
     const ICONES = { feito: 'ok', descanso: 'pausa' };
@@ -219,42 +223,104 @@ export function desenharInicio() {
     }));
 }
 
-function desenharProximo(u) {
-    const caixa = $('proximo-treino');
-    if (u.treinoAtual) {
-        caixa.replaceChildren(
-            criar('span', { texto: 'Em andamento' }),
-            criar('h2', { texto: u.treinoAtual.nome }),
-            criar('p', { texto: 'Toque na barra amarela para voltar ao treino.' }),
-        );
-        return;
-    }
-    if (!u.plano) {
-        caixa.replaceChildren(
-            criar('h2', { texto: 'Monte sua semana' }),
-            criar('p', { texto: 'Diga em que dias você treina e o app sugere a divisão.' }),
-            criar('button', { classe: 'principal', texto: 'Escolher dias de treino', dados: { ajustarPlano: '' } }),
-        );
-        return;
-    }
-    const { nome, dia, emDias } = proximoTreino(u, diaLocal());
+const minutosDaLista = (lista) => {
+    const segundos = lista.reduce((soma, e) => soma + e.series * (dadosDoExercicio(e.nome).descanso + 40), 0); // 40 s por série feita
+    return Math.max(5, Math.round(segundos / 300) * 5);
+};
+
+// ---------- Capa e missões ----------
+
+const TITULOS = [
+    ['Superior', 'Dia de peito e costas'],
+    ['Inferior', 'Dia de pernas'],
+    ['Empurrar', 'Dia de peito e ombros'],
+    ['Puxar', 'Dia de costas e bíceps'],
+    ['Pernas', 'Dia de pernas'],
+    ['Corpo inteiro', 'Dia de corpo inteiro'],
+];
+const tituloDoTreino = (nome) => TITULOS.find(([inicio]) => nome.startsWith(inicio))?.[1] ?? nome;
+
+/** O capítulo do dia: o nome vem do treino de hoje, feito ou por fazer. */
+function desenharCapa(u, hoje) {
+    const fechado = u.questStatus[3];
+    $('capitulo-numero').textContent = `Capítulo ${u.capitulos + (fechado ? 0 : 1)}`;
+    const feito = u.treinos.findLast((t) => t.dia === hoje);
+    let titulo = 'A jornada começa';
+    if (u.treinoAtual || feito) titulo = tituloDoTreino((u.treinoAtual ?? feito).nome);
+    else if (u.plano) titulo = descansaHoje(u) ? 'Dia de descanso' : tituloDoTreino(proximoTreino(u, hoje).nome);
+    $('capitulo-titulo').textContent = titulo;
+}
+
+/** O que a missão Treinar mostra e faz ao toque, conforme o dia. */
+function missaoDeTreino(u, hoje) {
+    if (u.treinoAtual) return { texto: `Voltar: ${u.treinoAtual.nome}`, dados: { voltarTreino: '' } };
+    if (!u.plano) return { texto: 'Monte sua semana para começar', dados: { ajustarPlano: '' } };
+    if (descansaHoje(u)) return { nome: 'Descansar', texto: 'Descanso planejado também conta', dados: {} };
+    const { nome } = proximoTreino(u, hoje);
     const lista = modeloDoTreino(u, nome);
-    const segundos = lista.reduce((soma, e) => {
-        return soma + e.series * (dadosDoExercicio(e.nome).descanso + 40); // 40 s por série feita
-    }, 0);
-    const quando = ['Treino de hoje', 'Próximo treino, amanhã'][emDias] ?? `Próximo treino, ${DIAS_LONGOS[(new Date(`${dia}T12:00`).getDay() + 6) % 7]}`;
+    return u.modoMinimo
+        ? { texto: `Só 1 exercício: ${lista[0].nome}`, valor: XP_TREINO_MINIMO, dados: { comecar: nome } }
+        : { texto: `${nome}: ${lista.length} exercícios, ${minutosDaLista(lista)} min`, valor: XP_TREINO, dados: { comecar: nome } };
+}
+
+let feitasAntes = null; // para animar só a missão que acabou de ser cumprida
+
+function desenharMissoes(u, hoje) {
+    const ICONES = { treinar: 'halter', comer: 'prato', hidratar: 'gota' };
+    const ABAS = { comer: 'nutricao', hidratar: 'agua' };
+    const missoes = MISSOES.slice(0, 3);
+    const feitas = missoes.map((m, i) => u.questStatus[i] || m.cumpriu(u));
+    $('missoes').replaceChildren(...missoes.map((m, i) => {
+        const treino = m.id === 'treinar' ? missaoDeTreino(u, hoje) : null;
+        const feita = feitas[i];
+        const nova = feita && feitasAntes?.dia === hoje && !feitasAntes.feitas[i];
+        const valor = treino ? treino.valor : m.xp;
+        const cartao = criar('button', {
+            classe: `cartao ${feita ? 'feita' : ''} ${nova ? 'nova' : ''}`,
+            dados: treino ? (feita ? {} : treino.dados) : { aba: ABAS[m.id] },
+        },
+        criar('span', { classe: 'golpe' }),
+        criar('span', { classe: 'emblema' }, icone(feita ? 'ok' : ICONES[m.id])),
+        criar('span', {},
+            criar('b', { texto: treino?.nome ?? m.nome }),
+            criar('small', { texto: feita && !treino?.nome ? 'Missão cumprida' : treino?.texto ?? m.detalhe(u) }),
+        ),
+        criar('span', { classe: 'num', texto: feita || !valor ? '' : `+${valor} XP` }));
+        return cartao;
+    }));
+    feitasAntes = { dia: hoje, feitas };
+    $('quests-status').textContent = `${feitas.filter(Boolean).length}/3`;
+    $('btn-cansado').setAttribute('aria-pressed', String(Boolean(u.modoMinimo)));
+    $('modo-text').textContent = u.modoMinimo ? 'mínimo' : 'normal';
+    $('modo-motivo').textContent = u.modoMinimo ? 'Versão mínima de hoje. Ela conta igual para a sequência: aparecer já é treino.' : '';
+}
+
+$('btn-cansado').addEventListener('click', () => {
+    registrar(mudarModoMinimo(usuario(), !usuario().modoMinimo, diaLocal()));
+});
+
+/** Só aparece quando o treino não é o de hoje: o de hoje já está na missão. */
+function desenharProximo(u, hoje) {
+    const caixa = $('proximo-treino');
+    const proximo = u.plano && !u.treinoAtual ? proximoTreino(u, hoje) : null;
+    caixa.hidden = !proximo || proximo.emDias === 0;
+    if (caixa.hidden) return;
+    const { nome, dia, emDias } = proximo;
+    const lista = modeloDoTreino(u, nome);
+    const quando = emDias === 1 ? 'amanhã' : DIAS_LONGOS[(new Date(`${dia}T12:00`).getDay() + 6) % 7];
     caixa.replaceChildren(
-        criar('span', { texto: quando }),
+        criar('span', { texto: `Próximo treino, ${quando}` }),
         criar('h2', { texto: nome }),
-        criar('p', { texto: `${lista.length} exercícios, cerca de ${Math.max(5, Math.round(segundos / 300) * 5)} min.` }),
-        criar('button', { classe: 'principal', texto: emDias ? 'Treinar agora' : 'Começar treino', dados: { comecar: nome } }),
+        criar('p', { texto: `${lista.length} exercícios, cerca de ${minutosDaLista(lista)} min.` }),
+        criar('button', { classe: 'largo', texto: 'Treinar agora', dados: { comecar: nome } }),
     );
 }
 
 $('screen-dashboard').addEventListener('click', (e) => {
-    const alvo = e.target.closest('[data-comecar], [data-ajustar-plano], [data-editar-treino]');
+    const alvo = e.target.closest('[data-comecar], [data-ajustar-plano], [data-editar-treino], [data-voltar-treino]');
     if (!alvo) return;
     if (alvo.dataset.ajustarPlano !== undefined) return abrirAjusteDePlano();
+    if (alvo.dataset.voltarTreino !== undefined) return abrirTreino();
     if (alvo.dataset.editarTreino) return abrirEditor(alvo.dataset.editarTreino);
     salvar(comecarTreino(usuario(), alvo.dataset.comecar, Date.now(), diaLocal()));
     abrirTreino();

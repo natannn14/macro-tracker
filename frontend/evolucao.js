@@ -68,3 +68,67 @@ export function marcasDoEixo(min, max) {
     const fim = Math.max(Math.ceil(max / passo), inicio + 1);
     return Array.from({ length: fim - inicio + 1 }, (_, i) => Math.round((inicio + i) * passo * 100) / 100);
 }
+
+// ---------- Corpo do herói ----------
+
+/** Os músculos que contam para o equilíbrio. Trapézio e adutores aparecem no desenho, mas não entram na conta. */
+export const MUSCULOS = ['peito', 'costas', 'ombros', 'bíceps', 'tríceps', 'abdômen', 'quadríceps', 'posterior', 'glúteos', 'panturrilha'];
+export const PERIODOS = { semana: { nome: '7 dias', dias: 7 }, mes: { nome: '30 dias', dias: 30 }, tudo: { nome: 'Tudo', dias: Infinity } };
+
+const diasEntreDatas = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+const dentroDe = (treinos, hoje, dias) => treinos.filter((t) => diasEntreDatas(t.dia, hoje) < dias);
+
+/**
+ * Séries por semana de cada músculo, contando só o músculo principal do exercício.
+ * `grupoDe` diz o grupo de um exercício. Em 30 dias e em tudo, é a média por semana,
+ * dividida só pelo tempo em que a pessoa já treina: quem começou ontem não aparece apagado.
+ */
+export function seriesPorMusculo(treinos, hoje, periodo, grupoDe) {
+    const { dias } = PERIODOS[periodo];
+    const recentes = dentroDe(treinos, hoje, dias);
+    if (!recentes.length) return {};
+    const diasDeTreino = Math.min(dias, diasEntreDatas(treinos[0].dia, hoje) + 1);
+    const semanas = Math.max(1, diasDeTreino / 7);
+    const total = {};
+    for (const { nome, series } of recentes.flatMap((t) => t.exercicios)) {
+        const grupo = grupoDe(nome);
+        total[grupo] = (total[grupo] ?? 0) + series.length;
+    }
+    return Object.fromEntries(Object.entries(total).map(([g, n]) => [g, Math.max(1, Math.round(n / semanas))]));
+}
+
+/** De 0 (sem treino) a 4 (15 séries ou mais por semana): a intensidade do vermelho. */
+export function intensidade(seriesPorSemana = 0) {
+    return [1, 5, 10, 15].filter((limite) => seriesPorSemana >= limite).length;
+}
+
+/** Quanto a melhor marca dos últimos 30 dias supera a de antes, em média, em %. Null sem comparação. */
+export function ganhoDeForca(treinos, hoje) {
+    const nomes = exerciciosFeitos(treinos).map((e) => e.nome).filter((n) => modoDoExercicio(treinos, n) === 'forca');
+    const ganhos = nomes.flatMap((nome) => {
+        const { pontos } = evolucaoDoExercicio(treinos, nome);
+        const maior = (lista) => Math.max(...lista.map((p) => p.valor));
+        const novos = pontos.filter((p) => diasEntreDatas(p.dia, hoje) < 30);
+        const velhos = pontos.filter((p) => !novos.includes(p));
+        return novos.length && velhos.length ? [Math.max(0, maior(novos) / maior(velhos) - 1)] : [];
+    });
+    if (!ganhos.length) return null;
+    return Math.round((ganhos.reduce((a, b) => a + b, 0) / ganhos.length) * 100);
+}
+
+const REGIOES = { peito: ['peito'], costas: ['costas'], ombros: ['ombros'], pernas: ['quadríceps', 'posterior'] };
+const TREINOS_PARA_SUGERIR = 6;
+
+/**
+ * Região que ficou para trás nos últimos 30 dias: { foco, series, maior, seriesDaMaior }.
+ * Null com poucos treinos ou quando nenhuma recebe menos de um terço da mais treinada.
+ */
+export function regiaoParaTras(treinos, hoje, grupoDe) {
+    if (dentroDe(treinos, hoje, 30).length < TREINOS_PARA_SUGERIR) return null;
+    const porMusculo = seriesPorMusculo(treinos, hoje, 'mes', grupoDe);
+    const regioes = Object.entries(REGIOES)
+        .map(([foco, grupos]) => ({ foco, series: grupos.reduce((soma, g) => soma + (porMusculo[g] ?? 0), 0) }))
+        .sort((a, b) => a.series - b.series);
+    const [menor, maior] = [regioes[0], regioes.at(-1)];
+    return menor.series * 3 < maior.series ? { ...menor, maior: maior.foco, seriesDaMaior: maior.series } : null;
+}

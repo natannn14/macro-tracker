@@ -203,6 +203,7 @@ export function virarDia(usuario, hoje) {
         water: 0,
         goles: [],
         questStatus: missoesZeradas(),
+        modoMinimo: false,
         ...fecharDias(usuario, hoje),
         updatedAt: hoje,
     };
@@ -217,39 +218,61 @@ export function migrarUsuario(usuario, hoje) {
     }
     // Os limites de rank subiram: quem já tinha um rank fica com ele.
     if (resto.rankMinimo === undefined) resto.rankMinimo = posicao(resto.rank) > 0 ? resto.rank : 'E-Rank';
+    // As missões mudaram na fase 8: as do dia da troca recomeçam.
+    if (resto.capitulos === undefined) Object.assign(resto, { capitulos: 0, modoMinimo: false, questStatus: missoesZeradas() });
     // Campos que chegaram depois: perfil antigo começa com eles vazios.
     return { goles: [], dias: [], focos: [], iniciante: false, plano: null, treinoAtual: null, treinos: [], modelos: {}, ...resto };
 }
 
 // ---------- Missões e registros ----------
 
+export const REFEICOES_DA_MISSAO = 3;
+const LITROS_DO_MINIMO = 0.5;
+const PERTO_DA_META = 0.8; // meta de água é uma direção: chegar perto já vale
+
+const treinouHoje = (u) => u.treinos.some((t) => t.dia === u.updatedAt);
+
+/** Dia de descanso no plano, sem treino em andamento nem salvo. */
+export const descansaHoje = (u) => ehDescanso(u.plano, u.updatedAt) && !treinouHoje(u) && !u.treinoAtual;
+
+// Três missões por dia e o capítulo, que fecha quando as três estão cumpridas.
+// Com `modoMinimo` ("hoje tô cansado") cada uma pede menos e paga o mesmo.
 // A posição na lista é a posição em usuario.questStatus: não mude a ordem.
 export const MISSOES = [
     {
-        nome: 'Bater meta de proteína',
-        detalhe: (u) => `${formatarNumero(u.metaProteina)} g`,
-        xp: 15,
-        cumpriu: (u) => bateuMeta(somarMacro(u.refeicoes, 'prot'), u.metaProteina),
+        id: 'treinar',
+        nome: 'Treinar',
+        detalhe: () => '',
+        xp: 0, // o treino salvo já paga o XP dele
+        cumpriu: (u) => treinouHoje(u) || descansaHoje(u),
     },
     {
-        nome: 'Bater meta de carbo',
-        detalhe: (u) => `${formatarNumero(u.metaCarbo)} g`,
+        id: 'comer',
+        nome: 'Comer',
+        detalhe: (u) => (u.modoMinimo ? 'Registrar 1 refeição' : `Registrar ${REFEICOES_DA_MISSAO} refeições`),
         xp: 15,
-        cumpriu: (u) => bateuMeta(somarMacro(u.refeicoes, 'carbo'), u.metaCarbo),
+        cumpriu: (u) => u.refeicoes.length >= (u.modoMinimo ? 1 : REFEICOES_DA_MISSAO),
     },
     {
-        nome: 'Beber a água do dia',
-        detalhe: (u) => `${formatarNumero(u.metaAgua)} L`,
+        id: 'hidratar',
+        nome: 'Hidratar',
+        detalhe: (u) => (u.modoMinimo ? 'Beber 1 garrafa de 500 ml' : `Chegar perto de ${formatarNumero(u.metaAgua)} L`),
         xp: 15,
-        cumpriu: (u) => bateuMeta(u.water, u.metaAgua),
+        cumpriu: (u) => u.water >= (u.modoMinimo ? LITROS_DO_MINIMO : u.metaAgua * PERTO_DA_META),
     },
     {
-        nome: 'Manter a sequência',
-        detalhe: () => 'Registrar refeição ou treino',
-        xp: 10,
-        cumpriu: (u) => u.ultimoDiaAtivo === u.updatedAt,
+        id: 'capitulo',
+        nome: 'Capítulo completo',
+        detalhe: () => '',
+        xp: 25,
+        cumpriu: (u) => u.questStatus.slice(0, 3).every(Boolean),
     },
 ];
+
+/** Liga ou desliga a versão mínima de hoje. O que já foi cumprido continua valendo. */
+export function mudarModoMinimo(usuario, ligado, hoje) {
+    return pagarMissoes({ ...virarDia(usuario, hoje), modoMinimo: ligado });
+}
 
 /** Paga as missões cumpridas agora. Cada uma paga só uma vez por dia. */
 export function pagarMissoes(usuario) {
@@ -261,8 +284,9 @@ export function pagarMissoes(usuario) {
             ...resultado.usuario,
             questStatus: usuario.questStatus.map((feita, j) => feita || j === i),
         };
-        concluidas.push({ nome: missao.nome, ganho: resultado.ganho });
+        concluidas.push({ id: missao.id, nome: missao.nome, ganho: resultado.ganho });
     });
+    if (concluidas.some((m) => m.id === 'capitulo')) usuario = { ...usuario, capitulos: (usuario.capitulos ?? 0) + 1 };
     return { usuario, concluidas };
 }
 
@@ -332,6 +356,7 @@ function perfilValido(perfil, nome) {
     ];
     return numeros.every((campo) => ehNumero(perfil[campo]))
         && ehDia(perfil.updatedAt)
+        && (perfil.capitulos === undefined || ehNumero(perfil.capitulos))
         && (perfil.rankMinimo === undefined || posicao(perfil.rankMinimo) >= 0)
         && (perfil.ultimoDiaAtivo == null || ehDia(perfil.ultimoDiaAtivo))
         && Array.isArray(perfil.questStatus) && perfil.questStatus.length === MISSOES.length

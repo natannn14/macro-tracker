@@ -8,7 +8,7 @@
     <link rel="preload" href="fonts/archivo-900.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#F2EAD8">
+    <meta name="theme-color" content="#141414">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -31,35 +31,12 @@
     <symbol id="gota" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></symbol>
     <symbol id="prato" viewBox="0 0 24 24"><path d="M6 3v18M3 3v5h6V3M17 21V3c-3 2-4 6-3 10h3"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
-    <pattern id="ret" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><circle cx="4.5" cy="4.5" r="2.1" fill="#141414"/></pattern>
-    <symbol id="heroi" viewBox="20 10 320 260">
-     <defs>
-      <path id="meio" d="M179 98H197L200 119C212 129 226 130 240 127C252 116 266 114 275 117C281 107 288 104 293 106C285 92 281 76 284 60L303 58C318 76 328 106 325 138C324 149 316 153 308 153C292 171 268 177 249 173C255 202 237 236 220 275H179Z"/>
-      <path id="regata" d="M179 143C194 143 205 136 208 126L227 130C224 146 230 160 249 174C255 202 237 236 220 275H179Z"/>
-      <clipPath id="cl"><use href="#meio"/></clipPath>
-     </defs>
-     <!-- fita da testa -->
-     <path d="M204 66L246 50 238 64 262 66 208 82z" fill="#B81D1D" stroke="#141414" stroke-width="4" stroke-linejoin="round"/>
-     <g id="lado2" stroke="#141414" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
-      <use href="#meio" fill="#F2EAD8"/><use href="#regata" fill="#B81D1D" stroke-width="5"/>
-      <rect x="273" y="28" width="35" height="31" rx="10" fill="#F2EAD8"/>
-      <path d="M282 30v14M291 29v15M300 31v13" fill="none" stroke-width="4"/>
-      <path d="M283 62L304 60 309 74 284 77z" fill="#141414"/>
-      <path d="M296 108C304 112 308 118 309 126M262 122C256 132 254 142 258 152M282 150C290 148 297 144 301 138" fill="none" stroke-width="4"/>
-     </g>
-     <use href="#lado2" transform="matrix(-1 0 0 1 360 0)"/>
-     <g clip-path="url(#cl)"><path d="M262 20H340V160H262zM214 170L262 160V275H200z" fill="url(#ret)"/></g>
-     <path d="M181 148v18M181 232v36" stroke="#141414" stroke-width="5"/>
-     <path d="M180 168l24 9v19c0 15-9 25-24 31-15-6-24-16-24-31v-19z" fill="#F2EAD8" stroke="#141414" stroke-width="5"/>
-     <path d="M185 178l-17 23h10l-3 16 18-23h-11z" fill="#141414"/>
-     <path d="M196 106L210 99 205 90 225 85 209 74 227 58 207 55 212 33 193 42 184 16 171 40 153 27 156 50 134 50 150 68 132 81 154 88 149 101 165 106z" fill="#141414" stroke="#141414" stroke-width="4" stroke-linejoin="round"/>
-     <path d="M150 66Q180 76 210 64L209 77Q180 88 151 78z" fill="#B81D1D" stroke="#F2EAD8" stroke-width="2"/>
-    </symbol></defs></svg>
+</defs></svg>
 
     <section id="screen-login" class="screen active">
         <div class="miolo">
             <h1 class="marca">Shape Hero</h1>
-            <svg class="heroi-login" viewBox="0 0 320 260" aria-hidden="true"><rect x="40" y="22" width="240" height="238" fill="#FFC400"/><use href="#heroi" width="320" height="260"/></svg>
+            <div class="palco palco-login"><div class="lamina"></div><div class="corpo" data-heroi></div></div>
             <label class="campo">Seu nome
                 <input type="text" id="login-nome" autocomplete="off" maxlength="30">
             </label>
@@ -142,21 +119,33 @@
     <section id="screen-dashboard" class="screen">
         <main>
             <div class="aba ativa" id="aba-inicio">
-                <header class="topo">
-                    <h1 class="marca">Shape Hero</h1>
-                    <button id="btn-open-settings" class="so-icone" aria-label="Ajustes"><svg class="i" aria-hidden="true"><use href="#ajustes"/></svg></button>
-                </header>
-                <div class="faixa"><span id="header-data"></span><span id="header-rank"></span></div>
-                <div class="capa">
-                <svg viewBox="0 0 320 218" role="img" aria-label="Herói de costas, com os braços flexionados e uma faixa vermelha na cabeça"><rect x="70" y="26" width="210" height="192" fill="#FFC400"/><rect x="86" y="42" width="210" height="192" fill="url(#ret)" opacity=".9"/><rect x="86" y="42" width="150" height="192" fill="#FFC400"/><use href="#heroi" x="28" y="4" width="270" height="219"/></svg>
-                    <div class="nivel">
-                        <span>Nível</span>
-                        <b id="header-level"></b>
-                        <div class="barra"><i id="xp-progress"></i></div>
-                        <span class="num" id="xp-text"></span>
+                <div class="palco palco-inicio">
+                    <div class="lamina"></div>
+                    <div class="corpo" id="heroi-busto"></div>
+                    <header class="topo">
+                        <span class="marca">Shape Hero</span>
+                        <button id="btn-open-settings" class="so-icone" aria-label="Ajustes"><svg class="i" aria-hidden="true"><use href="#ajustes"/></svg></button>
+                    </header>
+                    <div class="titulo-cena entra">
+                        <span class="etiqueta" id="capitulo-numero"></span>
+                        <h1 id="capitulo-titulo"></h1>
                     </div>
+                    <div class="tarja cima"></div><div class="tarja baixo"></div>
+                </div>
+                <div class="faixa">
+                    <span id="header-rank"></span>
+                    <span>Nível <b id="header-level"></b></span>
+                    <span class="barra"><i id="xp-progress"></i></span>
+                    <span class="num" id="xp-text"></span>
                 </div>
                 <div class="miolo">
+                    <section class="bloco">
+                        <p id="header-data"></p>
+                        <div class="lado"><h2>Missões de hoje</h2><span class="num" id="quests-status"></span></div>
+                        <div id="missoes"></div>
+                        <button id="btn-cansado" class="cansado" aria-pressed="false"><span>Hoje tô cansado</span><span class="num" id="modo-text"></span></button>
+                        <p class="nota" id="modo-motivo" role="status"></p>
+                    </section>
                     <section class="bloco proximo" id="proximo-treino"></section>
                     <section class="bloco" id="semana-bloco">
                         <h2>Sua semana</h2>
@@ -175,12 +164,10 @@
                         <p id="titulo-text"></p>
                     </section>
                     <section class="bloco">
-                        <div class="lado"><h2>Missões de hoje</h2><span class="num" id="quests-status"></span></div>
-                        <ul class="lista" id="quest-list"></ul>
                         <details class="ajuda">
                             <summary>Como ganhar XP<svg class="i" aria-hidden="true"><use href="#baixo"/></svg></summary>
-                            <p>Treino salvo: 60 XP, uma vez por dia. Cada recorde soma 10, até 3 por treino.</p>
-                            <p>Refeição: 5 XP, até 4 por dia. As missões somam mais 55.</p>
+                            <p>Treino salvo: 60 XP, uma vez por dia. Com um exercício só, 30. Cada recorde soma 10, até 3 por treino.</p>
+                            <p>Refeição: 5 XP, até 4 por dia. Comer e Hidratar valem 15 cada, e fechar as três missões, mais 25.</p>
                             <p>A sequência aumenta tudo: +10% com 3 dias, +25% com 7 e +50% com 14.</p>
                             <p>Passar da meta de comida, faltar ou descansar nunca tira XP.</p>
                         </details>
@@ -209,7 +196,7 @@
                 <div class="miolo">
                     <h1 class="titulo">Água</h1>
                     <div class="agua">
-                        <svg viewBox="0 0 118 240" aria-hidden="true"><defs><clipPath id="garrafa"><path d="M12 72q0-16 16-20h62q16 4 16 20v150q0 12-12 12H24q-12 0-12-12z"/></clipPath></defs><path d="M46 6h26v18H46z" fill="#141414"/><path d="M30 24h58v28H30z" fill="#B81D1D" stroke="#141414" stroke-width="6"/><g clip-path="url(#garrafa)"><path d="M0 40h118v200H0z" fill="#F2EAD8"/><g id="agua-nivel"><path d="M0 52h118v190H0z" fill="#141414"/></g></g><path d="M12 72q0-16 16-20h62q16 4 16 20v150q0 12-12 12H24q-12 0-12-12z" fill="none" stroke="#141414" stroke-width="6"/><path d="M92 90h14M92 120h14M92 150h14M92 180h14M92 210h14" stroke="#B81D1D" stroke-width="5"/></svg>
+                        <svg viewBox="0 0 118 240" aria-hidden="true"><defs><clipPath id="garrafa"><path d="M12 72q0-16 16-20h62q16 4 16 20v150q0 12-12 12H24q-12 0-12-12z"/></clipPath></defs><path d="M46 6h26v18H46z" fill="#F2EAD8"/><path d="M30 24h58v28H30z" fill="#B81D1D" stroke="#F2EAD8" stroke-width="6"/><g clip-path="url(#garrafa)"><path d="M0 40h118v200H0z" fill="#242320"/><g id="agua-nivel"><path d="M0 52h118v190H0z" fill="#F2EAD8"/></g></g><path d="M12 72q0-16 16-20h62q16 4 16 20v150q0 12-12 12H24q-12 0-12-12z" fill="none" stroke="#F2EAD8" stroke-width="6"/><path d="M92 90h14M92 120h14M92 150h14M92 180h14M92 210h14" stroke="#B81D1D" stroke-width="5"/></svg>
                         <div><div class="num total" id="agua-total"></div><p class="num" id="agua-meta"></p><p class="nota" id="agua-falta"></p></div>
                     </div>
                     <div class="dupla">
@@ -225,8 +212,31 @@
             </div>
 
             <div class="aba" id="aba-evolucao">
+                <div class="palco palco-evolucao">
+                    <svg class="raios" id="raios" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+                    <div class="lamina"></div>
+                    <div class="pontos"></div>
+                    <div class="corpo" id="heroi-corpo"></div>
+                    <div class="titulo-cena entra">
+                        <span class="etiqueta" id="heroi-rank"></span>
+                        <h1 id="heroi-titulo"></h1>
+                    </div>
+                    <button id="btn-virar"></button>
+                    <div class="tarja cima"></div><div class="tarja baixo"></div>
+                </div>
                 <div class="miolo">
-                    <h1 class="titulo">Evolução</h1>
+                    <div class="seletor" id="periodo"></div>
+                    <div class="escala num" id="escala"></div>
+                    <p class="nota">Séries por semana, contando só o músculo principal de cada exercício.</p>
+                    <div class="painel" id="painel-heroi" aria-live="polite"></div>
+                    <details class="ajuda">
+                        <summary>Ver músculos em lista<svg class="i" aria-hidden="true"><use href="#baixo"/></svg></summary>
+                        <ul class="lista" id="musculos-lista"></ul>
+                    </details>
+                    <section class="bloco">
+                        <h2>Atributos</h2>
+                        <div id="atributos"></div>
+                    </section>
                     <section class="bloco" id="evolucao-vazia">
                         <p>Salve seu primeiro treino para acompanhar suas cargas e recordes aqui.</p>
                         <button class="principal" data-aba="inicio">Ver treino de hoje</button>
@@ -374,7 +384,7 @@
 
     <!-- Conquista: o único lugar com carimbo e corte diagonal. -->
     <dialog id="levelup-modal" class="conquista" aria-labelledby="levelup-title">
-        <div class="corte"><svg viewBox="0 0 320 260" aria-hidden="true"><use href="#heroi" width="320" height="260"/></svg></div>
+        <div class="corte"><div class="corpo" data-heroi></div></div>
         <h2 class="carimbo" id="levelup-title"></h2>
         <div class="miolo">
             <p id="levelup-text"></p>
@@ -382,8 +392,14 @@
         </div>
     </dialog>
 
+    <dialog id="capitulo-modal" aria-labelledby="capitulo-fim-title">
+        <button id="btn-close-capitulo">
+            <span class="golpe-final"><b id="capitulo-fim-title"></b><span id="capitulo-fim-text"></span></span>
+        </button>
+    </dialog>
+
     <dialog id="fim-modal" class="conquista" aria-labelledby="fim-title">
-        <div class="corte"><svg viewBox="0 0 320 260" aria-hidden="true"><use href="#heroi" width="320" height="260"/></svg></div>
+        <div class="corte"><div class="corpo" data-heroi></div></div>
         <h2 class="carimbo menor" id="fim-title">Treino completo</h2>
         <div class="miolo">
             <dl><div><dt>Séries</dt><dd class="num" id="fim-series"></dd></div><div><dt>Volume (kg)</dt><dd class="num" id="fim-volume"></dd></div><div><dt>Tempo</dt><dd class="num" id="fim-tempo"></dd></div></dl>

@@ -4,8 +4,12 @@ import {
     evolucaoDoExercicio,
     exerciciosFeitos,
     forcaEstimada,
+    ganhoDeForca,
+    intensidade,
     marcasDoEixo,
     recordesDoTreino,
+    regiaoParaTras,
+    seriesPorMusculo,
 } from '../frontend/evolucao.js';
 
 const serie = (kg, reps) => ({ kg, reps, rir: 2 });
@@ -66,4 +70,35 @@ test('eixo do gráfico cobre os valores com marcas redondas', () => {
         const marcas = marcasDoEixo(min, max);
         assert.ok(marcas[0] <= min && marcas.at(-1) >= max && marcas.length >= 2 && marcas.length <= 5, `${min}-${max}: ${marcas}`);
     }
+});
+
+const GRUPOS = { Supino: 'peito', Flexão: 'peito', Agachamento: 'quadríceps' };
+const grupoDe = (nome) => GRUPOS[nome];
+
+test('cor do músculo conta séries do músculo principal por semana', () => {
+    assert.deepEqual(seriesPorMusculo(HISTORICO, '2026-12-15', 'semana', grupoDe), { peito: 3 });
+    // 15 dias de treino = 2,1 semanas; 7 séries de peito no total
+    assert.deepEqual(seriesPorMusculo(HISTORICO, '2026-12-15', 'mes', grupoDe), { peito: 3 });
+    assert.deepEqual(seriesPorMusculo(HISTORICO, '2027-01-30', 'semana', grupoDe), {});
+    assert.deepEqual(seriesPorMusculo([], '2026-12-15', 'tudo', grupoDe), {});
+});
+
+test('intensidade vai de 0 a 4', () => {
+    assert.deepEqual([undefined, 0, 1, 4, 5, 10, 14, 15, 40].map(intensidade), [0, 0, 1, 1, 2, 3, 3, 4, 4]);
+});
+
+test('ganho de força compara os últimos 30 dias com antes', () => {
+    const treinos = [treino('2026-10-01', { Supino: [serie(60, 10)] }), treino('2026-12-10', { Supino: [serie(66, 10)] })];
+    assert.equal(ganhoDeForca(treinos, '2026-12-15'), 10);
+    assert.equal(ganhoDeForca(HISTORICO, '2026-12-15'), null);
+    const caiu = [treinos[1], treino('2027-02-01', { Supino: [serie(50, 10)] })];
+    assert.equal(ganhoDeForca(caiu, '2027-02-02'), 0); // nunca mostra número negativo
+});
+
+test('sugere a região que ficou para trás só com treinos suficientes', () => {
+    const muitos = (n) => Array.from({ length: n }, (_, i) => treino(`2026-12-0${i + 1}`, { Supino: [serie(60, 8), serie(60, 8), serie(60, 8)] }));
+    assert.equal(regiaoParaTras(muitos(5), '2026-12-09', grupoDe), null);
+    const r = regiaoParaTras(muitos(6), '2026-12-09', grupoDe);
+    assert.equal(r.maior, 'peito');
+    assert.equal(r.series, 0);
 });
