@@ -5,6 +5,7 @@ import {
     adicionarExercicio,
     adicionarSerie,
     ajustarSerie,
+    alternarSuperset,
     apagarTreino,
     aplicarSugestao,
     comecarTreino,
@@ -12,6 +13,7 @@ import {
     desfazerSerie,
     editarSerie,
     mudarDescanso,
+    mudarPreferencias,
     resumoDoTreino,
     salvarTreino,
     sugestaoDeAumento,
@@ -191,5 +193,77 @@ describe('salvar treino', () => {
         const { feitas, volume } = resumoDoTreino(treinar(comPlano()).treinoAtual);
         assert.equal(feitas, 2);
         assert.equal(volume, 960); // 60 x 8 em duas séries
+    });
+});
+
+describe('modo avançado', () => {
+    const avancado = (mudancas) => comPlano({ comTecnicas: true, ...mudancas });
+    const passo = (u) => concluirSerie(u, AGORA, HOJE);
+    const onde = (u) => u.treinoAtual.cursor;
+
+    test('superset alterna os dois exercícios e só descansa depois do segundo', () => {
+        let u = alternarSuperset(comecar(avancado()), 0);
+        u = passo(u);
+        assert.deepEqual([onde(u), u.treinoAtual.descanso], [[1, 0], null]);
+        u = passo(u);
+        assert.deepEqual(onde(u), [0, 1]);
+        assert.equal(u.treinoAtual.descanso.total, 120_000);
+        const { series } = u.treinoAtual.exercicios[0];
+        for (let n = 0; n < 2 * series.length - 2; n++) u = passo(u);
+        assert.deepEqual(onde(u), [2, 0]); // terminou o par: segue para o próximo exercício
+    });
+
+    test('superset com números de séries diferentes não trava', () => {
+        let u = alternarSuperset(comecar(avancado()), 1); // 4 séries e 3 séries
+        u = editarSerie(u, 1, 0);
+        for (let n = 0; n < 7; n++) u = passo(u);
+        assert.ok(u.treinoAtual.exercicios.slice(1, 3).every((e) => e.series.every((s) => s.feita)));
+        assert.deepEqual(onde(u), [0, 0]);
+    });
+
+    test('o par é lembrado no próximo treino e ignorado por quem desliga as técnicas', () => {
+        const { usuario } = salvarTreino(passo(alternarSuperset(comecar(avancado()), 0)), AGORA, HOJE);
+        assert.equal(comecar(usuario).treinoAtual.exercicios[0].parCom, usuario.modelos['Superior A'][1].nome);
+        assert.equal(comecar({ ...usuario, comTecnicas: false }).treinoAtual.exercicios[0].parCom, undefined);
+        assert.equal(comecar({ ...usuario, iniciante: true }).treinoAtual.exercicios[0].parCom, undefined);
+    });
+
+    test('drop-set emenda uma queda mais leve, sem descanso, e a próxima série volta à carga cheia', () => {
+        let u = passo(ajustarSerie(comecar(avancado()), { kg: 60, emendar: true }));
+        assert.deepEqual([onde(u), u.treinoAtual.descanso, serie(u, 0, 1).kg, serie(u, 0, 1).queda], [[0, 1], null, 47.5, true]);
+        u = passo(ajustarSerie(u, { emendar: true })); // mais uma queda
+        assert.deepEqual([onde(u), serie(u, 0, 2).kg], [[0, 2], 37.5]);
+        u = passo(u);
+        assert.deepEqual([onde(u), serie(u, 0, 3).kg], [[0, 3], 60]);
+        assert.ok(u.treinoAtual.descanso);
+        const { usuario } = salvarTreino(u, AGORA, HOJE);
+        assert.deepEqual(usuario.treinos[0].exercicios[0].series.map((s) => [s.kg, Boolean(s.queda)]), [[60, false], [47.5, true], [37.5, true]]);
+        assert.equal(usuario.modelos['Superior A'][0].series, 4); // quedas não viram séries no próximo treino
+        assert.deepEqual(comecar(usuario).treinoAtual.exercicios[0].series.map((s) => s.kg), [60, 60, 60, 60]);
+    });
+
+    test('mudar de ideia tira a queda que não foi feita, sem duplicar', () => {
+        const u = passo(ajustarSerie(comecar(avancado()), { kg: 60, emendar: true }));
+        const quantas = (x) => x.treinoAtual.exercicios[0].series.length;
+        assert.equal(quantas(u), 5);
+        assert.equal(quantas(passo(editarSerie(u, 0, 0))), 5);
+        assert.equal(quantas(passo(ajustarSerie(editarSerie(u, 0, 0), { emendar: false }))), 4);
+    });
+
+    test('sem RIR a série é salva sem número, e aumentar pede 2 repetições a mais', () => {
+        const u = comecar(mudarPreferencias(comPlano(), { semRir: true }));
+        assert.equal(serie(u, 0, 0).rir, null);
+        const { usuario } = salvarTreino(passo(ajustarSerie(u, { kg: 60 })), AGORA, HOJE);
+        assert.equal(usuario.treinos[0].exercicios[0].series[0].rir, null);
+        const com = (reps) => [treinoSalvo('Superior A', '2026-12-01', [{ nome: 'Supino reto', series: [{ kg: 60, reps, rir: null }] }])];
+        assert.equal(sugestaoDeAumento(com(9), 'Supino reto'), null);
+        assert.deepEqual(sugestaoDeAumento(com(10), 'Supino reto'), { kg: 62.5 });
+        assert.equal(serie(comecar({ ...usuario, semRir: false }), 0, 0).rir, 2); // ligou de novo
+    });
+
+    test('ligar ou desligar o RIR no meio do treino muda só o que falta', () => {
+        const u = mudarPreferencias(passo(comecar()), { semRir: true });
+        assert.deepEqual([serie(u, 0, 0).rir, serie(u, 0, 1).rir], [2, null]);
+        assert.equal(serie(mudarPreferencias(u, { semRir: false }), 0, 1).rir, 2);
     });
 });

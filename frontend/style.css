@@ -181,6 +181,7 @@ button:active { transform: translateY(2px); }
     color: inherit;
     font: 400 18px Archivo, Arial, sans-serif;
 }
+.campo textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; border: var(--traco); border-radius: 0; background: var(--fundo); color: inherit; font: 400 17px/1.4 Archivo, Arial, sans-serif; resize: vertical; }
 .campo input[type=number] { font-family: 'Space Mono', monospace; }
 
 /* ---------- Palco do herói ---------- */
@@ -253,7 +254,7 @@ button:active { transform: translateY(2px); }
 .cartao.feita small { color: var(--preto); }
 @keyframes golpear { from { transform: translateX(-115%) skewX(-18deg); } }
 
-.interruptor { width: 100%; margin-top: 12px; justify-content: space-between; }
+.interruptor { text-align: left; width: 100%; margin-top: 12px; justify-content: space-between; }
 .interruptor[aria-pressed=true] { background: var(--texto); color: var(--fundo); }
 #modo-motivo { margin-top: 8px; }
 #modo-motivo:empty { display: none; }
@@ -334,8 +335,10 @@ details button { margin-bottom: 14px; }
 .treino-topo small { display: block; color: var(--suave); }
 
 .exercicio { padding: 16px 0; border-bottom: var(--traco); }
+.exercicio.emendado { border-bottom-style: dashed; }
 .exercicio-topo { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; align-items: start; margin-bottom: 6px; }
-.exercicio-acoes { display: flex; gap: 18px; }
+.exercicio .etiqueta { margin-bottom: 4px; font-size: 14px; }
+.exercicio-acoes { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .exercicio h2 { font-size: 24px; overflow-wrap: anywhere; }
 .foto { min-height: 0; padding: 0; border: 0; background: none; }
 .exercicio .miniatura { width: 72px; height: 72px; }
@@ -348,11 +351,12 @@ details button { margin-bottom: 14px; }
 .serie.ativa, .serie.ativa .antes { background: var(--amarelo); color: var(--preto); }
 
 .editor { padding: 10px 0 14px; }
+.editor .dupla { grid-template-columns: 6fr 5fr; } /* a carga chega a 5 caracteres: 102,5 */
 .ajuste { display: grid; grid-template-columns: 48px 1fr 48px; height: 64px; border: var(--traco); }
 .ajuste button { height: 100%; padding: 0; border: 0; }
 .ajuste label { display: grid; align-content: center; justify-items: center; border-inline: var(--traco); }
 .ajuste label span { font-size: 13px; line-height: 1; }
-.ajuste input { width: 100%; height: 34px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 24px/1 'Space Mono', monospace; text-align: center; }
+.ajuste input { width: 100%; height: 34px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 19px/1 'Space Mono', monospace; letter-spacing: -.05em; text-align: center; }
 .pergunta { margin: 10px 0 4px; font-size: 14px; font-weight: 700; color: var(--texto); }
 .rir { display: grid; grid-template-columns: repeat(5, 1fr); border: var(--traco); }
 .rir button { padding: 0; border: 0; font-size: 18px; }
@@ -390,6 +394,11 @@ select { width: 100%; height: 50px; padding: 0 8px; border: var(--traco); border
 .editor-acoes button { padding: 0 8px; }
 .editor-acoes .num { text-align: center; font-size: 18px; font-weight: 700; }
 .editor-acoes button:disabled { opacity: .35; }
+
+.mais-serie.junto { padding: 0 10px; background: var(--amarelo); color: var(--preto); text-decoration: none; }
+.colado { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.colado .miniatura { width: 48px; height: 48px; }
+#btn-colar-usar:disabled { background: var(--fundo-2); color: var(--suave); }
 
 .quadros { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; border: var(--traco); background: var(--texto); }
 .quadros figure { margin: 0; background: var(--claro); }

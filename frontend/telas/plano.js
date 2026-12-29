@@ -2,6 +2,7 @@
 import { salvar, usuario } from '../dados/estado.js';
 import { EXIGENCIAS } from '../regras/limitacoes.js';
 import { DIVISOES, FOCOS, MAXIMO_DE_FOCOS, mudarPerfilDeTreino, sugerirDivisao } from '../regras/planos.js';
+import { mudarPreferencias } from '../regras/treino.js';
 import { $, avisar, criar, criarOpcao } from './base.js';
 import { DIAS, DIAS_LONGOS, plural } from './formatos.js';
 
@@ -103,9 +104,41 @@ export const perfilDoCadastro = criarEditorDePerfil($('perfil-cadastro'));
 const planoDoAjuste = criarEditorDePlano($('plano-ajuste'));
 const perfilDoAjuste = criarEditorDePerfil($('perfil-ajuste'));
 
+// ---------- Avançado (só no ajuste) ----------
+
+// Texto e campo do perfil de cada interruptor. `inverso`: o perfil guarda o desligado.
+const AVANCADO = [
+    { campo: 'comTecnicas', nome: 'Superset e drop-set', inverso: false },
+    { campo: 'semRir', nome: 'Anotar RIR', inverso: true },
+    { campo: 'semSugestoes', nome: 'Sugestões do app', inverso: true },
+];
+let avancado = {};
+
+function desenharAvancado() {
+    $('avancado-lista').replaceChildren(...AVANCADO.map(({ campo, nome, inverso }) => {
+        const ligado = avancado[campo] !== inverso;
+        return criarOpcao({ classe: 'interruptor', dados: { campo } }, ligado, criar('span', { texto: nome }), criar('span', { classe: 'num', texto: ligado ? 'sim' : 'não' }));
+    }));
+    $('avancado').hidden = perfilDoAjuste.ler()?.iniciante ?? true;
+}
+
+$('avancado-lista').addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-campo]');
+    if (!botao) return;
+    const { campo } = botao.dataset;
+    avancado = { ...avancado, [campo]: !avancado[campo] };
+    desenharAvancado();
+    $('avancado-lista').querySelector(`[data-campo="${campo}"]`).focus({ preventScroll: true });
+});
+// Quem marca "Estou começando" não vê esta parte. Vem depois do editor de perfil, para já ler a escolha nova.
+$('perfil-ajuste').addEventListener('click', desenharAvancado);
+
 export function abrirAjusteDePlano() {
     perfilDoAjuste.abrir(usuario());
     planoDoAjuste.abrir(usuario().plano);
+    const { comTecnicas, semRir, semSugestoes } = usuario();
+    avancado = { comTecnicas, semRir, semSugestoes };
+    desenharAvancado();
     $('plano-modal').showModal();
 }
 
@@ -113,6 +146,6 @@ $('btn-save-plan').addEventListener('click', () => {
     const plano = planoDoAjuste.ler();
     if (!plano) return avisar('Escolha ao menos um dia.');
     $('plano-modal').close();
-    salvar(mudarPerfilDeTreino({ ...usuario(), plano }, perfilDoAjuste.ler()));
+    salvar(mudarPreferencias(mudarPerfilDeTreino({ ...usuario(), plano }, perfilDoAjuste.ler()), avancado));
     avisar('Treino atualizado.');
 });

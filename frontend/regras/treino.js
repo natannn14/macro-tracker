@@ -2,6 +2,7 @@
 import { pagarMissoes, virarDia } from './dia.js';
 import { recordesDoTreino } from './evolucao.js';
 import { dadosDoExercicio, mesmoNome } from './exercicios.js';
+import { alternarPar, parDe, trocarNaLista } from './pares.js';
 import { modeloDoTreino } from './planos.js';
 import { contarStreak, somarXp } from './progresso.js';
 
@@ -18,31 +19,59 @@ function ultimaVez(treinos, nomeExercicio) {
     return treino ? treino.exercicios.find((e) => e.nome === nomeExercicio).series : [];
 }
 
-function prepararExercicio(treinos, nome, quantasSeries, iniciante = false) {
+// A queda do drop-set é uma série com `queda: true`, logo depois da principal.
+const principais = (series) => series.filter((s) => !s.queda);
+
+const RIR_COMUM = 2;
+const RIR_DE_INICIANTE = 3;
+
+/** Monta um exercício do treino. `item` é o do modelo: { nome, series, reps, kg, parCom }, só o nome é obrigatório. */
+function prepararExercicio({ treinos, iniciante, semRir }, { nome, series, reps, kg, parCom }) {
     const dados = dadosDoExercicio(nome);
-    const antes = ultimaVez(treinos, nome);
-    const total = quantasSeries ?? (antes.length || dados.series);
+    const antes = principais(ultimaVez(treinos, nome));
+    const primeira = { kg: kg ?? 0, reps: reps ?? dados.reps };
     return {
         nome,
-        series: Array.from({ length: total }, (_, i) => ({
-            antes: antes[i] ?? null,
-            ...(antes[i] ?? antes.at(-1) ?? { kg: 0, reps: dados.reps, rir: iniciante ? 3 : 2 }),
-            feita: false,
-        })),
+        ...(parCom && { parCom }),
+        series: Array.from({ length: series ?? (antes.length || dados.series) }, (_, i) => {
+            const base = antes[i] ?? antes.at(-1) ?? primeira;
+            return {
+                antes: antes[i] ?? null,
+                ...base,
+                rir: semRir ? null : base.rir ?? (iniciante ? RIR_DE_INICIANTE : RIR_COMUM),
+                feita: false,
+            };
+        }),
     };
 }
 
+const REPS_DE_FOLGA = 2;
+
 /**
- * Hora de aumentar? Só quando, na última vez, todas as séries chegaram às repetições
- * da meta e sobraram 2 ou mais. Devolve { kg } ou { reps }, ou null para manter.
+ * Hora de aumentar? Só quando, na última vez, todas as séries chegaram às repetições da meta e
+ * sobraram 2 ou mais. Sem RIR, a folga é ter passado da meta em 2. Devolve { kg } ou { reps }, ou null para manter.
  */
 export function sugestaoDeAumento(treinos, nome) {
-    const antes = ultimaVez(treinos, nome);
+    const antes = principais(ultimaVez(treinos, nome));
     const { reps, passo, tipo } = dadosDoExercicio(nome);
-    if (!antes.length || !antes.every((s) => s.reps >= reps && s.rir >= 2)) return null;
+    const sobrou = (s) => (s.rir === null ? s.reps >= reps + REPS_DE_FOLGA : s.reps >= reps && s.rir >= RIR_COMUM);
+    if (!antes.length || !antes.every(sobrou)) return null;
     const maior = Math.max(...antes.map((s) => s.kg));
     if (maior > 0) return { kg: Math.round((maior + passo) * 100) / 100 };
     return tipo === 'corpo' ? { reps: Math.max(...antes.map((s) => s.reps)) + 1 } : null;
+}
+
+// ---------- Modo avançado ----------
+
+/** Superset e drop-set ficam fora do caminho de quem está começando. */
+export const usaTecnicas = ({ comTecnicas, iniciante }) => comTecnicas && !iniciante;
+
+/** Muda { comTecnicas, semRir, semSugestoes }. O treino em andamento acompanha a escolha do RIR. */
+export function mudarPreferencias(usuario, preferencias) {
+    const novo = { ...usuario, ...preferencias };
+    if (!novo.treinoAtual || novo.semRir === usuario.semRir) return novo;
+    const acertar = (s) => (s.feita ? s : { ...s, rir: novo.semRir ? null : RIR_COMUM });
+    return mudarTreino(novo, { exercicios: novo.treinoAtual.exercicios.map((e) => ({ ...e, series: e.series.map(acertar) })) });
 }
 
 // ---------- Treino em andamento ----------
@@ -50,7 +79,8 @@ export function sugestaoDeAumento(treinos, nome) {
 export function comecarTreino(usuario, nome, agora, hoje) {
     // Em dia de cansaço o treino abre só com o primeiro exercício. Dá para adicionar mais.
     const minimo = Boolean(usuario.modoMinimo);
-    const lista = modeloDoTreino(usuario, nome).slice(0, minimo ? 1 : undefined);
+    const lista = modeloDoTreino(usuario, nome).slice(0, minimo ? 1 : undefined)
+        .map((e) => (usaTecnicas(usuario) ? e : { ...e, parCom: undefined }));
     return {
         ...usuario,
         treinoAtual: {
@@ -59,7 +89,7 @@ export function comecarTreino(usuario, nome, agora, hoje) {
             dia: hoje,
             inicio: agora,
             fim: null,
-            exercicios: lista.map((e) => prepararExercicio(usuario.treinos, e.nome, e.series, usuario.iniciante)),
+            exercicios: lista.map((e) => prepararExercicio(usuario, e)),
             cursor: [0, 0],
             descanso: null,
             desfazer: null,
@@ -109,20 +139,46 @@ export function editarSerie(usuario, i, j) {
 
 const SEGUNDOS_PARA_DESFAZER = 6;
 
+const PARTE_NA_QUEDA = 0.8; // a queda sugere 20% a menos
+
+/** Com `emendar` ligado, põe a queda logo depois da série; desligado, tira a que ficou sem fazer. */
+function acertarQueda(exercicios, i, j) {
+    const { nome, series } = exercicios[i];
+    const serie = series[j];
+    const temQueda = series[j + 1]?.queda && !series[j + 1].feita;
+    if (Boolean(serie.emendar) === Boolean(temQueda)) return exercicios;
+    if (temQueda) return exercicios.with(i, { ...exercicios[i], series: series.toSpliced(j + 1, 1) });
+    const { passo } = dadosDoExercicio(nome);
+    const kg = Math.min(serie.kg, Math.max(passo, Math.round((serie.kg * PARTE_NA_QUEDA) / passo) * passo));
+    const queda = { antes: null, kg, reps: serie.reps, rir: serie.rir, queda: true, feita: false };
+    return exercicios.with(i, { ...exercicios[i], series: series.toSpliced(j + 1, 0, queda) });
+}
+
+/** Para onde ir depois da série [i, j], e se é direto, sem descanso. */
+function proximoPasso(exercicios, i, j) {
+    const aberta = (a) => exercicios[a].series.findIndex((s) => !s.feita);
+    if (exercicios[i].series[j + 1]?.queda && !exercicios[i].series[j + 1].feita) return { cursor: [i, j + 1], direto: true };
+    const par = parDe(exercicios, i);
+    if (par !== null && aberta(par) >= 0) return { cursor: [par, aberta(par)], direto: par > i };
+    return { cursor: proximaSerie(exercicios, i), direto: false };
+}
+
 export function concluirSerie(usuario, agora, hoje) {
     // Treinar já conta o dia no streak, mesmo que o treino só seja salvo depois da meia-noite.
     const base = contarStreak(virarDia(usuario, hoje), hoje);
     const { cursor: [i, j], exercicios } = base.treinoAtual;
     const serie = exercicios[i].series[j];
-    let novos = trocarSerie(exercicios, i, j, { feita: true });
-    // A carga que você acabou de usar segue para a próxima série.
-    if (novos[i].series[j + 1]?.feita === false) novos = trocarSerie(novos, i, j + 1, { kg: serie.kg });
-    const cursor = proximaSerie(novos, i);
-    const segundos = dadosDoExercicio(exercicios[i].nome).descanso;
+    let novos = acertarQueda(trocarSerie(exercicios, i, j, { feita: true }), i, j);
+    // A carga que você acabou de usar segue para a próxima série; a da queda, não.
+    const seguinte = novos[i].series.findIndex((s, b) => b > j && !s.queda);
+    if (!serie.queda && novos[i].series[seguinte]?.feita === false) novos = trocarSerie(novos, i, seguinte, { kg: serie.kg });
+    const { cursor, direto } = proximoPasso(novos, i, j);
+    const par = parDe(novos, i);
+    const segundos = Math.max(...[i, par ?? i].map((a) => dadosDoExercicio(novos[a].nome).descanso));
     return mudarTreino(base, {
         exercicios: novos,
         cursor,
-        descanso: cursor && { fim: agora + segundos * 1000, total: segundos * 1000 },
+        descanso: cursor && !direto ? { fim: agora + segundos * 1000, total: segundos * 1000 } : null,
         desfazer: { i, j, ate: agora + SEGUNDOS_PARA_DESFAZER * 1000 },
     });
 }
@@ -149,7 +205,7 @@ export function mudarDescanso(usuario, segundos, agora) {
 
 export function adicionarSerie(usuario, i) {
     const { exercicios } = usuario.treinoAtual;
-    const { kg, reps, rir } = exercicios[i].series.at(-1);
+    const { kg, reps, rir } = principais(exercicios[i].series).at(-1);
     const novos = exercicios.map((e, a) => (a !== i ? e : {
         ...e,
         series: [...e.series, { antes: null, kg, reps, rir, feita: false }],
@@ -159,7 +215,7 @@ export function adicionarSerie(usuario, i) {
 
 export function adicionarExercicio(usuario, nome) {
     const { exercicios } = usuario.treinoAtual;
-    const novos = [...exercicios, prepararExercicio(usuario.treinos, nome, undefined, usuario.iniciante)];
+    const novos = [...exercicios, prepararExercicio(usuario, { nome })];
     return mudarTreino(usuario, { exercicios: novos, cursor: [novos.length - 1, 0], desfazer: null });
 }
 
@@ -168,8 +224,13 @@ export function trocarExercicio(usuario, i, nome) {
     const { exercicios } = usuario.treinoAtual;
     const jaTem = exercicios.some((e) => mesmoNome(e.nome, nome));
     if (jaTem || exercicios[i].series.some((s) => s.feita)) return usuario;
-    const novo = prepararExercicio(usuario.treinos, nome, exercicios[i].series.length, usuario.iniciante);
-    return mudarTreino(usuario, { exercicios: exercicios.map((e, a) => (a === i ? novo : e)), cursor: [i, 0], desfazer: null });
+    const novo = prepararExercicio(usuario, { nome, series: exercicios[i].series.length });
+    return mudarTreino(usuario, { exercicios: trocarNaLista(exercicios, i, novo), cursor: [i, 0], desfazer: null });
+}
+
+/** Junta com o exercício seguinte num superset, ou separa. */
+export function alternarSuperset(usuario, i) {
+    return mudarTreino(usuario, { exercicios: alternarPar(usuario.treinoAtual.exercicios, i) });
 }
 
 /** Tira um exercício que ainda não tem série feita. */
@@ -209,7 +270,7 @@ export function treinoFeito(atual, agora) {
         exercicios: atual.exercicios
             .map((e) => ({
                 nome: e.nome,
-                series: e.series.filter((s) => s.feita).map(({ kg, reps, rir }) => ({ kg, reps, rir })),
+                series: e.series.filter((s) => s.feita).map(({ kg, reps, rir, queda }) => ({ kg, reps, rir, ...(queda && { queda }) })),
             }))
             .filter((e) => e.series.length),
     };
@@ -247,7 +308,7 @@ export function salvarTreino(usuario, agora, hoje) {
         // O treino mínimo não encurta a lista do próximo.
         modelos: atual.minimo ? comXp.modelos : {
             ...comXp.modelos,
-            [atual.nome]: atual.exercicios.map((e) => ({ nome: e.nome, series: e.series.length })),
+            [atual.nome]: atual.exercicios.map((e) => ({ nome: e.nome, series: principais(e.series).length, ...(e.parCom && { parCom: e.parCom }) })),
         },
     };
     return { ganho, ...pagarMissoes(salvo) };

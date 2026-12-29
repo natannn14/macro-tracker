@@ -93,7 +93,7 @@ function desenharPainel(u, hoje, series) {
         return;
     }
     const pausada = u.sugestaoPausadaAte && hoje < u.sugestaoPausadaAte;
-    const atras = pausada ? null : regiaoParaTras(u.treinos, hoje, grupoDe);
+    const atras = pausada || u.semSugestoes ? null : regiaoParaTras(u.treinos, hoje, grupoDe);
     if (atras && !u.focos.includes(atras.foco)) {
         const manter = criar('button', { texto: 'Manter assim', dados: { sugestao: 'manter' } });
         $('painel-heroi').replaceChildren(

@@ -1,5 +1,5 @@
 // Regras do histórico: funções puras que leem os treinos salvos.
-// Um treino salvo é { nome, dia, inicio, fim, exercicios: [{ nome, series: [{ kg, reps, rir }] }] }.
+// Um treino salvo é { nome, dia, inicio, fim, exercicios: [{ nome, series: [{ kg, reps, rir, queda }] }] }.
 import { diasEntre } from './datas.js';
 
 /**
@@ -92,7 +92,7 @@ export function seriesPorMusculo(treinos, hoje, periodo, grupoDe) {
     const total = {};
     for (const { nome, series } of recentes.flatMap((t) => t.exercicios)) {
         const grupo = grupoDe(nome);
-        total[grupo] = (total[grupo] ?? 0) + series.length;
+        total[grupo] = (total[grupo] ?? 0) + series.filter((s) => !s.queda).length; // a queda faz parte da série
     }
     return Object.fromEntries(Object.entries(total).map(([g, n]) => [g, Math.max(1, Math.round(n / semanas))]));
 }

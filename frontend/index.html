@@ -405,6 +405,10 @@
         <div id="plano-ajuste"></div>
         <p class="pergunta">Você</p>
         <div id="perfil-ajuste"></div>
+        <div id="avancado">
+            <p class="pergunta">Avançado</p>
+            <div id="avancado-lista"></div>
+        </div>
         <p class="nota">Mudar a experiência, o foco ou a limitação remonta seus treinos. Cargas, histórico e recordes continuam.</p>
         <button id="btn-save-plan" class="principal">Salvar</button>
     </dialog>
@@ -435,15 +439,27 @@
         <ul class="lista biblioteca" id="biblioteca"></ul>
     </dialog>
 
-    <dialog id="editor-modal" aria-labelledby="editor-title">
+    <dialog id="editor-modal" data-avisos aria-labelledby="editor-title">
         <div class="lado"><h2 id="editor-title"></h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
         <p class="nota">As mudanças são salvas na hora e valem a partir do próximo treino.</p>
         <ul class="lista" id="editor-lista"></ul>
         <div class="pilha">
             <button id="btn-editor-adicionar"><svg class="i" aria-hidden="true"><use href="#mais"/></svg>Adicionar exercício</button>
+            <button id="btn-colar-treino">Colar um treino</button>
             <button id="btn-restaurar-treino">Voltar à sugestão do app</button>
             <button class="principal" data-fechar>Pronto</button>
         </div>
+    </dialog>
+
+    <dialog id="colar-modal" aria-labelledby="colar-title">
+        <div class="lado"><h2 id="colar-title">Colar um treino</h2><button data-fechar class="so-icone" aria-label="Voltar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <label class="campo">Um exercício por linha
+            <textarea id="colar-texto" rows="5" maxlength="2000" autocomplete="off" placeholder="Supino reto 4x8&#10;Rosca direta 3x12 20 kg"></textarea>
+        </label>
+        <ul class="lista" id="colar-lista"></ul>
+        <p class="nota" id="colar-ignoradas" role="status"></p>
+        <p class="nota">Ele troca os exercícios deste treino. Cargas e recordes que você já tem continuam valendo.</p>
+        <button id="btn-colar-usar" class="principal"></button>
     </dialog>
 
     <dialog id="ficha-modal" aria-labelledby="ficha-title">
@@ -468,6 +484,8 @@
             <dt id="termo-descanso">Descanso</dt><dd>A pausa entre as séries. Ela recupera a força para a próxima. O app conta o tempo por você.</dd>
             <dt id="termo-divisao">Divisão</dt><dd>Como os músculos são separados pelos dias. "Superior e inferior" treina braços e tronco num dia e pernas no outro.</dd>
             <dt id="termo-volume">Volume</dt><dd>Carga vezes repetições, somando todas as séries. Mostra quanto trabalho você fez no treino.</dd>
+            <dt id="termo-superset">Superset</dt><dd>Dois exercícios em alternância: uma série de um, uma do outro, e só então o descanso.</dd>
+            <dt id="termo-dropset">Drop-set</dt><dd>Terminar a série, tirar um pouco do peso e continuar sem descansar. Cansa bastante: use em poucas séries.</dd>
             <dt id="termo-forca">Força estimada</dt><dd>Um cálculo de quanto você levantaria uma vez só. Serve para comparar treinos diferentes; não precisa testar na prática.</dd>
             <dt id="termo-sequencia">Sequência</dt><dd>Dias seguidos com treino, refeição ou descanso planejado. Uma falta gasta um escudo; sem escudo, corta pela metade, mas não zera.</dd>
         </dl>
