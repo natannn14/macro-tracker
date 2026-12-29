@@ -1,0 +1,235 @@
+// Regras do jogo: funções puras, sem tela e sem localStorage.
+// Recebem dados e devolvem dados novos, por isso dá para testar com `npm test`.
+
+// ---------- Datas ----------
+// Um "dia" é sempre um texto 'AAAA-MM-DD'. Nesse formato, comparar com < e >
+// já respeita a ordem do calendário.
+
+/** Dia no fuso do aparelho. Não use toISOString(): ela dá o dia em UTC, que no Brasil vira às 21h. */
+export function diaLocal(data = new Date()) {
+    const ano = data.getFullYear();
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const dia = String(data.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+}
+
+export function diaAnterior(dia) {
+    const [ano, mes, d] = dia.split('-').map(Number);
+    // Aqui UTC é só uma calculadora de calendário: o texto entra e sai sem passar por fuso.
+    return new Date(Date.UTC(ano, mes - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * EXERCÍCIO DA FASE 1: escreva você esta função.
+ * Quantos dias há de `diaA` até `diaB`?
+ *   diasEntre('2026-12-10', '2026-12-13') -> 3
+ *   diasEntre('2026-12-10', '2026-12-10') -> 0
+ *   diasEntre('2026-12-13', '2026-12-10') -> -3
+ * Dica: olhe como diaAnterior() monta a data; subtrair duas datas dá milissegundos.
+ * O app ainda não usa esta função. Os testes dela estão em tests/exercicio-fase1.test.js.
+ */
+export function diasEntre(diaA, diaB) {
+    throw new Error('diasEntre ainda não foi escrita');
+}
+
+// ---------- Metas ----------
+
+export function calcularMetas(peso, opcao) {
+    const metas = {
+        1: { prot: 2.5, carbo: 1.5, gordura: 0.7 },
+        2: { prot: 2.2, carbo: 2.5, gordura: 0.8 },
+        3: { prot: 2.0, carbo: 3.0, gordura: 0.9 },
+        4: { prot: 1.8, carbo: 3.5, gordura: 0.9 },
+        5: { prot: 1.8, carbo: 4.5, gordura: 0.9 },
+        6: { prot: 1.9, carbo: 5.5, gordura: 1.0 },
+        7: { prot: 2.0, carbo: 6.5, gordura: 1.1 },
+    };
+    const m = metas[opcao];
+    return {
+        metaProteina: peso * m.prot,
+        metaCarbo: peso * m.carbo,
+        metaGordura: peso * m.gordura,
+        metaAgua: Number((peso * 0.04).toFixed(2)),
+    };
+}
+
+/** Uma casa decimal: evita mostrar 0.30000000000000004. */
+export function arredondar(valor) {
+    return Math.round(valor * 10) / 10;
+}
+
+export function somarMacro(refeicoes, macro) {
+    return arredondar(refeicoes.reduce((soma, refeicao) => soma + refeicao[macro], 0));
+}
+
+/** Compara com o mesmo arredondamento da tela: se ela mostra 3 / 3, a meta foi batida. */
+export function bateuMeta(total, meta) {
+    return arredondar(total) >= arredondar(meta);
+}
+
+// ---------- Rank, forma e título ----------
+
+export function getRank(xpTotal) {
+    if (xpTotal >= 4200) return 'SS-Rank';
+    if (xpTotal >= 2800) return 'S-Rank';
+    if (xpTotal >= 1800) return 'A-Rank';
+    if (xpTotal >= 1000) return 'B-Rank';
+    if (xpTotal >= 500) return 'C-Rank';
+    if (xpTotal >= 200) return 'D-Rank';
+    return 'E-Rank';
+}
+
+export function getForma(streak) {
+    if (streak >= 21) return 'Deus';
+    if (streak >= 14) return 'Lendário';
+    if (streak >= 7) return 'Elite';
+    if (streak >= 4) return 'Avançado';
+    return 'Iniciante';
+}
+
+export function getTitulo(rank, forma) {
+    if (rank === 'SS-Rank' || forma === 'Deus') return 'Mestre do Shape';
+    if (rank === 'S-Rank') return 'Senhor da Rotina';
+    if (forma === 'Lendário') return 'Guardião da Consistência';
+    if (forma === 'Elite') return 'Herói do Hábito';
+    return 'Neófito';
+}
+
+export function getComboMultiplier(streak) {
+    if (streak >= 14) return 1.5;
+    if (streak >= 7) return 1.25;
+    if (streak >= 3) return 1.1;
+    return 1.0;
+}
+
+// ---------- XP ----------
+
+export const XP_REFEICAO = 10;
+
+/** Soma XP já com o bônus de streak. `ganho` é o valor real, o único que a tela deve mostrar. */
+export function somarXp(usuario, xpBase) {
+    const ganho = Math.round(xpBase * getComboMultiplier(usuario.streak));
+    const xp = usuario.xp + ganho;
+    return {
+        ganho,
+        usuario: {
+            ...usuario,
+            xpTotal: usuario.xpTotal + ganho,
+            nivel: usuario.nivel + Math.floor(xp / 100),
+            xp: xp % 100,
+        },
+    };
+}
+
+// ---------- Streak ----------
+
+/** Conta o dia de hoje no streak. Chamar de novo no mesmo dia não muda nada. */
+export function contarStreak(usuario, hoje) {
+    const ultimo = usuario.ultimoDiaAtivo;
+    let streak = 1;
+    if (ultimo === diaAnterior(hoje)) streak = usuario.streak + 1;
+    // Hoje já contou, ou o relógio do aparelho voltou: mantém.
+    else if (ultimo && ultimo >= hoje) streak = usuario.streak;
+    return { ...usuario, streak, ultimoDiaAtivo: hoje };
+}
+
+// ---------- Virada do dia ----------
+
+const missoesZeradas = () => [false, false, false, false];
+
+/** Se o dia mudou, zera o que é diário e derruba o streak caso ontem tenha ficado sem registro. */
+export function virarDia(usuario, hoje) {
+    if (usuario.updatedAt === hoje) return usuario;
+    // Data salva no futuro (versão antiga em UTC, ou relógio que voltou): acerta sem apagar o dia.
+    if (usuario.updatedAt > hoje) return { ...usuario, updatedAt: hoje };
+
+    const ultimo = usuario.ultimoDiaAtivo;
+    const streakVivo = Boolean(ultimo) && ultimo >= diaAnterior(hoje);
+    return {
+        ...usuario,
+        refeicoes: [],
+        water: 0,
+        questStatus: missoesZeradas(),
+        streak: streakVivo ? usuario.streak : 0,
+        updatedAt: hoje,
+    };
+}
+
+/** Adapta um perfil salvo por versões anteriores do app. */
+export function migrarUsuario(usuario, hoje) {
+    const { premium, proteinUnlocked, waterUnlocked, ...resto } = usuario;
+    if (resto.ultimoDiaAtivo === undefined) {
+        const dia = resto.updatedAt > hoje ? hoje : resto.updatedAt;
+        resto.ultimoDiaAtivo = resto.refeicoes.length > 0 ? dia : null;
+    }
+    return resto;
+}
+
+// ---------- Missões e registros ----------
+
+// A posição na lista é a posição em usuario.questStatus: não mude a ordem.
+export const MISSOES = [
+    {
+        nome: 'Bater meta de proteína',
+        detalhe: (u) => `${arredondar(u.metaProteina)}g`,
+        xp: 15,
+        cumpriu: (u) => bateuMeta(somarMacro(u.refeicoes, 'prot'), u.metaProteina),
+    },
+    {
+        nome: 'Completar carbs diários',
+        detalhe: (u) => `${arredondar(u.metaCarbo)}g`,
+        xp: 15,
+        cumpriu: (u) => bateuMeta(somarMacro(u.refeicoes, 'carbo'), u.metaCarbo),
+    },
+    {
+        nome: 'Hidratar o corpo',
+        detalhe: (u) => `${arredondar(u.metaAgua)}L`,
+        xp: 15,
+        cumpriu: (u) => bateuMeta(u.water, u.metaAgua),
+    },
+    {
+        nome: 'Manter streak diário',
+        detalhe: () => 'Registrar uma refeição hoje',
+        xp: 20,
+        cumpriu: (u) => u.refeicoes.length > 0,
+    },
+];
+
+/** Paga as missões cumpridas agora. Cada uma paga só uma vez por dia. */
+function pagarMissoes(usuario) {
+    const concluidas = [];
+    MISSOES.forEach((missao, i) => {
+        if (usuario.questStatus[i] || !missao.cumpriu(usuario)) return;
+        const resultado = somarXp(usuario, missao.xp);
+        usuario = {
+            ...resultado.usuario,
+            questStatus: usuario.questStatus.map((feita, j) => feita || j === i),
+        };
+        concluidas.push({ nome: missao.nome, ganho: resultado.ganho });
+    });
+    return { usuario, concluidas };
+}
+
+export function registrarRefeicao(usuario, refeicao, hoje) {
+    const doDia = virarDia(usuario, hoje);
+    const comRefeicao = { ...doDia, refeicoes: [...doDia.refeicoes, refeicao] };
+    // O streak vem antes do XP para o bônus de hoje já valer.
+    const { usuario: comXp, ganho } = somarXp(contarStreak(comRefeicao, hoje), XP_REFEICAO);
+    return { ganho, ...pagarMissoes(comXp) };
+}
+
+export function registrarAgua(usuario, litros, hoje) {
+    const doDia = virarDia(usuario, hoje);
+    return pagarMissoes({ ...doDia, water: arredondar(doDia.water + litros) });
+}
+
+/** Confere o formulário. Devolve { erro } ou { refeicao }. */
+export function validarRefeicao({ nome, prot, carbo, gordura }) {
+    const nomeLimpo = nome.trim();
+    if (!nomeLimpo) return { erro: 'Nome da refeição obrigatório.' };
+    const macros = [prot, carbo, gordura];
+    if (!macros.every(Number.isFinite)) return { erro: 'Use apenas números nos macros.' };
+    if (macros.some((valor) => valor < 0)) return { erro: 'Os macros não podem ser negativos.' };
+    if (macros.every((valor) => valor === 0)) return { erro: 'Insira pelo menos um valor nutricional.' };
+    return { refeicao: { nome: nomeLimpo, prot, carbo, gordura } };
+}

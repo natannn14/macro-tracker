@@ -42,22 +42,6 @@ body {
     overflow-x: hidden;
 }
 
-body.onboarding-active {
-    height: 100vh;
-    overflow: hidden;
-}
-
-#screen-onboarding {
-    min-height: 100vh;
-    max-height: 100vh;
-    overflow: hidden;
-}
-
-body.onboarding-active {
-    height: 100vh;
-    overflow: hidden;
-}
-
 body::before {
     content: '';
     position: fixed;
@@ -616,6 +600,17 @@ button.btn-icon:hover {
     text-align: center;
 }
 
+/* Nome comprido quebra a linha em vez de alargar a página. */
+.meal-card strong,
+.profile-card h2 {
+    overflow-wrap: anywhere;
+}
+
+.meal-card > div,
+.dashboard-main > * {
+    min-width: 0;
+}
+
 .meal-card {
     display: flex;
     justify-content: space-between;
@@ -694,6 +689,16 @@ button.btn-icon:hover {
     text-align: center;
 }
 
+.modal-error {
+    margin-top: 1rem;
+    color: var(--danger);
+    text-align: center;
+}
+
+.modal-error:empty {
+    display: none;
+}
+
 .modal-footer {
     margin-top: 1rem;
 }
@@ -703,16 +708,14 @@ button.btn-icon:hover {
     text-align: center;
 }
 
-.reward-modal .modal-content,
-.upgrade-modal .modal-content {
+.reward-modal .modal-content {
     padding: 2rem;
     background: rgba(12, 10, 26, 0.95);
     border: 1px solid rgba(255,255,255,0.08);
     box-shadow: 0 30px 120px rgba(0,0,0,0.35);
 }
 
-.reward-content,
-.upgrade-card {
+.reward-content {
     border-radius: 30px;
 }
 
@@ -733,46 +736,6 @@ button.btn-icon:hover {
     font-size: 1.2rem;
     color: var(--accent-green);
     font-weight: 700;
-}
-
-.upgrade-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
-.upgrade-benefits {
-    display: grid;
-    gap: 0.85rem;
-    margin: 1.25rem 0;
-    list-style: none;
-    padding: 0;
-    color: var(--text-secondary);
-}
-
-.upgrade-benefits li {
-    padding-left: 1.2rem;
-    position: relative;
-}
-
-.upgrade-benefits li::before {
-    content: '•';
-    position: absolute;
-    left: 0;
-    color: var(--accent-gold);
-}
-
-.upgrade-actions {
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-}
-
-.btn-small {
-    min-width: auto;
-    padding: 0.85rem 1rem;
 }
 
 body.power-up {
@@ -835,6 +798,24 @@ body.power-up {
 }
 
 @media (max-width: 680px) {
+    .screen {
+        padding: 1.5rem 1rem;
+    }
+
+    .dashboard-header {
+        flex-wrap: wrap;
+        padding: 1rem 0;
+    }
+
+    .header-actions {
+        width: 100%;
+    }
+
+    .profile-card {
+        flex: 1;
+        min-width: 0;
+    }
+
     .login-card,
     .onboarding-step,
     .profile-card,

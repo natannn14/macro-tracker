@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import {
+    arredondar,
+    bateuMeta,
+    calcularMetas,
+    contarStreak,
+    diaAnterior,
+    diaLocal,
+    getForma,
+    getRank,
+    getTitulo,
+    migrarUsuario,
+    registrarAgua,
+    registrarRefeicao,
+    somarMacro,
+    somarXp,
+    validarRefeicao,
+    virarDia,
+} from '../frontend/regras.js';
+
+// O bug das 21h só aparece no fuso do Brasil, então os testes rodam nele em qualquer computador.
+process.env.TZ = 'America/Sao_Paulo';
+
+const HOJE = '2026-12-10';
+const LANCHE = { nome: 'Lanche', prot: 10, carbo: 10, gordura: 5 };
+
+function novoUsuario(mudancas = {}) {
+    return {
+        nome: 'Teste',
+        ...calcularMetas(75, 4), // 135g prot, 262.5g carbo, 3L
+        nivel: 1,
+        xp: 0,
+        xpTotal: 0,
+        streak: 0,
+        ultimoDiaAtivo: null,
+        water: 0,
+        refeicoes: [],
+        questStatus: [false, false, false, false],
+        updatedAt: HOJE,
+        ...mudancas,
+    };
+}
+
+describe('datas', () => {
+    test('o dia vira à meia-noite do Brasil, não às 21h', () => {
+        assert.equal(diaLocal(new Date('2026-12-10T20:59:00-03:00')), '2026-12-10');
+        assert.equal(diaLocal(new Date('2026-12-10T21:01:00-03:00')), '2026-12-10');
+        assert.equal(diaLocal(new Date('2026-12-10T23:59:59-03:00')), '2026-12-10');
+        assert.equal(diaLocal(new Date('2026-12-11T00:00:00-03:00')), '2026-12-11');
+    });
+
+    test('dia anterior atravessa mês, ano e ano bissexto', () => {
+        assert.equal(diaAnterior('2026-12-10'), '2026-12-09');
+        assert.equal(diaAnterior('2027-01-01'), '2026-12-31');
+        assert.equal(diaAnterior('2028-03-01'), '2028-02-29');
+    });
+});
+
+describe('streak', () => {
+    test('primeiro registro começa em 1 e repetir no dia não soma', () => {
+        let u = contarStreak(novoUsuario(), HOJE);
+        assert.equal(u.streak, 1);
+        u = contarStreak(u, HOJE);
+        assert.equal(u.streak, 1);
+    });
+
+    test('dias seguidos somam, inclusive na virada do ano', () => {
+        let u = novoUsuario();
+        for (const dia of ['2026-12-30', '2026-12-31', '2027-01-01']) u = contarStreak(u, dia);
+        assert.equal(u.streak, 3);
+    });
+
+    test('pular um dia recomeça em 1', () => {
+        const u = contarStreak(novoUsuario({ streak: 9, ultimoDiaAtivo: '2026-12-08' }), HOJE);
+        assert.equal(u.streak, 1);
+    });
+
+    test('relógio que voltou não apaga o streak', () => {
+        const u = contarStreak(novoUsuario({ streak: 9, ultimoDiaAtivo: '2026-12-11' }), HOJE);
+        assert.equal(u.streak, 9);
+    });
+});
+
+describe('virada do dia', () => {
+    const cheio = {
+        refeicoes: [LANCHE],
+        water: 2,
+        questStatus: [true, true, true, true],
+        streak: 5,
+        ultimoDiaAtivo: HOJE,
+        xpTotal: 80,
+    };
+
+    test('no mesmo dia nada muda', () => {
+        const u = novoUsuario(cheio);
+        assert.equal(virarDia(u, HOJE), u);
+    });
+
+    test('no dia seguinte zera o diário e mantém streak e XP', () => {
+        const u = virarDia(novoUsuario(cheio), '2026-12-11');
+        assert.deepEqual(u.refeicoes, []);
+        assert.equal(u.water, 0);
+        assert.deepEqual(u.questStatus, [false, false, false, false]);
+        assert.equal(u.streak, 5);
+        assert.equal(u.xpTotal, 80);
+        assert.equal(u.updatedAt, '2026-12-11');
+    });
+
+    test('depois de um dia inteiro sem registro o streak cai para 0', () => {
+        assert.equal(virarDia(novoUsuario(cheio), '2026-12-12').streak, 0);
+    });
+
+    test('abrir o app sem registrar não segura o streak', () => {
+        const aberto = virarDia(novoUsuario(cheio), '2026-12-11');
+        assert.equal(virarDia(aberto, '2026-12-12').streak, 0);
+    });
+
+    test('data salva no futuro não apaga as refeições', () => {
+        const u = virarDia(novoUsuario({ ...cheio, updatedAt: '2026-12-11' }), HOJE);
+        assert.equal(u.refeicoes.length, 1);
+        assert.equal(u.updatedAt, HOJE);
+    });
+});
+
+describe('XP', () => {
+    test('soma, sobe de nível e guarda a sobra', () => {
+        const { usuario, ganho } = somarXp(novoUsuario({ xp: 95, xpTotal: 95 }), 10);
+        assert.equal(ganho, 10);
+        assert.equal(usuario.nivel, 2);
+        assert.equal(usuario.xp, 5);
+        assert.equal(usuario.xpTotal, 105);
+    });
+
+    test('bônus de streak entra a partir de 3, 7 e 14 dias', () => {
+        const ganhos = [2, 3, 7, 14].map((streak) => somarXp(novoUsuario({ streak }), 20).ganho);
+        assert.deepEqual(ganhos, [20, 22, 25, 30]);
+    });
+});
+
+describe('registros', () => {
+    test('primeira refeição paga 10 XP + 20 da missão de streak', () => {
+        const r = registrarRefeicao(novoUsuario(), LANCHE, HOJE);
+        assert.equal(r.ganho, 10);
+        assert.deepEqual(r.concluidas, [{ nome: 'Manter streak diário', ganho: 20 }]);
+        assert.equal(r.usuario.xpTotal, 30);
+        assert.equal(r.usuario.streak, 1);
+    });
+
+    test('todo XP anunciado é somado', () => {
+        const u = novoUsuario({ streak: 6, ultimoDiaAtivo: '2026-12-09' });
+        const r = registrarRefeicao(u, { nome: 'Tudo', prot: 200, carbo: 300, gordura: 0 }, HOJE);
+        const anunciado = r.ganho + r.concluidas.reduce((soma, m) => soma + m.ganho, 0);
+        assert.equal(r.concluidas.length, 3);
+        assert.equal(r.usuario.xpTotal, anunciado);
+        assert.equal(r.usuario.streak, 7);
+        assert.equal(r.ganho, 13); // 10 x 1.25: o bônus do 7º dia já vale hoje
+    });
+
+    test('meta de água paga 15 XP uma única vez', () => {
+        let u = novoUsuario({ water: 2.5 });
+        let r = registrarAgua(u, 0.5, HOJE);
+        assert.deepEqual(r.concluidas, [{ nome: 'Hidratar o corpo', ganho: 15 }]);
+        r = registrarAgua(r.usuario, 0.5, HOJE);
+        assert.deepEqual(r.concluidas, []);
+        assert.equal(r.usuario.xpTotal, 15);
+    });
+
+    test('só água não conta para o streak', () => {
+        assert.equal(registrarAgua(novoUsuario(), 0.5, HOJE).usuario.streak, 0);
+    });
+
+    test('registrar com o app aberto desde ontem cai no dia novo', () => {
+        const ontem = registrarRefeicao(novoUsuario(), LANCHE, HOJE).usuario;
+        const { usuario } = registrarRefeicao(ontem, { ...LANCHE, nome: 'Café' }, '2026-12-11');
+        assert.deepEqual(usuario.refeicoes.map((r) => r.nome), ['Café']);
+        assert.equal(usuario.streak, 2);
+    });
+
+    test('não altera o usuário recebido', () => {
+        const u = novoUsuario();
+        registrarRefeicao(u, LANCHE, HOJE);
+        assert.deepEqual(u, novoUsuario());
+    });
+});
+
+describe('macros e validação', () => {
+    test('soma sem sobra de casas decimais', () => {
+        assert.equal(somarMacro([{ prot: 0.1 }, { prot: 0.2 }], 'prot'), 0.3);
+        assert.equal(arredondar(2.349), 2.3);
+    });
+
+    test('a meta é batida quando a tela mostra valores iguais', () => {
+        assert.equal(bateuMeta(3, 3.04), true);
+        assert.equal(bateuMeta(2.9, 3.04), false);
+    });
+
+    test('recusa nome vazio, negativo, não número e tudo zero', () => {
+        const base = { nome: 'Almoço', prot: 1, carbo: 0, gordura: 0 };
+        assert.ok(validarRefeicao({ ...base, nome: '  ' }).erro);
+        assert.ok(validarRefeicao({ ...base, prot: -1 }).erro);
+        assert.ok(validarRefeicao({ ...base, carbo: NaN }).erro);
+        assert.ok(validarRefeicao({ ...base, prot: 0 }).erro);
+        assert.deepEqual(validarRefeicao({ ...base, nome: ' Almoço ' }), { refeicao: base });
+    });
+});
+
+describe('migração de perfis antigos', () => {
+    test('tira o premium e aproveita o dia com refeição', () => {
+        const { ultimoDiaAtivo, ...antigo } = novoUsuario({
+            premium: true, proteinUnlocked: true, waterUnlocked: false, streak: 1, refeicoes: [LANCHE],
+        });
+        const u = migrarUsuario(antigo, HOJE);
+        assert.equal('premium' in u, false);
+        assert.equal('proteinUnlocked' in u, false);
+        assert.equal(u.ultimoDiaAtivo, HOJE);
+        assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').usuario.streak, 2);
+    });
+
+    test('dia salvo em UTC à frente é trazido para hoje', () => {
+        const { ultimoDiaAtivo, ...antigo } = novoUsuario({ updatedAt: '2026-12-11', refeicoes: [LANCHE] });
+        assert.equal(migrarUsuario(antigo, HOJE).ultimoDiaAtivo, HOJE);
+    });
+});
+
+test('rank, forma e título nos limites', () => {
+    assert.deepEqual([199, 200, 4200].map(getRank), ['E-Rank', 'D-Rank', 'SS-Rank']);
+    assert.deepEqual([3, 4, 21].map(getForma), ['Iniciante', 'Avançado', 'Deus']);
+    assert.equal(getTitulo('S-Rank', 'Elite'), 'Senhor da Rotina');
+});
