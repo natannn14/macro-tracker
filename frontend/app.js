@@ -21,6 +21,7 @@ import {
     virarDia,
 } from './regras.js';
 import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
+import { desenharEvolucao, iniciarTelaDeEvolucao } from './tela-evolucao.js';
 import { abrirTreino, desenharInicio, iniciarTelaDeTreino, planoDoCadastro } from './tela-treino.js';
 
 const DB = {
@@ -295,6 +296,7 @@ $('btn-step5-finish').addEventListener('click', () => {
         plano,
         treinoAtual: null,
         treinos: [],
+        dias: [],
         modelos: {},
         refeicoes: [],
         questStatus: [false, false, false, false],
@@ -352,6 +354,7 @@ function initDashboard() {
     renderQuestList();
     renderNutricao();
     renderAgua();
+    desenharEvolucao();
 }
 
 function dataPorExtenso() {
@@ -414,6 +417,7 @@ function renderNutricao() {
         linhaDeMacro('Carbo', somarMacro(refeicoes, 'carbo'), metaCarbo),
         linhaDeMacro('Gordura', somarMacro(refeicoes, 'gordura'), metaGordura),
     );
+    renderDiasAnteriores();
     if (!refeicoes.length) {
         $('meals-list').replaceChildren(criar('li', { classe: 'linha', texto: 'Nenhuma refeição registrada hoje.' }));
         return;
@@ -425,6 +429,27 @@ function renderNutricao() {
         ),
         criar('span', { classe: 'num', texto: `${calcularKcal(r)} kcal` }),
     )));
+}
+
+const DIAS_NA_LISTA = 14;
+
+function renderDiasAnteriores() {
+    const dias = currentUser.dias.slice(-DIAS_NA_LISTA).reverse();
+    $('dias-bloco').hidden = !dias.length;
+    $('dias-lista').replaceChildren(...dias.map(({ dia, refeicoes, water }) => {
+        const kcal = refeicoes.reduce((soma, r) => soma + calcularKcal(r), 0);
+        const [, mes, d] = dia.split('-');
+        return criar('li', {}, criar('details', {},
+            criar('summary', {},
+                criar('span', {}, `${d}/${mes}`, criar('small', { texto: `Proteína ${formatarNumero(somarMacro(refeicoes, 'prot'))} g, água ${formatarNumero(water)} L` })),
+                criar('span', { classe: 'num', texto: `${kcal.toLocaleString('pt-BR')} kcal` }),
+            ),
+            ...(refeicoes.length ? refeicoes.map((r) => criar('div', { classe: 'feito-linha' },
+                criar('b', { texto: r.nome }),
+                criar('span', { classe: 'num', texto: `${calcularKcal(r)} kcal` }),
+            )) : [criar('p', { texto: 'Só água neste dia.' })]),
+        ));
+    }));
 }
 
 function renderAgua() {
@@ -618,6 +643,7 @@ function salvarMudanca(usuario) {
     initDashboard();
 }
 
+iniciarTelaDeEvolucao({ usuario: () => currentUser, salvar: salvarMudanca });
 iniciarTelaDeTreino({ usuario: () => currentUser, salvar: salvarMudanca, registrar: aplicarRegistro });
 
 document.querySelectorAll('dialog [data-fechar]').forEach((botao) => {

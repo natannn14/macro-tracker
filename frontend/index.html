@@ -23,6 +23,7 @@
     <symbol id="menos" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
     <symbol id="baixo" viewBox="0 0 24 24"><path d="M4 9l8 7 8-7"/></symbol>
     <symbol id="pula" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM19 4v16"/></symbol>
+    <symbol id="grafico" viewBox="0 0 24 24"><path d="M3 21h18M4 15l5-5 4 3 7-8"/></symbol>
     <symbol id="ajustes" viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9M15 4v6M9 14v6"/></symbol>
     <symbol id="ok" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></symbol>
     <symbol id="desf" viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M5 9h9a5 5 0 010 11h-4"/></symbol>
@@ -181,6 +182,10 @@
                         <ul class="lista" id="meals-list"></ul>
                         <button id="btn-add-meal" class="principal">Registrar refeição</button>
                     </section>
+                    <section class="bloco" id="dias-bloco">
+                        <h2>Dias anteriores</h2>
+                        <ul class="lista" id="dias-lista"></ul>
+                    </section>
                 </div>
             </div>
 
@@ -202,6 +207,32 @@
                     </section>
                 </div>
             </div>
+
+            <div class="aba" id="aba-evolucao">
+                <div class="miolo">
+                    <h1 class="titulo">Evolução</h1>
+                    <section class="bloco" id="evolucao-vazia">
+                        <p>Salve seu primeiro treino para acompanhar suas cargas e recordes aqui.</p>
+                        <button class="principal" data-aba="inicio">Ver treino de hoje</button>
+                    </section>
+                    <div id="evolucao-cheia">
+                        <div class="dupla numeros">
+                            <div><span class="num total" id="evolucao-total"></span><p>treinos salvos</p></div>
+                            <div><span class="num total" id="evolucao-mes"></span><p>neste mês</p></div>
+                        </div>
+                        <section class="bloco">
+                            <h2>Seus recordes</h2>
+                            <p>Toque num exercício para ver a evolução.</p>
+                            <ul class="lista" id="evolucao-exercicios"></ul>
+                        </section>
+                        <section class="bloco">
+                            <h2>Treinos anteriores</h2>
+                            <ul class="lista" id="evolucao-treinos"></ul>
+                            <button id="btn-mais-treinos" class="largo">Ver mais</button>
+                        </section>
+                    </div>
+                </div>
+            </div>
         </main>
 
         <div class="pe">
@@ -210,6 +241,7 @@
             <button data-aba="inicio"><svg class="i" aria-hidden="true"><use href="#casa"/></svg>Início</button>
             <button data-aba="nutricao"><svg class="i" aria-hidden="true"><use href="#prato"/></svg>Nutrição</button>
             <button data-aba="agua"><svg class="i" aria-hidden="true"><use href="#gota"/></svg>Água</button>
+            <button data-aba="evolucao"><svg class="i" aria-hidden="true"><use href="#grafico"/></svg>Evolução</button>
         </nav>
         </div>
     </section>
@@ -258,6 +290,18 @@
         <button id="btn-save-plan" class="principal">Salvar</button>
     </dialog>
 
+    <dialog id="exercicio-modal" aria-labelledby="exercicio-title">
+        <div class="lado"><h2 id="exercicio-title"></h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p class="recorde-linha"><b>Recorde</b> <span class="num" id="exercicio-recorde"></span></p>
+        <div id="exercicio-grafico-bloco">
+            <div class="leitura"><span class="num" id="leitura-valor"></span><span class="num" id="leitura-detalhe"></span></div>
+            <svg id="exercicio-grafico" role="img" tabindex="0"></svg>
+        </div>
+        <p id="exercicio-falta">O gráfico aparece a partir do segundo treino com este exercício.</p>
+        <p class="nota" id="exercicio-modo"></p>
+        <ul class="lista" id="exercicio-dias"></ul>
+    </dialog>
+
     <dialog id="biblioteca-modal" aria-labelledby="biblioteca-title">
         <div class="lado"><h2 id="biblioteca-title">Exercícios</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
         <label class="campo">Buscar ou criar
@@ -282,6 +326,7 @@
         <div class="miolo">
             <dl><div><dt>Séries</dt><dd class="num" id="fim-series"></dd></div><div><dt>Volume (kg)</dt><dd class="num" id="fim-volume"></dd></div><div><dt>Tempo</dt><dd class="num" id="fim-tempo"></dd></div></dl>
             <p id="fim-xp"></p>
+            <ul id="fim-recordes"></ul>
             <div class="pilha">
                 <button id="btn-salvar-treino" class="principal">Salvar treino</button>
                 <button id="btn-reabrir">Voltar ao treino</button>

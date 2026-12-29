@@ -1,5 +1,6 @@
 // Telas do treino: próximo treino, semana, divisão e registro de séries.
 // As regras ficam em treino.js; aqui só se desenha e se escuta o toque.
+import { recordesDoTreino } from './evolucao.js';
 import { diaLocal, formatarNumero } from './regras.js';
 import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
 import {
@@ -21,6 +22,7 @@ import {
     semana,
     sugerirDivisao,
     tirarExercicio,
+    treinoFeito,
     xpDoTreino,
 } from './treino.js';
 
@@ -443,6 +445,11 @@ function desenharFim(t) {
     $('fim-tempo').textContent = relogio(t.fim - t.inicio);
     const xp = xpDoTreino(usuario());
     $('fim-xp').textContent = xp ? `Você ganha +${xp} XP.` : 'O XP de treino de hoje você já ganhou.';
+    const recordes = recordesDoTreino(usuario().treinos, treinoFeito(t, t.fim));
+    $('fim-recordes').replaceChildren(...recordes.map((r) => criar('li', {},
+        criar('b', { texto: `Recorde: ${r.nome}` }),
+        criar('span', { classe: 'num', texto: carga(r.serie, r.nome) }),
+    )));
     if (!janela.open) janela.showModal();
 }
 

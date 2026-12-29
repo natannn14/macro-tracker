@@ -141,6 +141,11 @@ describe('virada do dia', () => {
         assert.equal(u.updatedAt, '2026-12-11');
     });
 
+    test('guarda o dia que terminou no histórico, uma vez só', () => {
+        const u = virarDia(virarDia(novoUsuario(cheio), '2026-12-11'), '2026-12-12');
+        assert.deepEqual(u.dias, [{ dia: HOJE, refeicoes: [LANCHE], water: 2 }]);
+    });
+
     test('depois de um dia inteiro sem registro o streak cai pela metade', () => {
         assert.equal(virarDia(novoUsuario(cheio), '2026-12-12').streak, 2);
     });
