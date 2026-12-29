@@ -82,7 +82,7 @@ button:active { transform: translateY(2px); }
 }
 
 .largo { width: 100%; }
-.so-icone { width: 48px; padding: 0; border-color: transparent; background: none; }
+.so-icone { flex: none; width: 48px; padding: 0; border-color: transparent; background: none; }
 
 /* ---------- Estrutura ---------- */
 
@@ -125,10 +125,10 @@ button:active { transform: translateY(2px); }
     font-weight: 700;
 }
 
+.pe { position: sticky; bottom: 0; z-index: 2; }
+#andamento { width: 100%; min-height: 56px; justify-content: space-between; border-width: 3px 0 0; background: var(--amarelo); }
+
 .nav {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     border-top: var(--traco);
@@ -202,6 +202,83 @@ button:active { transform: translateY(2px); }
 .selo { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; background: var(--tinta); color: var(--papel); font-size: 14px; }
 .selo svg.i { width: 18px; height: 18px; }
 
+/* ---------- Próximo treino e semana ---------- */
+
+.proximo h2 { font-size: 38px; margin: 2px 0 6px; }
+
+.semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 10px 0 12px; padding: 0; list-style: none; }
+.semana li { display: grid; place-items: center; align-content: center; gap: 2px; height: 62px; border: var(--traco); font-size: 13px; font-weight: 700; }
+.semana .feito { background: var(--tinta); color: var(--papel); }
+.semana .descanso { border-style: dashed; }
+.semana .e-hoje:not(.feito) { background: var(--amarelo); }
+.semana .passou svg { visibility: hidden; }
+
+summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; font-weight: 700; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+details[open] summary svg { transform: scaleY(-1); }
+details p { margin-bottom: 10px; }
+details button { margin-bottom: 14px; }
+
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); margin: 14px 0 10px; border: var(--traco); }
+.dias button { min-height: 56px; padding: 0; border: 0; font-size: 14px; }
+.dias button + button { border-left: var(--traco); }
+.dias [aria-pressed=true] + [aria-pressed=true] { border-left-color: var(--papel); }
+.dias [aria-pressed=true], .rir [aria-pressed=true] { background: var(--tinta); color: var(--papel); }
+
+/* ---------- Treino ---------- */
+
+.treino-topo {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: calc(6px + env(safe-area-inset-top)) 8px 6px;
+    border-bottom: var(--traco);
+    background: var(--papel);
+}
+.treino-topo div { flex: 1; line-height: 1.2; }
+.treino-topo small { display: block; color: var(--tinta-suave); }
+
+.exercicio { padding: 16px 0; border-bottom: var(--traco); }
+.exercicio .lado { align-items: center; min-height: 48px; }
+.exercicio h2 { font-size: 28px; overflow-wrap: anywhere; }
+
+.serie { display: grid; grid-template-columns: 38px 1fr 1fr 24px; align-items: center; justify-content: stretch; gap: 6px; width: 100%; padding: 0 8px 0 6px; border: 0; border-top: 1px solid var(--tinta); background: none; font-size: 15px; font-weight: 400; text-align: left; }
+.serie.cabeca { padding-block: 4px; border: 0; color: var(--tinta-suave); font-size: 13px; }
+.serie .antes { color: var(--tinta-suave); }
+.serie .hoje { font-weight: 700; }
+.serie.feita { background: var(--papel-escuro); }
+.serie.ativa { background: var(--amarelo); }
+.serie.ativa .antes { color: var(--tinta); }
+
+.editor { padding: 10px 0 14px; }
+.ajuste { display: grid; grid-template-columns: 48px 1fr 48px; height: 64px; border: var(--traco); }
+.ajuste button { height: 100%; padding: 0; border: 0; }
+.ajuste label { display: grid; align-content: center; justify-items: center; border-inline: var(--traco); }
+.ajuste label span { font-size: 13px; line-height: 1; }
+.ajuste input { width: 100%; height: 34px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 700 24px/1 'Space Mono', monospace; text-align: center; }
+.pergunta { margin: 10px 0 4px; font-size: 14px; font-weight: 700; color: var(--tinta); }
+.rir { display: grid; grid-template-columns: repeat(5, 1fr); border: var(--traco); }
+.rir button { padding: 0; border: 0; font-size: 18px; }
+.rir button + button { border-left: var(--traco); }
+
+.mais-serie { padding: 0; border-color: transparent; background: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#btn-add-exercicio { margin: 18px 0; }
+
+.doca { position: sticky; bottom: 0; z-index: 2; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-top: var(--traco); background: var(--papel); }
+#tempo { font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -.05em; }
+#descanso .lado { align-items: center; height: 56px; }
+#descanso .barra { margin: 4px 0 10px; }
+#descanso .dupla button { min-height: 56px; font-size: 18px; }
+#btn-desfazer { transition: opacity .2s; }
+#btn-desfazer.sumiu { opacity: 0; pointer-events: none; }
+.so-leitor { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.biblioteca { margin-top: 10px; }
+.biblioteca button { width: 100%; min-height: 56px; justify-content: space-between; padding: 0; border: 0; text-align: left; }
+
 /* ---------- Nutrição e água ---------- */
 
 .total { font-size: 60px; font-weight: 700; line-height: 1; letter-spacing: -.06em; color: var(--tinta); }
@@ -239,7 +316,7 @@ dialog h2 { font-size: 30px; }
 
 .avisos {
     position: fixed;
-    inset: auto 0 calc(74px + env(safe-area-inset-bottom));
+    inset: calc(8px + env(safe-area-inset-top)) 0 auto;
     z-index: 3;
     display: grid;
     gap: 6px;
@@ -249,9 +326,12 @@ dialog h2 { font-size: 30px; }
     pointer-events: none;
 }
 
+/* No treino, fica abaixo do botão Finalizar. */
+body:has(#screen-treino.active) .avisos { top: calc(70px + env(safe-area-inset-top)); }
+
 .aviso { padding: 12px 14px; white-space: pre-line; background: var(--tinta); color: var(--papel); font-weight: 700; animation: aviso .2s ease-out; transition: opacity .2s; }
 .aviso.saindo { opacity: 0; }
-@keyframes aviso { from { opacity: 0; transform: translateY(10px); } }
+@keyframes aviso { from { opacity: 0; transform: translateY(-10px); } }
 
 /* ---------- Conquista: aqui, e só aqui, tem impacto ---------- */
 
@@ -281,6 +361,13 @@ dialog h2 { font-size: 30px; }
 .conquista p { color: var(--papel); margin-bottom: 14px; }
 .conquista .principal { border-color: var(--papel); }
 .conquista :focus-visible { outline-color: var(--papel); }
+
+.conquista .menor { font-size: 44px; }
+.conquista dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; color: var(--papel); }
+.conquista dt { font-size: 14px; }
+.conquista dd { margin: 0; font-size: 22px; font-weight: 700; }
+.conquista .pilha { margin: 0; }
+#btn-reabrir { background: var(--tinta); border-color: var(--papel); color: var(--papel); }
 
 @media (min-width: 520px) {
     body { background: var(--papel-escuro); }

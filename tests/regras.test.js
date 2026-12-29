@@ -38,6 +38,10 @@ function novoUsuario(mudancas = {}) {
         ultimoDiaAtivo: null,
         water: 0,
         goles: [],
+        plano: null,
+        treinoAtual: null,
+        treinos: [],
+        modelos: {},
         refeicoes: [],
         questStatus: [false, false, false, false],
         updatedAt: HOJE,
@@ -70,13 +74,40 @@ describe('streak', () => {
 
     test('dias seguidos somam, inclusive na virada do ano', () => {
         let u = novoUsuario();
-        for (const dia of ['2026-12-30', '2026-12-31', '2027-01-01']) u = contarStreak(u, dia);
+        for (const dia of ['2026-12-30', '2026-12-31', '2027-01-01']) u = contarStreak(virarDia(u, dia), dia);
         assert.equal(u.streak, 3);
     });
 
-    test('pular um dia recomeça em 1', () => {
-        const u = contarStreak(novoUsuario({ streak: 9, ultimoDiaAtivo: '2026-12-08' }), HOJE);
-        assert.equal(u.streak, 1);
+    // 10/12/2026 é quinta. Plano: segunda, terça, quinta e sexta.
+    const PLANO = { dias: [0, 1, 3, 4], divisao: 'superior_inferior' };
+    const comStreak = (ultimo, plano = PLANO) => novoUsuario({ plano, streak: 8, ultimoDiaAtivo: ultimo, updatedAt: ultimo });
+
+    test('descanso planejado conta, mesmo sem abrir o app', () => {
+        const u = virarDia(comStreak('2026-12-11'), '2026-12-14'); // sexta -> segunda
+        assert.equal(u.streak, 10);
+        assert.equal(contarStreak(u, '2026-12-14').streak, 11);
+    });
+
+    test('faltar em dia de treino corta pela metade, sem zerar', () => {
+        assert.equal(virarDia(comStreak('2026-12-10'), '2026-12-12').streak, 4); // faltou sexta
+    });
+
+    test('depois da falta, o descanso só volta a contar com um registro', () => {
+        assert.equal(virarDia(comStreak('2026-12-10'), '2026-12-14').streak, 4);
+    });
+
+    test('sumir por semanas zera', () => {
+        assert.equal(virarDia(comStreak('2026-12-10'), '2027-01-10').streak, 0);
+    });
+
+    test('abrir o app todo dia ou só no fim dá o mesmo resultado', () => {
+        let diario = comStreak('2026-12-10');
+        for (const dia of ['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']) diario = virarDia(diario, dia);
+        assert.equal(diario.streak, virarDia(comStreak('2026-12-10'), '2026-12-14').streak);
+    });
+
+    test('sem plano de treino, dia sem registro é falta', () => {
+        assert.equal(virarDia(comStreak('2026-12-10', null), '2026-12-12').streak, 4);
     });
 
     test('relógio que voltou não apaga o streak', () => {
@@ -110,13 +141,13 @@ describe('virada do dia', () => {
         assert.equal(u.updatedAt, '2026-12-11');
     });
 
-    test('depois de um dia inteiro sem registro o streak cai para 0', () => {
-        assert.equal(virarDia(novoUsuario(cheio), '2026-12-12').streak, 0);
+    test('depois de um dia inteiro sem registro o streak cai pela metade', () => {
+        assert.equal(virarDia(novoUsuario(cheio), '2026-12-12').streak, 2);
     });
 
     test('abrir o app sem registrar não segura o streak', () => {
         const aberto = virarDia(novoUsuario(cheio), '2026-12-11');
-        assert.equal(virarDia(aberto, '2026-12-12').streak, 0);
+        assert.equal(virarDia(aberto, '2026-12-12').streak, 2);
     });
 
     test('data salva no futuro não apaga as refeições', () => {

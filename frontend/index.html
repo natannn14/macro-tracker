@@ -17,6 +17,12 @@
     <!-- Ícones e herói originais, desenhados para este app. Uso: <use href="#nome"/> -->
     <svg class="sprite" aria-hidden="true"><defs>
     <symbol id="casa" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v12h12V9"/></symbol>
+    <symbol id="halter" viewBox="0 0 24 24"><path d="M7 5v14M17 5v14M3 9v6M21 9v6M7 12h10"/></symbol>
+    <symbol id="pausa" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+    <symbol id="mais" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="menos" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="baixo" viewBox="0 0 24 24"><path d="M4 9l8 7 8-7"/></symbol>
+    <symbol id="pula" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM19 4v16"/></symbol>
     <symbol id="ajustes" viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9M15 4v6M9 14v6"/></symbol>
     <symbol id="ok" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></symbol>
     <symbol id="desf" viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M5 9h9a5 5 0 010 11h-4"/></symbol>
@@ -64,7 +70,7 @@
     <section id="screen-onboarding" class="screen">
         <div class="miolo">
             <div class="passos" role="img" aria-label="Etapas do cadastro">
-                <i class="progress-step" data-step="1"></i><i class="progress-step" data-step="2"></i><i class="progress-step" data-step="3"></i><i class="progress-step" data-step="4"></i>
+                <i class="progress-step" data-step="1"></i><i class="progress-step" data-step="2"></i><i class="progress-step" data-step="3"></i><i class="progress-step" data-step="4"></i><i class="progress-step" data-step="5"></i>
             </div>
 
             <div id="onboarding-step-1" class="onboarding-step active">
@@ -112,7 +118,14 @@
                 <button class="opcao equip-option" data-equip="Kettlebell" aria-pressed="false"><strong>Kettlebell</strong></button>
                 <button class="opcao equip-option" data-equip="Nenhum" aria-pressed="false"><strong>Só o peso do corpo</strong></button>
                 </div>
-                <button id="btn-step4-finish" class="principal">Começar jornada</button>
+                <button id="btn-step4-next" class="principal">Continuar</button>
+            </div>
+
+            <div id="onboarding-step-5" class="onboarding-step">
+                <h2>Em quais dias você treina?</h2>
+                <p>O app monta seus treinos a partir daqui. Dá para mudar depois.</p>
+                <div id="plano-cadastro"></div>
+                <button id="btn-step5-finish" class="principal">Montar meus treinos</button>
             </div>
         </div>
     </section>
@@ -135,6 +148,17 @@
                     </div>
                 </div>
                 <div class="miolo">
+                    <section class="bloco proximo" id="proximo-treino"></section>
+                    <section class="bloco" id="semana-bloco">
+                        <h2>Sua semana</h2>
+                        <p id="divisao-text"></p>
+                        <ul class="semana" id="semana"></ul>
+                        <button class="largo" data-ajustar-plano>Ajustar divisão</button>
+                    </section>
+                    <section class="bloco" id="treinos-bloco">
+                        <h2>Seus treinos</h2>
+                        <ul class="lista" id="treinos-lista"></ul>
+                    </section>
                     <section class="bloco">
                         <p id="header-name"></p>
                         <div class="lado"><h2 id="streak-text"></h2><span class="num" id="streak-bonus"></span></div>
@@ -180,11 +204,36 @@
             </div>
         </main>
 
+        <div class="pe">
+        <button id="andamento" hidden><span id="andamento-nome"></span><span class="num" id="andamento-tempo"></span></button>
         <nav class="nav" aria-label="Abas">
             <button data-aba="inicio"><svg class="i" aria-hidden="true"><use href="#casa"/></svg>Início</button>
             <button data-aba="nutricao"><svg class="i" aria-hidden="true"><use href="#prato"/></svg>Nutrição</button>
             <button data-aba="agua"><svg class="i" aria-hidden="true"><use href="#gota"/></svg>Água</button>
         </nav>
+        </div>
+    </section>
+
+    <!-- Treino: calmo e reto, sem abas. -->
+    <section id="screen-treino" class="screen">
+        <header class="treino-topo">
+            <button id="btn-minimizar" class="so-icone" aria-label="Minimizar treino"><svg class="i" aria-hidden="true"><use href="#baixo"/></svg></button>
+            <div><b id="treino-nome"></b><small class="num" id="treino-info"></small></div>
+            <button id="btn-finalizar">Finalizar</button>
+        </header>
+        <main class="miolo">
+            <div id="exercicios"></div>
+            <button id="btn-add-exercicio" class="largo"><svg class="i" aria-hidden="true"><use href="#mais"/></svg>Adicionar exercício</button>
+        </main>
+        <footer class="doca" id="doca">
+            <button id="btn-concluir" class="principal"><svg class="i" aria-hidden="true"><use href="#ok"/></svg><span></span></button>
+            <div id="descanso" hidden>
+                <div class="lado"><span class="num" id="tempo" role="timer"></span><button id="btn-desfazer"><svg class="i" aria-hidden="true"><use href="#desf"/></svg>Desfazer</button></div>
+                <div class="barra"><i id="tempo-barra"></i></div>
+                <div class="dupla"><button id="btn-mais-15" class="num">+15s</button><button id="btn-pular"><svg class="i" aria-hidden="true"><use href="#pula"/></svg>Pular</button></div>
+            </div>
+            <span id="fala" class="so-leitor" role="status"></span>
+        </footer>
     </section>
 
     <dialog id="meal-modal" aria-labelledby="meal-title">
@@ -202,6 +251,21 @@
         <button id="btn-save-meal" class="principal">Salvar refeição</button>
     </dialog>
 
+    <dialog id="plano-modal" aria-labelledby="plano-title">
+        <div class="lado"><h2 id="plano-title">Sua divisão</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p>Em quais dias você treina?</p>
+        <div id="plano-ajuste"></div>
+        <button id="btn-save-plan" class="principal">Salvar</button>
+    </dialog>
+
+    <dialog id="biblioteca-modal" aria-labelledby="biblioteca-title">
+        <div class="lado"><h2 id="biblioteca-title">Exercícios</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <label class="campo">Buscar ou criar
+            <input type="search" id="busca" autocomplete="off" maxlength="40">
+        </label>
+        <ul class="lista biblioteca" id="biblioteca"></ul>
+    </dialog>
+
     <!-- Conquista: o único lugar com carimbo e corte diagonal. -->
     <dialog id="levelup-modal" class="conquista" aria-labelledby="levelup-title">
         <div class="corte"><svg viewBox="0 0 320 260" aria-hidden="true"><use href="#heroi" width="320" height="260"/></svg></div>
@@ -209,6 +273,19 @@
         <div class="miolo">
             <p>Seu esforço virou nível. E nível não se perde.</p>
             <button id="btn-close-levelup" class="principal">Continuar</button>
+        </div>
+    </dialog>
+
+    <dialog id="fim-modal" class="conquista" aria-labelledby="fim-title">
+        <div class="corte"><svg viewBox="0 0 320 260" aria-hidden="true"><use href="#heroi" width="320" height="260"/></svg></div>
+        <h2 class="carimbo menor" id="fim-title">Treino completo</h2>
+        <div class="miolo">
+            <dl><div><dt>Séries</dt><dd class="num" id="fim-series"></dd></div><div><dt>Volume (kg)</dt><dd class="num" id="fim-volume"></dd></div><div><dt>Tempo</dt><dd class="num" id="fim-tempo"></dd></div></dl>
+            <p id="fim-xp"></p>
+            <div class="pilha">
+                <button id="btn-salvar-treino" class="principal">Salvar treino</button>
+                <button id="btn-reabrir">Voltar ao treino</button>
+            </div>
         </div>
     </dialog>
 

@@ -20,6 +20,8 @@ import {
     validarRefeicao,
     virarDia,
 } from './regras.js';
+import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
+import { abrirTreino, desenharInicio, iniciarTelaDeTreino, planoDoCadastro } from './tela-treino.js';
 
 const DB = {
     getUser(nome) {
@@ -55,12 +57,6 @@ let selectedGoal = null;
 let selectedEquipments = [];
 let currentStep = 1;
 
-const $ = (id) => document.getElementById(id);
-const screens = {
-    login: $('screen-login'),
-    onboarding: $('screen-onboarding'),
-    dashboard: $('screen-dashboard'),
-};
 let deferredPrompt = null;
 
 // O Chrome avisa quando dá para instalar. O botão fica em Ajustes, sem interromper.
@@ -75,12 +71,6 @@ $('btn-install').addEventListener('click', () => {
     $('btn-install').hidden = true;
     $('settings-modal').close();
 });
-
-function showScreen(name) {
-    Object.values(screens).forEach(s => s.classList.remove('active'));
-    screens[name].classList.add('active');
-    window.scrollTo(0, 0);
-}
 
 function abrirAba(nome) {
     document.querySelectorAll('.aba').forEach((el) => el.classList.toggle('ativa', el.id === `aba-${nome}`));
@@ -112,9 +102,8 @@ function setOnboardingStep(step) {
         const number = Number(stepEl.dataset.step);
         stepEl.classList.toggle('ok', number <= step);
     });
-    if (step === 3) {
-        updateSummaryCard();
-    }
+    if (step === 3) updateSummaryCard();
+    if (step === 5) planoDoCadastro.abrir(currentUser?.plano);
 }
 
 function updateSummaryCard() {
@@ -278,10 +267,16 @@ $('equip-grid').addEventListener('click', (e) => {
     marcar('.equip-option', (d) => selectedEquipments.includes(d.equip));
 });
 
-$('btn-step4-finish').addEventListener('click', () => {
-    if (!selectedGoal && !selectedGoalType) return showToast('Selecione um objetivo.');
-    if (!selectedGoal) selectedGoal = 4;
+$('btn-step4-next').addEventListener('click', () => {
     if (selectedEquipments.length === 0) return showToast('Selecione ao menos um equipamento.');
+    currentUser.equipamentos = selectedEquipments;
+    setOnboardingStep(5);
+});
+
+$('btn-step5-finish').addEventListener('click', () => {
+    const plano = planoDoCadastro.ler();
+    if (!plano) return showToast('Escolha ao menos um dia de treino.');
+    if (!selectedGoal) selectedGoal = 4;
 
     const metas = calcularMetas(currentUser.peso, selectedGoal);
     currentUser = {
@@ -297,15 +292,19 @@ $('btn-step4-finish').addEventListener('click', () => {
         streak: 0,
         water: 0,
         goles: [],
+        plano,
+        treinoAtual: null,
+        treinos: [],
+        modelos: {},
         refeicoes: [],
         questStatus: [false, false, false, false],
         ultimoDiaAtivo: null,
         onboardingCompleted: true,
-        currentStep: 5,
+        currentStep: 6,
         updatedAt: diaLocal(),
     };
     entrarNoPainel();
-    showToast('Perfil criado. Hora de subir de nível.');
+    showToast('Treinos montados. É só começar.');
 });
 
 /** Vira o dia se a data mudou. Devolve true quando houve mudança. */
@@ -349,6 +348,7 @@ function initDashboard() {
     $('streak-bonus').textContent = bonus ? `+${bonus}% XP` : '';
     $('titulo-text').textContent = `${titulo}, forma ${forma}.`;
 
+    desenharInicio();
     renderQuestList();
     renderNutricao();
     renderAgua();
@@ -359,31 +359,6 @@ function dataPorExtenso() {
     return texto[0].toUpperCase() + texto.slice(1);
 }
 
-/** Barras usam scaleX: animar só transform mantém a tela leve. */
-function encher(el, fracao) {
-    el.style.transform = `scaleX(${Math.max(0, Math.min(fracao, 1))})`;
-}
-
-/** Cria um elemento. O texto entra como texto puro, nunca como HTML. */
-function criar(tag, { classe, texto } = {}, ...filhos) {
-    const el = document.createElement(tag);
-    if (classe) el.className = classe;
-    if (texto !== undefined) el.textContent = texto;
-    el.append(...filhos);
-    return el;
-}
-
-function icone(nome) {
-    const SVG = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(SVG, 'svg');
-    const uso = document.createElementNS(SVG, 'use');
-    svg.setAttribute('class', 'i');
-    svg.setAttribute('aria-hidden', 'true');
-    uso.setAttribute('href', `#${nome}`);
-    svg.append(uso);
-    return svg;
-}
-
 // Tocar na missão leva para a aba onde ela se cumpre.
 const ABA_DA_MISSAO = ['nutricao', 'nutricao', 'agua', 'nutricao'];
 
@@ -391,7 +366,7 @@ function renderQuestList() {
     $('quests-status').textContent = `${currentUser.questStatus.filter(Boolean).length}/${MISSOES.length}`;
     $('quest-list').replaceChildren(...MISSOES.map((missao, i) => {
         const feita = currentUser.questStatus[i];
-        const botao = criar('button', { classe: `missao ${feita ? 'feita' : ''}` },
+        const botao = criar('button', { classe: `missao ${feita ? 'feita' : ''}`, dados: { aba: ABA_DA_MISSAO[i] } },
             criar('span', {},
                 criar('b', { texto: missao.nome }),
                 criar('small', { texto: missao.detalhe(currentUser) }),
@@ -399,7 +374,6 @@ function renderQuestList() {
             feita ? criar('span', { classe: 'selo' }, icone('ok'), 'Feita')
                 : criar('span', { classe: 'num', texto: `+${missao.xp} XP` }),
         );
-        botao.dataset.aba = ABA_DA_MISSAO[i];
         return criar('li', {}, botao);
     }));
 }
@@ -619,15 +593,6 @@ function playPowerSound() {
     }
 }
 
-function showToast(mensagem) {
-    const aviso = criar('div', { classe: 'aviso', texto: mensagem });
-    $('toast-container').append(aviso);
-    setTimeout(() => {
-        aviso.classList.add('saindo');
-        setTimeout(() => aviso.remove(), 200);
-    }, 2800);
-}
-
 function registerServiceWorker() {
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
@@ -641,8 +606,23 @@ function abrirPerfilSalvo(nome) {
     if (!salvo?.onboardingCompleted) return false;
     currentUser = salvo;
     entrarNoPainel();
+    // Treino em andamento volta direto para a lista de séries.
+    if (currentUser.treinoAtual) abrirTreino();
     return true;
 }
+
+/** Guarda uma mudança que não rende XP e redesenha. */
+function salvarMudanca(usuario) {
+    currentUser = usuario;
+    DB.saveUser(currentUser);
+    initDashboard();
+}
+
+iniciarTelaDeTreino({ usuario: () => currentUser, salvar: salvarMudanca, registrar: aplicarRegistro });
+
+document.querySelectorAll('dialog [data-fechar]').forEach((botao) => {
+    botao.addEventListener('click', () => botao.closest('dialog').close());
+});
 
 registerServiceWorker();
 if (!abrirPerfilSalvo(DB.getPerfilAberto())) showScreen('login');

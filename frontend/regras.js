@@ -132,35 +132,60 @@ export function somarXp(usuario, xpBase) {
 
 // ---------- Streak ----------
 
+// Regra: cada dia com refeição ou treino soma 1, e descanso planejado também conta.
+// Falta não zera: cai pela metade. Depois de uma falta, descanso só volta a contar com um registro novo.
+
 /** Conta o dia de hoje no streak. Chamar de novo no mesmo dia não muda nada. */
 export function contarStreak(usuario, hoje) {
-    const ultimo = usuario.ultimoDiaAtivo;
-    let streak = 1;
-    if (ultimo === diaAnterior(hoje)) streak = usuario.streak + 1;
     // Hoje já contou, ou o relógio do aparelho voltou: mantém.
-    else if (ultimo && ultimo >= hoje) streak = usuario.streak;
-    return { ...usuario, streak, ultimoDiaAtivo: hoje };
+    if (usuario.ultimoDiaAtivo && usuario.ultimoDiaAtivo >= hoje) return usuario;
+    return { ...usuario, streak: usuario.streak + 1, ultimoDiaAtivo: hoje, faltou: false };
+}
+
+/** Fecha os dias que terminaram, de `updatedAt` até ontem. Cada dia é fechado uma vez só. */
+function fecharDias(usuario, hoje) {
+    let { streak, faltou = false } = usuario;
+    for (let dia = usuario.updatedAt; dia < hoje && streak > 0; dia = diaSeguinte(dia)) {
+        if (usuario.ultimoDiaAtivo && dia <= usuario.ultimoDiaAtivo) continue;
+        if (ehDescanso(usuario.plano, dia)) {
+            if (!faltou) streak += 1;
+        } else {
+            streak = Math.floor(streak / 2);
+            faltou = true;
+        }
+    }
+    return { streak, faltou };
+}
+
+function diaSeguinte(dia) {
+    const [ano, mes, d] = dia.split('-').map(Number);
+    return new Date(Date.UTC(ano, mes - 1, d + 1)).toISOString().slice(0, 10);
+}
+
+/** `plano.dias` guarda os dias de treino: 0 = segunda ... 6 = domingo. */
+function ehDescanso(plano, dia) {
+    if (!plano) return false;
+    const [ano, mes, d] = dia.split('-').map(Number);
+    return !plano.dias.includes((new Date(Date.UTC(ano, mes - 1, d)).getUTCDay() + 6) % 7);
 }
 
 // ---------- Virada do dia ----------
 
 const missoesZeradas = () => [false, false, false, false];
 
-/** Se o dia mudou, zera o que é diário e derruba o streak caso ontem tenha ficado sem registro. */
+/** Se o dia mudou, zera o que é diário e atualiza o streak com os dias que passaram. */
 export function virarDia(usuario, hoje) {
     if (usuario.updatedAt === hoje) return usuario;
     // Data salva no futuro (versão antiga em UTC, ou relógio que voltou): acerta sem apagar o dia.
     if (usuario.updatedAt > hoje) return { ...usuario, updatedAt: hoje };
 
-    const ultimo = usuario.ultimoDiaAtivo;
-    const streakVivo = Boolean(ultimo) && ultimo >= diaAnterior(hoje);
     return {
         ...usuario,
         refeicoes: [],
         water: 0,
         goles: [],
         questStatus: missoesZeradas(),
-        streak: streakVivo ? usuario.streak : 0,
+        ...fecharDias(usuario, hoje),
         updatedAt: hoje,
     };
 }
@@ -172,8 +197,8 @@ export function migrarUsuario(usuario, hoje) {
         const dia = resto.updatedAt > hoje ? hoje : resto.updatedAt;
         resto.ultimoDiaAtivo = resto.refeicoes.length > 0 ? dia : null;
     }
-    if (!resto.goles) resto.goles = [];
-    return resto;
+    // Campos que chegaram depois: perfil antigo começa com eles vazios.
+    return { goles: [], plano: null, treinoAtual: null, treinos: [], modelos: {}, ...resto };
 }
 
 // ---------- Missões e registros ----------
@@ -200,14 +225,14 @@ export const MISSOES = [
     },
     {
         nome: 'Manter a sequência',
-        detalhe: () => 'Registrar uma refeição hoje',
+        detalhe: () => 'Registrar refeição ou treino',
         xp: 20,
-        cumpriu: (u) => u.refeicoes.length > 0,
+        cumpriu: (u) => u.ultimoDiaAtivo === u.updatedAt,
     },
 ];
 
 /** Paga as missões cumpridas agora. Cada uma paga só uma vez por dia. */
-function pagarMissoes(usuario) {
+export function pagarMissoes(usuario) {
     const concluidas = [];
     MISSOES.forEach((missao, i) => {
         if (usuario.questStatus[i] || !missao.cumpriu(usuario)) return;
@@ -292,7 +317,28 @@ function perfilValido(perfil, nome) {
             && perfil.goles.every((g) => ehObjeto(g) && typeof g.hora === 'string' && ehNumero(g.litros))))
         && Array.isArray(perfil.refeicoes)
         && perfil.refeicoes.every((r) => ehObjeto(r) && typeof r.nome === 'string'
-            && [r.prot, r.carbo, r.gordura].every(ehNumero));
+            && [r.prot, r.carbo, r.gordura].every(ehNumero))
+        && planoValido(perfil.plano)
+        && (perfil.treinos === undefined || (Array.isArray(perfil.treinos)
+            && perfil.treinos.every((t) => ehObjeto(t) && typeof t.nome === 'string' && ehDia(t.dia) && exerciciosValidos(t.exercicios))))
+        && (perfil.treinoAtual == null || (ehObjeto(perfil.treinoAtual) && typeof perfil.treinoAtual.nome === 'string'
+            && ehDia(perfil.treinoAtual.dia) && ehNumero(perfil.treinoAtual.inicio) && exerciciosValidos(perfil.treinoAtual.exercicios)))
+        && (perfil.modelos === undefined || (ehObjeto(perfil.modelos)
+            && Object.values(perfil.modelos).every((m) => Array.isArray(m) && m.every((e) => ehObjeto(e) && typeof e.nome === 'string'))));
+}
+
+const DIVISOES_CONHECIDAS = ['corpo', 'superior_inferior', 'mista', 'ppl'];
+
+function planoValido(plano) {
+    if (plano == null) return true;
+    return ehObjeto(plano) && DIVISOES_CONHECIDAS.includes(plano.divisao) && Array.isArray(plano.dias)
+        && plano.dias.length > 0 && plano.dias.every((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+}
+
+function exerciciosValidos(exercicios) {
+    return Array.isArray(exercicios) && exercicios.every((e) => ehObjeto(e) && typeof e.nome === 'string'
+        && Array.isArray(e.series) && e.series.length > 0
+        && e.series.every((s) => ehObjeto(s) && [s.kg, s.reps, s.rir].every(ehNumero)));
 }
 
 /** Confere o texto de um arquivo antes de trocar os dados. Devolve { erro } ou { usuarios, exportadoEm }. */
