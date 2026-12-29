@@ -103,7 +103,7 @@ button:active { transform: translateY(2px); }
 .bloco { padding: 18px 0; border-bottom: var(--traco); }
 .bloco:last-child { border: 0; }
 .bloco h2 { margin-bottom: 4px; overflow-wrap: anywhere; }
-.bloco .principal, #btn-undo-water { margin-top: 12px; }
+.bloco .principal { margin-top: 12px; }
 
 .topo {
     display: flex;
@@ -253,8 +253,8 @@ button:active { transform: translateY(2px); }
 .cartao.feita small { color: var(--preto); }
 @keyframes golpear { from { transform: translateX(-115%) skewX(-18deg); } }
 
-.cansado { width: 100%; margin-top: 12px; justify-content: space-between; }
-.cansado[aria-pressed=true] { background: var(--texto); color: var(--fundo); }
+.interruptor { width: 100%; margin-top: 12px; justify-content: space-between; }
+.interruptor[aria-pressed=true] { background: var(--texto); color: var(--fundo); }
 #modo-motivo { margin-top: 8px; }
 #modo-motivo:empty { display: none; }
 
@@ -496,9 +496,9 @@ details .feito-linha + button { margin-top: 10px; }
 #porcao-desenho.muitos svg { height: 44px; }
 #porcao-desenho .cortado, #porcao-desenho .metade { clip-path: inset(0 50% 0 0); }
 #porcao-desenho b { font-size: 42px; }
-#porcao-modal .ajuste { grid-template-columns: 64px 1fr 64px; height: 72px; }
-#porcao-modal .ajuste p { display: grid; align-content: center; justify-items: center; border-inline: var(--traco); color: var(--texto); font-size: 14px; line-height: 1.2; text-align: center; }
-#porcao-modal .ajuste b { font-size: 26px; }
+dialog .ajuste { grid-template-columns: 64px 1fr 64px; height: 72px; }
+dialog .ajuste p { display: grid; align-content: center; justify-items: center; border-inline: var(--traco); color: var(--texto); font-size: 14px; line-height: 1.2; text-align: center; }
+dialog .ajuste b { font-size: 26px; }
 #porcao-conta { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 6px; align-items: end; margin: 12px 0 8px; }
 #porcao-conta b { display: block; font-size: 21px; line-height: 1.1; }
 #porcao-conta div:first-child b { font-size: 34px; }
@@ -507,6 +507,14 @@ details .feito-linha + button { margin-top: 10px; }
 .agua { display: grid; grid-template-columns: 118px 1fr; gap: 22px; align-items: end; padding: 14px 0 20px; }
 .agua .total { font-size: 46px; white-space: nowrap; }
 .agua .nota { margin-top: 12px; }
+#goles .linha-botao .num:nth-child(2) { flex: 1; text-align: left; }
+#agua-tamanhos { display: grid; gap: 10px; }
+#agua-tamanhos .tres { gap: 10px; }
+#agua-tamanhos .tres button { min-height: 56px; padding: 0; }
+#agua-modal .ajuste { margin-top: 14px; }
+dialog #agua-valor { font-size: 34px; }
+#agua-controle { width: 100%; height: 52px; margin: 8px 0 4px; accent-color: var(--vermelho); }
+#goles .linha-botao .num:last-child { font-weight: 700; text-align: right; }
 #agua-nivel { transform: scaleY(0); transform-box: fill-box; transform-origin: 0 100%; transition: transform .3s ease-out; }
 
 /* ---------- Janelas e avisos ---------- */

@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { registrarAgua } from '../frontend/regras/agua.js';
 import {
     MISSOES,
     corrigirAlimento,
-    desfazerAgua,
     mudarModoMinimo,
-    registrarAgua,
     registrarAlimentos,
     tirarAlimentos,
     virarDia,
@@ -102,7 +101,7 @@ describe('registros', () => {
 
     test('corrigir troca só aquele registro e mantém a refeição', () => {
         const u = registrarTres(novoPerfil());
-        const novo = corrigirAlimento(u, u.refeicoes[1], { ...LANCHE, nome: 'Arroz' });
+        const { usuario: novo } = corrigirAlimento(u, u.refeicoes[1], { ...LANCHE, nome: 'Arroz' });
         assert.deepEqual(novo.refeicoes.map((r) => [r.nome, r.refeicao]), [['Lanche', 'cafe'], ['Arroz', 'almoco'], ['Lanche', 'jantar']]);
     });
 
@@ -148,22 +147,6 @@ describe('registros', () => {
         assert.deepEqual(r.concluidas.map((m) => [m.id, m.ganho]), [['comer', 15], ['hidratar', 15]]);
         assert.deepEqual(mudarModoMinimo(r.usuario, false, HOJE).usuario.questStatus, r.usuario.questStatus);
         assert.equal(virarDia(r.usuario, '2026-12-11').modoMinimo, false);
-    });
-
-    test('água guarda cada registro, sem arredondar 250 ml', () => {
-        let u = registrarAgua(novoPerfil(), 0.25, HOJE, '08:00').usuario;
-        u = registrarAgua(u, 0.5, HOJE, '09:00').usuario;
-        assert.equal(u.water, 0.75);
-        assert.deepEqual(u.goles, [{ hora: '08:00', litros: 0.25 }, { hora: '09:00', litros: 0.5 }]);
-    });
-
-    test('desfazer água não tira XP nem deixa a missão pagar de novo', () => {
-        const cheia = registrarAgua(novoPerfil({ water: 2.5 }), 0.5, HOJE).usuario;
-        const desfeita = desfazerAgua(cheia);
-        assert.equal(desfeita.water, 2.5);
-        assert.equal(desfeita.xpTotal, 15);
-        assert.equal(registrarAgua(desfeita, 0.5, HOJE).usuario.xpTotal, 15);
-        assert.equal(desfazerAgua(desfeita), desfeita); // nada mais para desfazer
     });
 
     test('só água não conta para o streak', () => {

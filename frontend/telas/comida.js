@@ -7,6 +7,7 @@ import {
     alimentoCriado,
     alimentoDoRegistro,
     buscarAlimentos,
+    ehPeso,
     gramasDaPorcao,
     interpretar,
     mexerNaQuantidade,
@@ -23,10 +24,10 @@ import { REFEICOES, aproximar, refeicaoDaHora, somarKcal, validarAlimento } from
 import { $, avisar, criar, criarOpcao } from './base.js';
 import { registrar } from './comemoracao.js';
 import { desenhoDaMedida, desenhoDoAlimento } from './desenhos-de-comida.js';
-import { plural } from './formatos.js';
+import { plural, textoDeLitros } from './formatos.js';
 
 const RESULTADOS_NA_LISTA = 40;
-const MEDIDAS_A_VISTA = 5;
+const MEDIDAS_A_VISTA = 4;
 const DESENHOS_A_VISTA = 10;
 
 let refeicao = 'almoco';
@@ -146,13 +147,13 @@ function abrirPorcao(alimento, porcao, registro = null) {
 export function abrirRegistro(registro) {
     const alimento = alimentoDoRegistro(registro, usuario().meusAlimentos);
     const { medida, quantidade } = registro;
-    abrirPorcao(alimento, medida in alimento.medidas || medida === 'gramas' ? { medida, quantidade } : alimento.porcao, registro);
+    abrirPorcao(alimento, medida in alimento.medidas || (alimento.medidaLivre && ehPeso(medida)) ? { medida, quantidade } : alimento.porcao, registro);
 }
 
 function medidasParaMostrar({ alimento, porcao, todasAsMedidas }) {
-    const todas = [...Object.keys(alimento.medidas), ...(alimento.semGramas ? [] : ['gramas'])];
+    const todas = [...Object.keys(alimento.medidas), ...(alimento.medidaLivre ? [alimento.medidaLivre] : [])];
     if (todasAsMedidas || todas.length <= MEDIDAS_A_VISTA + 1) return todas;
-    return [...new Set([porcao.medida, alimento.porcao.medida, ...todas.slice(0, 2), 'gramas'])];
+    return [...new Set([porcao.medida, alimento.porcao.medida, ...todas.slice(0, 2), alimento.medidaLivre])];
 }
 
 function desenharPorcao() {
@@ -160,7 +161,7 @@ function desenharPorcao() {
     const { medida, quantidade } = porcao;
     const registro = registroDaPorcao(alimento, porcao);
     const medidas = medidasParaMostrar(aberta);
-    const faltam = Object.keys(alimento.medidas).length + (alimento.semGramas ? 0 : 1) - medidas.length;
+    const faltam = Object.keys(alimento.medidas).length + (alimento.medidaLivre ? 1 : 0) - medidas.length;
 
     desenharQuantidade(alimento, porcao);
     $('porcao-medidas').replaceChildren(
@@ -168,7 +169,7 @@ function desenharPorcao() {
         ...(faltam > 0 ? [criar('button', { classe: 'chip', texto: 'Outras medidas', dados: { medida: 'outras' } })] : []),
     );
     $('porcao-quantidade').textContent = textoDaQuantidade(quantidade);
-    const peso = medida === 'gramas' || alimento.semGramas ? '' : `, cerca de ${Math.round(gramasDaPorcao(alimento, porcao))} g`;
+    const peso = ehPeso(medida) || !alimento.medidaLivre ? '' : `, cerca de ${Math.round(gramasDaPorcao(alimento, porcao))} ${alimento.bebida ? 'ml' : 'g'}`;
     $('porcao-medida').textContent = nomeDaMedida(medida, quantidade) + peso;
     $('porcao-conta').replaceChildren(...[
         ['cerca de kcal', aproximar(registro.kcal)],
@@ -176,11 +177,13 @@ function desenharPorcao() {
         ['carbo', `${Math.round(registro.carbo)} g`],
         ['gordura', `${Math.round(registro.gordura)} g`],
     ].map(([nome, valor]) => criar('div', {}, criar('b', { classe: 'num', texto: valor }), criar('small', { texto: nome }))));
-    $('porcao-dica').textContent = dicaDaPorcao(alimento, medida);
+    const contaNaAgua = registro.litros && usuario().contarBebidas ? ` Também conta ${textoDeLitros(registro.litros)} na água.` : '';
+    $('porcao-dica').textContent = dicaDaPorcao(alimento, medida) + contaNaAgua;
 }
 
 function dicaDaPorcao(alimento, medida) {
-    if (alimento.semGramas) return alimento.id ? 'Porção do rótulo que você copiou.' : 'Valor aproximado de uma porção.';
+    if (!alimento.medidaLivre) return alimento.id ? 'Porção do rótulo que você copiou.' : 'Valor aproximado de uma porção.';
+    if (medida === 'ml') return 'É o que costuma vir escrito no copo ou na garrafa.';
     if (medida === 'gramas') return Object.keys(alimento.medidas).length ? 'Tem balança? Este é o jeito mais exato.' : 'Este alimento ainda não tem medida caseira.';
     if (alimento.medidaEstimada) return 'O peso desta medida é uma estimativa do app.';
     return `Sem balança, tudo bem: é uma média do IBGE${medida.startsWith('colher') ? ', com a colher cheia' : ''}.`;
@@ -196,7 +199,7 @@ function desenharQuantidade(alimento, { medida, quantidade }) {
     const numero = (texto) => criar('b', { classe: 'num', texto });
     const quantos = Math.ceil(quantidade);
     let itens;
-    if (medida === 'gramas') itens = [desenho(), numero(`${textoDaQuantidade(quantidade)} g`)];
+    if (ehPeso(medida)) itens = [desenho(), numero(`${textoDaQuantidade(quantidade)} ${medida === 'ml' ? 'ml' : 'g'}`)];
     else if (quantos > DESENHOS_A_VISTA) itens = [numero(`${textoDaQuantidade(quantidade)} ×`), desenho()];
     else itens = Array.from({ length: quantos }, (_, i) => desenho(i === quantos - 1 && quantidade < quantos));
     $('porcao-desenho').classList.toggle('muitos', itens.length > 4);
@@ -224,8 +227,7 @@ $('btn-porcao-salvar').addEventListener('click', () => {
     const novo = registroDaPorcao(alimento, porcao);
     $('porcao-modal').close();
     if (registro) {
-        salvar(corrigirAlimento(usuario(), registro, novo));
-        return avisar(`${alimento.nome} corrigido`);
+        return registrar(corrigirAlimento(usuario(), registro, novo), `${alimento.nome} corrigido`);
     }
     adicionados.push(...comer([novo], refeicao, `${alimento.nome} adicionado`));
     $('comida-busca').value = '';

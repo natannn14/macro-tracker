@@ -48,7 +48,7 @@ test('recusa backup vazio ou danificado', () => {
         { refeicoes: null }, { refeicoes: [{ nome: 'X' }] }, { questStatus: [] }, { focos: ['orelha'] }, { equipamentos: 'Barra' }, { equipamentos: null },
         { meusAlimentos: [{ nome: 'X' }] }, { refeicoes: [{ ...LANCHE, refeicao: 'ceia' }] },
         { refeicoes: [{ ...LANCHE, medida: 'balde', quantidade: 1 }] }, { refeicoes: [{ ...LANCHE, medida: 'concha', quantidade: 0 }] },
-        { modoMinimo: 'sim' }, { faltou: 1 }, { diaXpTreino: 7 }, { sugestaoPausadaAte: 'logo' }, { iniciante: 'sim' },
+        { modoMinimo: 'sim' }, { contarBebidas: 'sim' }, { refeicoes: [{ ...LANCHE, litros: 'x' }] }, { faltou: 1 }, { diaXpTreino: 7 }, { sugestaoPausadaAte: 'logo' }, { iniciante: 'sim' },
         { goles: [{ hora: '08:00', litros: 'x' }] },
         { dias: [{ dia: HOJE, water: 1, refeicoes: [{ nome: 'X' }] }] },
     ]) {

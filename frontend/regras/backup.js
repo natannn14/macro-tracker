@@ -24,7 +24,7 @@ const opcional = (teste) => (valor) => valor === undefined || teste(valor);
 const ouNulo = (teste) => (valor) => valor === null || teste(valor);
 
 const temMacros = (a) => ehObjeto(a) && ehTexto(a.nome) && [a.prot, a.carbo, a.gordura].every(ehNumero);
-const ehRefeicao = (r) => temMacros(r) && opcional(ehNumero)(r.kcal) && opcional(ehTexto)(r.icone)
+const ehRefeicao = (r) => temMacros(r) && opcional(ehNumero)(r.kcal) && opcional(ehNumero)(r.litros) && opcional(ehTexto)(r.icone)
     && opcional((chave) => Object.hasOwn(REFEICOES, chave))(r.refeicao)
     && ((r.medida === undefined && r.quantidade === undefined) || (Object.hasOwn(MEDIDAS, r.medida) && ehNumero(r.quantidade) && r.quantidade > 0));
 const ehAlimentoCriado = (a) => temMacros(a) && ehTexto(a.id);
@@ -61,6 +61,7 @@ const CAMPOS = {
     goles: opcional(ehListaDe(ehGole)),
     dias: opcional(ehListaDe(ehDiaAnterior)),
     plano: opcional(ouNulo(ehPlano)),
+    contarBebidas: opcional(ehSimOuNao),
     diaXpTreino: opcional(ehDia),
     equipamentos: opcional(ehListaDe(ehTexto)),
     faltou: opcional(ehSimOuNao),

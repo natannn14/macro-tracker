@@ -5,6 +5,7 @@ import { RANK_INICIAL, posicaoDoRank } from './progresso.js';
 
 // Campos que surgiram ao longo das versões. Perfil antigo recebe os que faltam.
 const camposVazios = () => ({
+    contarBebidas: true,
     dias: [],
     focos: [],
     goles: [],

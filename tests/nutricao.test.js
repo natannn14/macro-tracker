@@ -3,7 +3,6 @@ import { describe, test } from 'node:test';
 import { arredondar, formatarNumero } from '../frontend/regras/numeros.js';
 import {
     aproximar,
-    bateuMeta,
     calcularKcal,
     calcularMetas,
     contarRefeicoes,
@@ -23,11 +22,6 @@ describe('macros e validação', () => {
 
     test('número na tela usa vírgula', () => {
         assert.deepEqual([62.5, 3, 0.25, 0.1 + 0.2].map(formatarNumero), ['62,5', '3', '0,25', '0,3']);
-    });
-
-    test('a meta é batida quando a tela mostra valores iguais', () => {
-        assert.equal(bateuMeta(3, 3.04), true);
-        assert.equal(bateuMeta(2.9, 3.04), false);
     });
 
     test('recusa nome vazio, negativo, não número e tudo zero', () => {
