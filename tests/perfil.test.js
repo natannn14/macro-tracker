@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { registrarRefeicao } from '../frontend/regras/dia.js';
+import { criarPerfil, migrarPerfil } from '../frontend/regras/perfil.js';
+import { rankDoUsuario } from '../frontend/regras/progresso.js';
+import { HOJE, LANCHE, PLANO, novoPerfil } from './ajudantes.js';
+
+test('cadastro vira um perfil completo, pronto para o primeiro treino', () => {
+    const cadastro = { nome: 'Ana', peso: 60, altura: 1.6, goalType: 'ganhar', duration: 'long', equipamentos: ['Halteres'], iniciante: true, focos: ['pernas'], plano: PLANO };
+    const p = criarPerfil(cadastro, HOJE);
+    assert.equal(p.onboardingCompleted, true);
+    assert.equal(p.metaProteina, 108);
+    assert.deepEqual([p.nivel, p.xpTotal, p.streak, p.capitulos], [1, 0, 0, 0]);
+    assert.deepEqual([p.iniciante, p.focos, p.plano], [true, ['pernas'], PLANO]);
+    assert.deepEqual(migrarPerfil(p, HOJE), p); // nada a atualizar num perfil novo
+});
+
+describe('perfil de versão anterior', () => {
+    test('perfil da fase 7 ganha capítulos e recomeça as missões do dia', () => {
+        const { capitulos, modoMinimo, ...antigo } = novoPerfil({ questStatus: [true, true, false, true], xpTotal: 90 });
+        const u = migrarPerfil(antigo, HOJE);
+        assert.deepEqual(u.questStatus, [false, false, false, false]);
+        assert.equal(u.capitulos, 0);
+        assert.equal(u.xpTotal, 90);
+        assert.deepEqual(migrarPerfil({ ...u, questStatus: [true, false, false, false] }, HOJE).questStatus, [true, false, false, false]);
+    });
+
+    test('perfil sem registros de água ganha a lista vazia', () => {
+        const { goles, ...antigo } = novoPerfil({ water: 1.5 });
+        const u = migrarPerfil(antigo, HOJE);
+        assert.deepEqual(u.goles, []);
+        assert.equal(u.water, 1.5);
+    });
+
+    test('campos que saíram do app são descartados', () => {
+        const saidos = { premium: true, proteinUnlocked: true, waterUnlocked: false, rank: 'D-Rank', forma: 'Elite', titulo: 'Herói do Hábito' };
+        const u = migrarPerfil(novoPerfil(saidos), HOJE);
+        assert.deepEqual(Object.keys(saidos).filter((campo) => campo in u), []);
+    });
+
+    test('sem último dia ativo, aproveita o dia que teve refeição', () => {
+        const { ultimoDiaAtivo, ...antigo } = novoPerfil({ streak: 1, refeicoes: [LANCHE] });
+        const u = migrarPerfil(antigo, HOJE);
+        assert.equal(u.ultimoDiaAtivo, HOJE);
+        assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').usuario.streak, 2);
+    });
+
+    test('dia salvo em UTC à frente é trazido para hoje', () => {
+        const { ultimoDiaAtivo, ...antigo } = novoPerfil({ updatedAt: '2026-12-11', refeicoes: [LANCHE] });
+        assert.equal(migrarPerfil(antigo, HOJE).ultimoDiaAtivo, HOJE);
+    });
+
+    test('rank conquistado com os limites antigos não cai', () => {
+        const u = migrarPerfil(novoPerfil({ xpTotal: 1100, rank: 'B-Rank', rankMinimo: undefined }), HOJE);
+        assert.equal(rankDoUsuario(u), 'B-Rank');
+        assert.equal(rankDoUsuario({ ...u, xpTotal: 9000 }), 'A-Rank');
+        assert.equal(rankDoUsuario(migrarPerfil(novoPerfil({ rank: 'inventado', rankMinimo: undefined }), HOJE)), 'E-Rank');
+    });
+});

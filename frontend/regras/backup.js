@@ -1,0 +1,87 @@
+// Backup em arquivo: montar e conferir antes de restaurar.
+import { MISSOES } from './dia.js';
+import { DIVISOES, FOCOS } from './planos.js';
+import { posicaoDoRank } from './progresso.js';
+
+const BACKUP_APP = 'shape-hero';
+const BACKUP_VERSAO = 1;
+
+/** `usuarios` é um objeto { nome: perfil }, do jeito que fica salvo no aparelho. */
+export function montarBackup(usuarios, hoje) {
+    return { app: BACKUP_APP, versao: BACKUP_VERSAO, exportadoEm: hoje, usuarios };
+}
+
+const ehObjeto = (valor) => typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+const ehNumero = (valor) => Number.isFinite(valor) && valor >= 0;
+const ehDia = (valor) => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor);
+
+const ehTexto = (valor) => typeof valor === 'string';
+const ehListaDe = (teste) => (valor) => Array.isArray(valor) && valor.every(teste);
+const opcional = (teste) => (valor) => valor === undefined || teste(valor);
+const ouNulo = (teste) => (valor) => valor === null || teste(valor);
+
+const ehRefeicao = (r) => ehObjeto(r) && ehTexto(r.nome) && [r.prot, r.carbo, r.gordura].every(ehNumero);
+const ehGole = (g) => ehObjeto(g) && ehTexto(g.hora) && ehNumero(g.litros);
+const ehDiaAnterior = (d) => ehObjeto(d) && ehDia(d.dia) && ehNumero(d.water) && ehListaDe(ehRefeicao)(d.refeicoes);
+const ehSerie = (s) => ehObjeto(s) && [s.kg, s.reps, s.rir].every(ehNumero);
+const ehExercicio = (e) => ehObjeto(e) && ehTexto(e.nome) && ehListaDe(ehSerie)(e.series) && e.series.length > 0;
+const ehTreino = (t) => ehObjeto(t) && ehTexto(t.nome) && ehDia(t.dia) && ehListaDe(ehExercicio)(t.exercicios);
+const ehTreinoAtual = (t) => ehTreino(t) && ehNumero(t.inicio);
+const ehModelo = ehListaDe((e) => ehObjeto(e) && ehTexto(e.nome));
+const ehPlano = (p) => ehObjeto(p) && Object.hasOwn(DIVISOES, p.divisao)
+    && ehListaDe((d) => Number.isInteger(d) && d >= 0 && d <= 6)(p.dias) && p.dias.length > 0;
+
+// `opcional` marca o que perfis de versões anteriores podem não ter.
+const CAMPOS = {
+    peso: ehNumero,
+    metaProteina: ehNumero,
+    metaCarbo: ehNumero,
+    metaGordura: ehNumero,
+    metaAgua: ehNumero,
+    nivel: ehNumero,
+    xp: ehNumero,
+    xpTotal: ehNumero,
+    streak: ehNumero,
+    water: ehNumero,
+    updatedAt: ehDia,
+    questStatus: (q) => Array.isArray(q) && q.length === MISSOES.length,
+    refeicoes: ehListaDe(ehRefeicao),
+    ultimoDiaAtivo: opcional(ouNulo(ehDia)),
+    capitulos: opcional(ehNumero),
+    rankMinimo: opcional((r) => posicaoDoRank(r) >= 0),
+    goles: opcional(ehListaDe(ehGole)),
+    dias: opcional(ehListaDe(ehDiaAnterior)),
+    plano: opcional(ouNulo(ehPlano)),
+    iniciante: opcional((v) => typeof v === 'boolean'),
+    focos: opcional(ehListaDe((f) => Object.hasOwn(FOCOS, f))),
+    treinos: opcional(ehListaDe(ehTreino)),
+    treinoAtual: opcional(ouNulo(ehTreinoAtual)),
+    modelos: opcional((m) => ehObjeto(m) && Object.values(m).every(ehModelo)),
+};
+
+function perfilValido(perfil, nome) {
+    if (!ehObjeto(perfil) || !nome || perfil.nome !== nome) return false;
+    if (!perfil.onboardingCompleted) return true; // cadastro pela metade: o app pede o resto
+    return Object.entries(CAMPOS).every(([campo, valido]) => valido(perfil[campo]));
+}
+
+/** Confere o texto de um arquivo antes de trocar os dados. Devolve { erro } ou { usuarios, exportadoEm }. */
+export function lerBackup(texto) {
+    let dados;
+    try {
+        dados = JSON.parse(texto);
+    } catch {
+        return { erro: 'Este arquivo não é um backup do Shape Hero.' };
+    }
+    if (!ehObjeto(dados) || dados.app !== BACKUP_APP || !ehObjeto(dados.usuarios)) {
+        return { erro: 'Este arquivo não é um backup do Shape Hero.' };
+    }
+    if (dados.versao !== BACKUP_VERSAO) {
+        return { erro: 'Este backup é de outra versão do app. Atualize o app e tente de novo.' };
+    }
+    const perfis = Object.entries(dados.usuarios);
+    if (!perfis.length || !ehDia(dados.exportadoEm) || !perfis.every(([nome, p]) => perfilValido(p, nome))) {
+        return { erro: 'O backup está vazio ou danificado. Nada foi alterado.' };
+    }
+    return { usuarios: dados.usuarios, exportadoEm: dados.exportadoEm };
+}

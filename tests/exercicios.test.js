@@ -9,7 +9,7 @@ import {
     desenhoDoExercicio,
     fichaDoExercicio,
     mesmoNome,
-} from '../frontend/exercicios.js';
+} from '../frontend/regras/exercicios.js';
 
 test('todo exercício tem ficha completa e tipo conhecido', () => {
     for (const { nome, tipo } of EXERCICIOS) {

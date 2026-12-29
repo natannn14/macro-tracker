@@ -1,0 +1,54 @@
+// O perfil salvo: como nasce no cadastro e como um perfil antigo é atualizado.
+import { missoesDoDia } from './dia.js';
+import { calcularMetas } from './nutricao.js';
+import { RANK_INICIAL, posicaoDoRank } from './progresso.js';
+
+// Campos que surgiram ao longo das versões. Perfil antigo recebe os que faltam.
+const camposVazios = () => ({
+    dias: [],
+    focos: [],
+    goles: [],
+    iniciante: false,
+    modelos: {},
+    plano: null,
+    treinoAtual: null,
+    treinos: [],
+});
+
+/** Perfil completo a partir das respostas do cadastro. */
+export function criarPerfil(cadastro, hoje) {
+    return {
+        ...camposVazios(),
+        ...cadastro,
+        ...calcularMetas(cadastro.peso, cadastro.goalType, cadastro.duration),
+        nivel: 1,
+        xp: 0,
+        xpTotal: 0,
+        rankMinimo: RANK_INICIAL,
+        streak: 0,
+        ultimoDiaAtivo: null,
+        capitulos: 0,
+        modoMinimo: false,
+        questStatus: missoesDoDia(),
+        refeicoes: [],
+        water: 0,
+        updatedAt: hoje,
+        onboardingCompleted: true,
+    };
+}
+
+/** Atualiza um perfil salvo por uma versão anterior do app. */
+export function migrarPerfil(perfil, hoje) {
+    // Os seis primeiros campos saíram do app.
+    const { premium, proteinUnlocked, waterUnlocked, forma, titulo, rank, ...atual } = { ...camposVazios(), ...perfil };
+    // Antes da fase 1 não se guardava o último dia ativo: vale o dia salvo, se teve refeição.
+    if (atual.ultimoDiaAtivo === undefined) {
+        const dia = atual.updatedAt > hoje ? hoje : atual.updatedAt;
+        atual.ultimoDiaAtivo = atual.refeicoes.length > 0 ? dia : null;
+    }
+    // Os limites de rank subiram na fase 6: quem já tinha um rank fica com ele.
+    atual.rankMinimo ??= posicaoDoRank(rank) > 0 ? rank : RANK_INICIAL;
+    // As missões mudaram na fase 8: as do dia da troca recomeçam.
+    if (atual.capitulos === undefined) Object.assign(atual, { capitulos: 0, modoMinimo: false, questStatus: missoesDoDia() });
+    return atual;
+}
