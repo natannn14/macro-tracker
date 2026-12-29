@@ -7,7 +7,7 @@ export const PLANO = { dias: [0, 1, 3, 4], divisao: 'superior_inferior' }; // se
 
 /** Perfil recém-criado, de 75 kg (meta de 3 L de água), com o que o teste quiser mudar. */
 export function novoPerfil(mudancas = {}) {
-    const cadastro = { nome: 'Teste', peso: 75, altura: 1.75, goalType: 'manter', duration: 'medium', equipamentos: ['Academia Completa'] };
+    const cadastro = { nome: 'Teste', peso: 75, goalType: 'manter', duration: 'medium', equipamentos: ['Academia Completa'] };
     return { ...criarPerfil(cadastro, HOJE), ...mudancas };
 }
 

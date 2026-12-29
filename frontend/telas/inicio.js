@@ -1,10 +1,10 @@
 // Aba Início: capa do capítulo, missões, próximo treino, semana e lista de treinos.
 import { salvar, usuario } from '../dados/estado.js';
-import { diaDaSemana, diaLocal } from '../regras/datas.js';
+import { diaDaSemana, diaLocal, diasEntre } from '../regras/datas.js';
 import { MISSOES, descansaHoje, mudarModoMinimo } from '../regras/dia.js';
 import { dadosDoExercicio } from '../regras/exercicios.js';
-import { DIVISOES, FOCOS, modeloDoTreino, proximoTreino, semana } from '../regras/planos.js';
-import { bonusDaSequencia, formaDaSequencia, rankDoUsuario, tituloDoHeroi } from '../regras/progresso.js';
+import { DIVISOES, FOCOS, modeloDoTreino, motivosDoTreino, proximoTreino, semana } from '../regras/planos.js';
+import { DIAS_POR_ESCUDO, MAXIMO_DE_ESCUDOS, bonusDaSequencia, formaDaSequencia, rankDoUsuario, tituloDoHeroi } from '../regras/progresso.js';
 import { XP_TREINO, XP_TREINO_MINIMO, comecarTreino } from '../regras/treino.js';
 import { $, criar, encher, icone } from './base.js';
 import { miniatura } from './biblioteca.js';
@@ -43,6 +43,18 @@ function desenharProgresso(u) {
     $('streak-text').textContent = streak === 0 ? 'Comece hoje' : plural(streak, 'dia seguido', 'dias seguidos');
     $('streak-bonus').textContent = bonus ? `+${bonus}% XP` : '';
     $('titulo-text').textContent = `${tituloDoHeroi(rank, forma)}, forma ${forma}.`;
+    desenharEscudos(u);
+}
+
+const DIAS_LEMBRANDO_DO_ESCUDO = 7;
+
+function desenharEscudos({ streak, escudos, escudoUsadoEm }) {
+    $('escudos').replaceChildren(...Array.from({ length: MAXIMO_DE_ESCUDOS }, (_, i) => criar('span', { classe: i < escudos ? 'escudo cheio' : 'escudo' }, icone('escudo'))));
+    $('escudos').setAttribute('aria-label', `${escudos} de ${MAXIMO_DE_ESCUDOS} escudos`);
+    const faltam = DIAS_POR_ESCUDO - (streak % DIAS_POR_ESCUDO);
+    const proximo = escudos < MAXIMO_DE_ESCUDOS ? `Próximo escudo em ${plural(faltam, 'dia', 'dias')}.` : 'Os dois escudos estão prontos.';
+    const usado = escudoUsadoEm && diasEntre(escudoUsadoEm, diaLocal()) <= DIAS_LEMBRANDO_DO_ESCUDO ? `Em ${dataCurta(escudoUsadoEm)}, um escudo segurou sua sequência. ` : '';
+    $('escudos-text').textContent = `${usado}${proximo} Cada um segura a sequência numa falta.`;
 }
 
 function desenharSemana(u, hoje) {
@@ -65,6 +77,7 @@ function desenharListaDeTreinos(u) {
                 criar('span', {}, nome, criar('small', { texto: `${lista.length} exercícios${ultimo ? `, último em ${dataCurta(ultimo.dia)}` : ''}` })),
                 icone('baixo'),
             ),
+            ...motivosDoTreino(nome, u).map((motivo) => criar('p', { classe: 'motivo', texto: motivo })),
             criar('ul', { classe: 'fila' }, ...lista.map((e) => criar('li', {}, criar('button', { dados: { ficha: e.nome }, rotulo: `Como fazer ${e.nome}` }, miniatura(e.nome)), criar('small', { texto: e.nome })))),
             criar('button', { classe: 'largo', texto: 'Editar treino', dados: { editarTreino: nome } }),
         );
@@ -161,7 +174,7 @@ function desenharProximo(u, hoje) {
     caixa.replaceChildren(
         criar('span', { texto: `Próximo treino, ${quando}` }),
         criar('h2', { texto: nome }),
-        criar('p', { texto: `${lista.length} exercícios, cerca de ${minutosDaLista(lista)} min.` }),
+        criar('p', { texto: `${lista.length} exercícios, cerca de ${minutosDaLista(lista)} min. É o seguinte na ordem da sua divisão.` }),
         criar('button', { classe: 'largo', texto: 'Treinar agora', dados: { comecar: nome } }),
     );
 }

@@ -1,6 +1,7 @@
 // Backup em arquivo: montar e conferir antes de restaurar.
 import { MEDIDAS } from './alimentos.js';
 import { MISSOES } from './dia.js';
+import { EXIGENCIAS } from './limitacoes.js';
 import { REFEICOES } from './nutricao.js';
 import { DIVISOES, FOCOS } from './planos.js';
 import { posicaoDoRank } from './progresso.js';
@@ -40,7 +41,6 @@ const ehPlano = (p) => ehObjeto(p) && Object.hasOwn(DIVISOES, p.divisao)
 
 // `opcional` marca o que perfis de versões anteriores podem não ter.
 const CAMPOS = {
-    peso: ehNumero,
     metaProteina: ehNumero,
     metaCarbo: ehNumero,
     metaGordura: ehNumero,
@@ -53,6 +53,10 @@ const CAMPOS = {
     updatedAt: ehDia,
     questStatus: (q) => Array.isArray(q) && q.length === MISSOES.length,
     refeicoes: ehListaDe(ehRefeicao),
+    peso: opcional(ouNulo(ehNumero)),
+    escudos: opcional(ehNumero),
+    escudoUsadoEm: opcional(ouNulo(ehDia)),
+    limitacoes: opcional(ehListaDe((l) => Object.hasOwn(EXIGENCIAS, l))),
     refeicoesPagas: opcional(ehListaDe(ehTexto)),
     meusAlimentos: opcional(ehListaDe(ehAlimentoCriado)),
     ultimoDiaAtivo: opcional(ouNulo(ehDia)),

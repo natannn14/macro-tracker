@@ -16,6 +16,7 @@ const POR_QUILO = {
 };
 const PARA_MANTER = { prot: 1.8, carbo: 3.5, gordura: 0.9 }; // o prazo não muda nada
 const LITROS_POR_QUILO = 0.04;
+export const PESO_PADRAO = 70; // para quem prefere não dizer o peso
 const MAXIMO_DE_LITROS = 6; // água demais também faz mal
 
 /** Bebidas de hoje registradas na Nutrição, quando a pessoa quer que contem na água. */
@@ -24,15 +25,16 @@ export const bebidasDoDia = ({ refeicoes, contarBebidas }) => (contarBebidas ? r
 /** Total de hoje, em litros: `water` guarda só o que foi registrado na aba Água. */
 export const aguaDoDia = (usuario) => arredondarLitros(bebidasDoDia(usuario).reduce((soma, r) => soma + r.litros, usuario.water));
 
-export const metaDeAgua = (peso) => Math.min(MAXIMO_DE_LITROS, Number((peso * LITROS_POR_QUILO).toFixed(2)));
+export const metaDeAgua = (peso) => Math.min(MAXIMO_DE_LITROS, Number(((peso ?? PESO_PADRAO) * LITROS_POR_QUILO).toFixed(2)));
 
-/** `objetivo`: 'perder', 'manter' ou 'ganhar'. `prazo`: 'short', 'medium' ou 'long'. */
+/** `peso` pode ser null. `objetivo`: 'perder', 'manter' ou 'ganhar'. `prazo`: 'short', 'medium' ou 'long'. */
 export function calcularMetas(peso, objetivo, prazo) {
     const { prot, carbo, gordura } = POR_QUILO[objetivo]?.[prazo] ?? PARA_MANTER;
+    const quilos = peso ?? PESO_PADRAO;
     return {
-        metaProteina: peso * prot,
-        metaCarbo: peso * carbo,
-        metaGordura: peso * gordura,
+        metaProteina: quilos * prot,
+        metaCarbo: quilos * carbo,
+        metaGordura: quilos * gordura,
         metaAgua: metaDeAgua(peso),
     };
 }

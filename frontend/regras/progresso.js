@@ -71,27 +71,41 @@ export function somarXp(usuario, xpBase) {
 
 // Regra: cada dia com refeição ou treino soma 1, e descanso planejado também conta.
 // Falta não zera: cai pela metade. Depois de uma falta, descanso só volta a contar com um registro novo.
+// Escudo: a cada 7 dias seguidos a pessoa ganha 1 e guarda até 2. Numa falta ele é gasto sozinho, e a sequência fica como estava.
+
+export const DIAS_POR_ESCUDO = 7;
+export const MAXIMO_DE_ESCUDOS = 2;
+
+/** Soma 1 dia à sequência, com o escudo de cada 7 dias. */
+function somarDia({ streak, escudos }) {
+    const novo = streak + 1;
+    const ganhou = novo % DIAS_POR_ESCUDO === 0 ? 1 : 0;
+    return { streak: novo, escudos: Math.min(MAXIMO_DE_ESCUDOS, escudos + ganhou) };
+}
 
 /** Conta o dia de hoje no streak. Chamar de novo no mesmo dia não muda nada. */
 export function contarStreak(usuario, hoje) {
     // Hoje já contou, ou o relógio do aparelho voltou: mantém.
     if (usuario.ultimoDiaAtivo && usuario.ultimoDiaAtivo >= hoje) return usuario;
-    return { ...usuario, streak: usuario.streak + 1, ultimoDiaAtivo: hoje, faltou: false };
+    return { ...usuario, ...somarDia(usuario), ultimoDiaAtivo: hoje, faltou: false };
 }
 
 /** Fecha os dias que terminaram, de `updatedAt` até ontem. Cada dia é fechado uma vez só. */
 export function fecharDias(usuario, hoje) {
-    let { streak, faltou = false } = usuario;
+    let { streak, escudos, escudoUsadoEm = null, faltou = false } = usuario;
     for (let dia = usuario.updatedAt; dia < hoje && streak > 0; dia = somarDias(dia, 1)) {
         if (usuario.ultimoDiaAtivo && dia <= usuario.ultimoDiaAtivo) continue;
         if (ehDescanso(usuario.plano, dia)) {
-            if (!faltou) streak += 1;
+            if (!faltou) ({ streak, escudos } = somarDia({ streak, escudos }));
+        } else if (escudos > 0) {
+            escudos -= 1;
+            escudoUsadoEm = dia;
         } else {
             streak = Math.floor(streak / 2);
             faltou = true;
         }
     }
-    return { streak, faltou };
+    return { streak, escudos, escudoUsadoEm, faltou };
 }
 
 /** Dia de descanso no plano. `plano.dias` guarda os dias de treino: 0 = segunda ... 6 = domingo. */

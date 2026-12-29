@@ -44,7 +44,7 @@ test('recusa backup vazio ou danificado', () => {
     assert.ok(ler({}).erro);
     assert.ok(ler({ OutroNome: perfil() }).erro);
     for (const estrago of [
-        { xp: '10' }, { streak: -1 }, { peso: undefined }, { updatedAt: 'ontem' },
+        { xp: '10' }, { streak: -1 }, { peso: 'x' }, { escudos: -1 }, { limitacoes: ['cabelo'] }, { updatedAt: 'ontem' },
         { refeicoes: null }, { refeicoes: [{ nome: 'X' }] }, { questStatus: [] }, { focos: ['orelha'] }, { equipamentos: 'Barra' }, { equipamentos: null },
         { meusAlimentos: [{ nome: 'X' }] }, { refeicoes: [{ ...LANCHE, refeicao: 'ceia' }] },
         { refeicoes: [{ ...LANCHE, medida: 'balde', quantidade: 1 }] }, { refeicoes: [{ ...LANCHE, medida: 'concha', quantidade: 0 }] },

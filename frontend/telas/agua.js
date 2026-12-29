@@ -3,7 +3,7 @@ import { conferirDia, salvar, usuario } from '../dados/estado.js';
 import { GOLE, META_DE_AGUA, corrigirGole, encaixar, mudarContarBebidas, mudarMetaDeAgua, registrarAgua, tirarGole } from '../regras/agua.js';
 import { diaLocal } from '../regras/datas.js';
 import { formatarNumero } from '../regras/numeros.js';
-import { aguaDoDia, bebidasDoDia, metaDeAgua } from '../regras/nutricao.js';
+import { PESO_PADRAO, aguaDoDia, bebidasDoDia, metaDeAgua } from '../regras/nutricao.js';
 import { $, avisar, criar, icone } from './base.js';
 import { registrar } from './comemoracao.js';
 import { abrirRegistro, imagemDoAlimento } from './comida.js';
@@ -139,7 +139,7 @@ $('btn-agua-meta').addEventListener('click', () => {
         litros: usuario().metaAgua,
         textoDoBotao: (texto) => `Usar ${texto}`,
         aoSalvar: (litros) => registrar(mudarMetaDeAgua(usuario(), litros), 'Meta atualizada'),
-        extra: `Sugestão pelo seu peso: ${textoDeLitros(sugerida)}`,
+        extra: usuario().peso === null ? `Sugestão para ${PESO_PADRAO} kg: ${textoDeLitros(sugerida)}` : `Sugestão pelo seu peso: ${textoDeLitros(sugerida)}`,
         aoTocarExtra: () => mudarAjuste(sugerida),
     });
 });

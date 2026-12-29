@@ -1,7 +1,7 @@
 // O perfil salvo: como nasce no cadastro e como um perfil antigo é atualizado.
 import { missoesDoDia } from './dia.js';
-import { calcularMetas } from './nutricao.js';
-import { RANK_INICIAL, posicaoDoRank } from './progresso.js';
+import { calcularMetas, metaDeAgua } from './nutricao.js';
+import { DIAS_POR_ESCUDO, MAXIMO_DE_ESCUDOS, RANK_INICIAL, posicaoDoRank } from './progresso.js';
 
 // Campos que surgiram ao longo das versões. Perfil antigo recebe os que faltam.
 const camposVazios = () => ({
@@ -10,6 +10,7 @@ const camposVazios = () => ({
     focos: [],
     goles: [],
     iniciante: false,
+    limitacoes: [],
     meusAlimentos: [],
     modelos: {},
     plano: null,
@@ -17,11 +18,17 @@ const camposVazios = () => ({
     treinos: [],
 });
 
-/** Confere peso (kg) e altura (m) do cadastro. Devolve { erro } ou {}. */
-export function validarMedidas({ peso, altura }) {
-    if (!(peso >= 30 && peso <= 300)) return { erro: 'Coloque um peso entre 30 e 300 kg.' };
-    if (!(altura >= 1 && altura <= 2.5)) return { erro: 'Coloque a altura em metros, como 1,75.' };
-    return {};
+/** Confere o peso digitado. Vazio (null) é uma resposta válida: o peso é opcional. Devolve { erro } ou {}. */
+export function validarPeso(peso) {
+    if (peso === null || (peso >= 30 && peso <= 300)) return {};
+    return { erro: 'Coloque um peso entre 30 e 300 kg, ou deixe em branco.' };
+}
+
+/** Recalcula as metas. A de água só muda se a pessoa não tinha escolhido outra. */
+export function mudarMetas(usuario, { peso, goalType, duration }) {
+    const metas = calcularMetas(peso, goalType, duration);
+    const escolheuAgua = usuario.metaAgua !== metaDeAgua(usuario.peso);
+    return { ...usuario, peso, goalType, duration, ...metas, metaAgua: escolheuAgua ? usuario.metaAgua : metas.metaAgua };
 }
 
 /** Perfil completo a partir das respostas do cadastro. */
@@ -35,6 +42,7 @@ export function criarPerfil(cadastro, hoje) {
         xpTotal: 0,
         rankMinimo: RANK_INICIAL,
         streak: 0,
+        escudos: 0,
         ultimoDiaAtivo: null,
         capitulos: 0,
         modoMinimo: false,
@@ -62,5 +70,7 @@ export function migrarPerfil(perfil, hoje) {
     if (atual.capitulos === undefined) Object.assign(atual, { capitulos: 0, modoMinimo: false, questStatus: missoesDoDia() });
     // Até a fase 8 cada registro era uma refeição: as de hoje já pagaram XP.
     atual.refeicoesPagas ??= atual.refeicoes.map((_, i) => `antiga-${i}`);
+    // O escudo chegou na fase 10: quem já vinha numa sequência ganha os que teria juntado.
+    atual.escudos ??= Math.min(MAXIMO_DE_ESCUDOS, Math.floor(atual.streak / DIAS_POR_ESCUDO));
     return atual;
 }

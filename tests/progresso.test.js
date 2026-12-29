@@ -48,6 +48,26 @@ describe('sequência', () => {
         assert.equal(virarDia(comStreak('2026-12-10', null), '2026-12-12').streak, 4);
     });
 
+    test('ganha 1 escudo a cada 7 dias seguidos e guarda até 2', () => {
+        const depois = (streak, escudos) => contarStreak(novoPerfil({ streak, escudos }), HOJE).escudos;
+        assert.deepEqual([depois(5, 0), depois(6, 0), depois(7, 1), depois(13, 1), depois(20, 2)], [0, 1, 1, 2, 2]);
+    });
+
+    test('o escudo segura a sequência numa falta, e o descanso seguinte continua contando', () => {
+        const u = virarDia({ ...comStreak('2026-12-10'), escudos: 1 }, '2026-12-14'); // faltou sexta, descansou sábado e domingo
+        assert.deepEqual([u.streak, u.escudos, u.escudoUsadoEm, u.faltou], [10, 0, '2026-12-11', false]);
+    });
+
+    test('sem escudo a falta corta pela metade, como antes', () => {
+        const u = virarDia({ ...comStreak('2026-12-10'), escudos: 1 }, '2026-12-16'); // faltou sexta, segunda e terça
+        assert.deepEqual([u.streak, u.escudos], [2, 0]); // 8 -> 10 com o descanso -> 5 -> 2
+    });
+
+    test('descanso planejado também completa os 7 dias do escudo', () => {
+        const u = virarDia({ ...comStreak('2026-12-11'), streak: 5 }, '2026-12-14');
+        assert.deepEqual([u.streak, u.escudos], [7, 1]);
+    });
+
     test('relógio que voltou não apaga o streak', () => {
         const u = contarStreak(novoPerfil({ streak: 9, ultimoDiaAtivo: '2026-12-11' }), HOJE);
         assert.equal(u.streak, 9);
