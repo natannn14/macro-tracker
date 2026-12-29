@@ -13,7 +13,12 @@ const ASSETS = [
   'manifest.json',
   'icons/icon.svg',
   'icons/icon-192.png',
-  'icons/icon-512.png'
+  'icons/icon-512.png',
+  'fonts/archivo-400.woff2',
+  'fonts/archivo-700.woff2',
+  'fonts/archivo-900.woff2',
+  'fonts/space-mono-400.woff2',
+  'fonts/space-mono-700.woff2'
 ];
 
 self.addEventListener('install', (event) => {

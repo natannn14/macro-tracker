@@ -58,6 +58,15 @@ export function arredondar(valor) {
     return Math.round(valor * 10) / 10;
 }
 
+/** Número para mostrar na tela, com vírgula e no máximo duas casas: 62.5 -> '62,5'. */
+export function formatarNumero(valor) {
+    return String(Math.round(valor * 100) / 100).replace('.', ',');
+}
+
+export function calcularKcal({ prot, carbo, gordura }) {
+    return Math.round(prot * 4 + carbo * 4 + gordura * 9);
+}
+
 export function somarMacro(refeicoes, macro) {
     return arredondar(refeicoes.reduce((soma, refeicao) => soma + refeicao[macro], 0));
 }
@@ -149,6 +158,7 @@ export function virarDia(usuario, hoje) {
         ...usuario,
         refeicoes: [],
         water: 0,
+        goles: [],
         questStatus: missoesZeradas(),
         streak: streakVivo ? usuario.streak : 0,
         updatedAt: hoje,
@@ -162,6 +172,7 @@ export function migrarUsuario(usuario, hoje) {
         const dia = resto.updatedAt > hoje ? hoje : resto.updatedAt;
         resto.ultimoDiaAtivo = resto.refeicoes.length > 0 ? dia : null;
     }
+    if (!resto.goles) resto.goles = [];
     return resto;
 }
 
@@ -171,24 +182,24 @@ export function migrarUsuario(usuario, hoje) {
 export const MISSOES = [
     {
         nome: 'Bater meta de proteína',
-        detalhe: (u) => `${arredondar(u.metaProteina)}g`,
+        detalhe: (u) => `${formatarNumero(u.metaProteina)} g`,
         xp: 15,
         cumpriu: (u) => bateuMeta(somarMacro(u.refeicoes, 'prot'), u.metaProteina),
     },
     {
-        nome: 'Completar carbs diários',
-        detalhe: (u) => `${arredondar(u.metaCarbo)}g`,
+        nome: 'Bater meta de carbo',
+        detalhe: (u) => `${formatarNumero(u.metaCarbo)} g`,
         xp: 15,
         cumpriu: (u) => bateuMeta(somarMacro(u.refeicoes, 'carbo'), u.metaCarbo),
     },
     {
-        nome: 'Hidratar o corpo',
-        detalhe: (u) => `${arredondar(u.metaAgua)}L`,
+        nome: 'Beber a água do dia',
+        detalhe: (u) => `${formatarNumero(u.metaAgua)} L`,
         xp: 15,
         cumpriu: (u) => bateuMeta(u.water, u.metaAgua),
     },
     {
-        nome: 'Manter streak diário',
+        nome: 'Manter a sequência',
         detalhe: () => 'Registrar uma refeição hoje',
         xp: 20,
         cumpriu: (u) => u.refeicoes.length > 0,
@@ -218,10 +229,28 @@ export function registrarRefeicao(usuario, refeicao, hoje) {
     return { ganho, ...pagarMissoes(comXp) };
 }
 
-export function registrarAgua(usuario, litros, hoje) {
+export function registrarAgua(usuario, litros, hoje, hora = '') {
     const doDia = virarDia(usuario, hoje);
-    return pagarMissoes({ ...doDia, water: arredondar(doDia.water + litros) });
+    return pagarMissoes({
+        ...doDia,
+        water: somarLitros(doDia.water, litros),
+        goles: [...(doDia.goles ?? []), { hora, litros }],
+    });
 }
+
+/** Tira o último registro de água. O XP já ganho fica, e a missão não paga de novo no mesmo dia. */
+export function desfazerAgua(usuario) {
+    const ultimo = usuario.goles.at(-1);
+    if (!ultimo) return usuario;
+    return {
+        ...usuario,
+        water: Math.max(0, somarLitros(usuario.water, -ultimo.litros)),
+        goles: usuario.goles.slice(0, -1),
+    };
+}
+
+// Duas casas: 0,25 L não pode virar 0,3.
+const somarLitros = (a, b) => Math.round((a + b) * 100) / 100;
 
 /** Confere o formulário. Devolve { erro } ou { refeicao }. */
 export function validarRefeicao({ nome, prot, carbo, gordura }) {
@@ -259,6 +288,8 @@ function perfilValido(perfil, nome) {
         && ehDia(perfil.updatedAt)
         && (perfil.ultimoDiaAtivo == null || ehDia(perfil.ultimoDiaAtivo))
         && Array.isArray(perfil.questStatus) && perfil.questStatus.length === MISSOES.length
+        && (perfil.goles === undefined || (Array.isArray(perfil.goles)
+            && perfil.goles.every((g) => ehObjeto(g) && typeof g.hora === 'string' && ehNumero(g.litros))))
         && Array.isArray(perfil.refeicoes)
         && perfil.refeicoes.every((r) => ehObjeto(r) && typeof r.nome === 'string'
             && [r.prot, r.carbo, r.gordura].every(ehNumero));
@@ -296,4 +327,18 @@ export function lerBackup(texto) {
  */
 export function precisaDeBackup(ultimoBackup, hoje) {
     throw new Error('precisaDeBackup ainda não foi escrita');
+}
+
+/**
+ * EXERCÍCIO DA FASE 3: escreva você esta função.
+ * Qual é o próximo rank e quanto XP falta para ele?
+ *   proximoRank(0)    -> { rank: 'D-Rank', falta: 200 }
+ *   proximoRank(450)  -> { rank: 'C-Rank', falta: 50 }
+ *   proximoRank(4200) -> null (já está no topo)
+ * Dica: os limites estão em getRank(). Uma lista [{ rank, xp }] em ordem crescente
+ * e o método .find() resolvem sem uma pilha de ifs.
+ * O app ainda não usa esta função. Os testes dela estão em tests/exercicio-fase3.test.js.
+ */
+export function proximoRank(xpTotal) {
+    throw new Error('proximoRank ainda não foi escrita');
 }

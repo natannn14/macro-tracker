@@ -5,8 +5,10 @@ import {
     bateuMeta,
     calcularMetas,
     contarStreak,
+    desfazerAgua,
     diaAnterior,
     diaLocal,
+    formatarNumero,
     getForma,
     getRank,
     getTitulo,
@@ -35,6 +37,7 @@ function novoUsuario(mudancas = {}) {
         streak: 0,
         ultimoDiaAtivo: null,
         water: 0,
+        goles: [],
         refeicoes: [],
         questStatus: [false, false, false, false],
         updatedAt: HOJE,
@@ -142,7 +145,7 @@ describe('registros', () => {
     test('primeira refeição paga 10 XP + 20 da missão de streak', () => {
         const r = registrarRefeicao(novoUsuario(), LANCHE, HOJE);
         assert.equal(r.ganho, 10);
-        assert.deepEqual(r.concluidas, [{ nome: 'Manter streak diário', ganho: 20 }]);
+        assert.deepEqual(r.concluidas, [{ nome: 'Manter a sequência', ganho: 20 }]);
         assert.equal(r.usuario.xpTotal, 30);
         assert.equal(r.usuario.streak, 1);
     });
@@ -160,10 +163,26 @@ describe('registros', () => {
     test('meta de água paga 15 XP uma única vez', () => {
         let u = novoUsuario({ water: 2.5 });
         let r = registrarAgua(u, 0.5, HOJE);
-        assert.deepEqual(r.concluidas, [{ nome: 'Hidratar o corpo', ganho: 15 }]);
+        assert.deepEqual(r.concluidas, [{ nome: 'Beber a água do dia', ganho: 15 }]);
         r = registrarAgua(r.usuario, 0.5, HOJE);
         assert.deepEqual(r.concluidas, []);
         assert.equal(r.usuario.xpTotal, 15);
+    });
+
+    test('água guarda cada registro, sem arredondar 250 ml', () => {
+        let u = registrarAgua(novoUsuario(), 0.25, HOJE, '08:00').usuario;
+        u = registrarAgua(u, 0.5, HOJE, '09:00').usuario;
+        assert.equal(u.water, 0.75);
+        assert.deepEqual(u.goles, [{ hora: '08:00', litros: 0.25 }, { hora: '09:00', litros: 0.5 }]);
+    });
+
+    test('desfazer água não tira XP nem deixa a missão pagar de novo', () => {
+        const cheia = registrarAgua(novoUsuario({ water: 2.5 }), 0.5, HOJE).usuario;
+        const desfeita = desfazerAgua(cheia);
+        assert.equal(desfeita.water, 2.5);
+        assert.equal(desfeita.xpTotal, 15);
+        assert.equal(registrarAgua(desfeita, 0.5, HOJE).usuario.xpTotal, 15);
+        assert.equal(desfazerAgua(desfeita), desfeita); // nada mais para desfazer
     });
 
     test('só água não conta para o streak', () => {
@@ -188,6 +207,10 @@ describe('macros e validação', () => {
     test('soma sem sobra de casas decimais', () => {
         assert.equal(somarMacro([{ prot: 0.1 }, { prot: 0.2 }], 'prot'), 0.3);
         assert.equal(arredondar(2.349), 2.3);
+    });
+
+    test('número na tela usa vírgula', () => {
+        assert.deepEqual([62.5, 3, 0.25, 0.1 + 0.2].map(formatarNumero), ['62,5', '3', '0,25', '0,3']);
     });
 
     test('a meta é batida quando a tela mostra valores iguais', () => {
@@ -215,6 +238,13 @@ describe('migração de perfis antigos', () => {
         assert.equal('proteinUnlocked' in u, false);
         assert.equal(u.ultimoDiaAtivo, HOJE);
         assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').usuario.streak, 2);
+    });
+
+    test('perfil sem registros de água ganha a lista vazia', () => {
+        const { goles, ...antigo } = novoUsuario({ water: 1.5 });
+        const u = migrarUsuario(antigo, HOJE);
+        assert.deepEqual(u.goles, []);
+        assert.equal(u.water, 1.5);
     });
 
     test('dia salvo em UTC à frente é trazido para hoje', () => {

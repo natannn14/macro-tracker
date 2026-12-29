@@ -5,316 +5,226 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Shape Hero - treino e nutrição gamificados.">
     <title>Shape Hero</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="preload" href="fonts/archivo-900.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#05060f">
+    <meta name="theme-color" content="#F2EAD8">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
 </head>
 <body>
+    <!-- Ícones e herói originais, desenhados para este app. Uso: <use href="#nome"/> -->
+    <svg class="sprite" aria-hidden="true"><defs>
+    <symbol id="casa" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v12h12V9"/></symbol>
+    <symbol id="ajustes" viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9M15 4v6M9 14v6"/></symbol>
+    <symbol id="ok" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></symbol>
+    <symbol id="desf" viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M5 9h9a5 5 0 010 11h-4"/></symbol>
+    <symbol id="gota" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></symbol>
+    <symbol id="prato" viewBox="0 0 24 24"><path d="M6 3v18M3 3v5h6V3M17 21V3c-3 2-4 6-3 10h3"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+    <pattern id="ret" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><circle cx="4.5" cy="4.5" r="2.1" fill="#141414"/></pattern>
+    <symbol id="heroi" viewBox="20 10 320 260">
+     <defs>
+      <path id="meio" d="M179 98H197L200 119C212 129 226 130 240 127C252 116 266 114 275 117C281 107 288 104 293 106C285 92 281 76 284 60L303 58C318 76 328 106 325 138C324 149 316 153 308 153C292 171 268 177 249 173C255 202 237 236 220 275H179Z"/>
+      <path id="regata" d="M179 143C194 143 205 136 208 126L227 130C224 146 230 160 249 174C255 202 237 236 220 275H179Z"/>
+      <clipPath id="cl"><use href="#meio"/></clipPath>
+     </defs>
+     <!-- fita da testa -->
+     <path d="M204 66L246 50 238 64 262 66 208 82z" fill="#B81D1D" stroke="#141414" stroke-width="4" stroke-linejoin="round"/>
+     <g id="lado2" stroke="#141414" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#meio" fill="#F2EAD8"/><use href="#regata" fill="#B81D1D" stroke-width="5"/>
+      <rect x="273" y="28" width="35" height="31" rx="10" fill="#F2EAD8"/>
+      <path d="M282 30v14M291 29v15M300 31v13" fill="none" stroke-width="4"/>
+      <path d="M283 62L304 60 309 74 284 77z" fill="#141414"/>
+      <path d="M296 108C304 112 308 118 309 126M262 122C256 132 254 142 258 152M282 150C290 148 297 144 301 138" fill="none" stroke-width="4"/>
+     </g>
+     <use href="#lado2" transform="matrix(-1 0 0 1 360 0)"/>
+     <g clip-path="url(#cl)"><path d="M262 20H340V160H262zM214 170L262 160V275H200z" fill="url(#ret)"/></g>
+     <path d="M181 148v18M181 232v36" stroke="#141414" stroke-width="5"/>
+     <path d="M180 168l24 9v19c0 15-9 25-24 31-15-6-24-16-24-31v-19z" fill="#F2EAD8" stroke="#141414" stroke-width="5"/>
+     <path d="M185 178l-17 23h10l-3 16 18-23h-11z" fill="#141414"/>
+     <path d="M196 106L210 99 205 90 225 85 209 74 227 58 207 55 212 33 193 42 184 16 171 40 153 27 156 50 134 50 150 68 132 81 154 88 149 101 165 106z" fill="#141414" stroke="#141414" stroke-width="4" stroke-linejoin="round"/>
+     <path d="M150 66Q180 76 210 64L209 77Q180 88 151 78z" fill="#B81D1D" stroke="#F2EAD8" stroke-width="2"/>
+    </symbol></defs></svg>
+
     <section id="screen-login" class="screen active">
-        <div class="login-container">
-            <div class="login-brand">
-                <img class="brand-icon" src="icons/icon.svg" alt="">
-                <h1>Shape <span class="accent">Hero</span></h1>
-                <p class="tagline">Treine suas rotinas como um verdadeiro Hunter.</p>
-            </div>
-            <div class="login-card glass-card">
-                <h2>Bem-vindo</h2>
-                <div class="input-group">
-                    <label for="login-nome">Nome do Caçador</label>
-                    <input type="text" id="login-nome" placeholder="Seu nome lendário..." autocomplete="off">
-                </div>
-                <button id="btn-login" class="btn-primary">
-                    <span>Entrar na missão</span>
-                </button>
-                <div class="login-note">Use o mesmo nome para voltar ao seu progresso.</div>
-                <button id="btn-import-login" class="btn-secondary btn-block">Restaurar backup</button>
-            </div>
+        <div class="miolo">
+            <h1 class="marca">Shape Hero</h1>
+            <svg class="heroi-login" viewBox="0 0 320 260" aria-hidden="true"><rect x="40" y="22" width="240" height="238" fill="#FFC400"/><use href="#heroi" width="320" height="260"/></svg>
+            <label class="campo">Seu nome
+                <input type="text" id="login-nome" autocomplete="off" maxlength="30">
+            </label>
+            <button id="btn-login" class="principal">Entrar</button>
+            <p class="nota">Use o mesmo nome para voltar ao seu progresso.</p>
+            <button id="btn-import-login" class="largo">Restaurar backup</button>
         </div>
     </section>
 
     <section id="screen-onboarding" class="screen">
-        <div class="onboarding-container">
-            <div class="onboarding-progress">
-                <div class="progress-step active" data-step="1">1</div>
-                <div class="progress-line"></div>
-                <div class="progress-step" data-step="2">2</div>
-                <div class="progress-line"></div>
-                <div class="progress-step" data-step="3">3</div>
-                <div class="progress-line"></div>
-                <div class="progress-step" data-step="4">4</div>
+        <div class="miolo">
+            <div class="passos" role="img" aria-label="Etapas do cadastro">
+                <i class="progress-step" data-step="1"></i><i class="progress-step" data-step="2"></i><i class="progress-step" data-step="3"></i><i class="progress-step" data-step="4"></i>
             </div>
 
-            <div id="onboarding-step-1" class="onboarding-step active glass-card">
-                <div class="step-icon">⚔️</div>
-                <h2>Bem-vindo, herói</h2>
-                <p>Escolha sua Classe e prepare-se para a jornada.</p>
-                <div class="goal-grid" id="goal-grid">
-                    <button class="goal-option" data-goaltype="perder">
-                        <span class="goal-emoji">🔥</span>
-                        <strong>Cut Radical</strong>
-                        <small>Perder gordura e definir o corpo.</small>
-                    </button>
-                    <button class="goal-option" data-goaltype="manter">
-                        <span class="goal-emoji">⚖️</span>
-                        <strong>Estabilidade</strong>
-                        <small>Manter forma com rotina consistente.</small>
-                    </button>
-                    <button class="goal-option" data-goaltype="ganhar">
-                        <span class="goal-emoji">💪</span>
-                        <strong>Ganho de Força</strong>
-                        <small>Construir massa com energia intensa.</small>
-                    </button>
+            <div id="onboarding-step-1" class="onboarding-step active">
+                <h2>Qual é o seu objetivo?</h2>
+                <p>Ele define suas metas de comida.</p>
+                <div class="opcoes" id="goal-grid">
+                <button class="opcao goal-option" data-goaltype="perder" aria-pressed="false"><strong>Cut Radical</strong><small>Perder gordura e definir o corpo.</small></button>
+                <button class="opcao goal-option" data-goaltype="manter" aria-pressed="false"><strong>Estabilidade</strong><small>Manter a forma com rotina consistente.</small></button>
+                <button class="opcao goal-option" data-goaltype="ganhar" aria-pressed="false"><strong>Ganho de Força</strong><small>Construir massa com energia intensa.</small></button>
                 </div>
-                <button id="btn-step1-next" class="btn-primary">Próxima Missão</button>
+                <button id="btn-step1-next" class="principal">Continuar</button>
             </div>
 
-            <div id="onboarding-step-2" class="onboarding-step glass-card">
-                <div class="step-icon">📏</div>
-                <h2>Dados de Atributos</h2>
-                <p>Defina seu peso e altura para calcular suas metas.</p>
-                <div class="input-group">
-                    <label for="input-peso">Peso (kg)</label>
-                    <input type="number" inputmode="decimal" id="input-peso" placeholder="75" step="0.1" min="30" max="300">
-                </div>
-                <div class="input-group">
-                    <label for="input-altura">Altura (m)</label>
-                    <input type="number" inputmode="decimal" id="input-altura" placeholder="1.75" step="0.01" min="1.0" max="2.5">
-                </div>
-                <button id="btn-step2-next" class="btn-primary">Próxima Missão</button>
+            <div id="onboarding-step-2" class="onboarding-step">
+                <h2>Seu corpo hoje</h2>
+                <p>O peso calcula suas metas de comida e água.</p>
+                <label class="campo">Peso (kg)
+                    <input type="number" inputmode="decimal" id="input-peso" step="0.1" min="30" max="300">
+                </label>
+                <label class="campo">Altura (m)
+                    <input type="number" inputmode="decimal" id="input-altura" step="0.01" min="1.0" max="2.5">
+                </label>
+                <button id="btn-step2-next" class="principal">Continuar</button>
             </div>
 
-            <div id="onboarding-step-3" class="onboarding-step glass-card">
-                <div class="step-icon">⏱️</div>
-                <h2>Cálculo de Metas</h2>
-                <p>Calcule sua carga diária e receba boas-vindas ao Rank E.</p>
-                <div class="goal-grid duration-grid" id="duration-grid">
-                    <button class="duration-option" data-duration="short">
-                        <span>1 — 3 meses</span>
-                        <small>Ritmo agressivo</small>
-                    </button>
-                    <button class="duration-option" data-duration="medium">
-                        <span>3 — 6 meses</span>
-                        <small>Ritmo equilibrado</small>
-                    </button>
-                    <button class="duration-option" data-duration="long">
-                        <span>6+ meses</span>
-                        <small>Ritmo sustentável</small>
-                    </button>
+            <div id="onboarding-step-3" class="onboarding-step">
+                <h2>Em quanto tempo?</h2>
+                <p>Quanto menor o prazo, mais intenso o plano.</p>
+                <div class="opcoes" id="duration-grid">
+                <button class="opcao duration-option" data-duration="short" aria-pressed="false"><strong>1 a 3 meses</strong><small>Ritmo agressivo</small></button>
+                <button class="opcao duration-option" data-duration="medium" aria-pressed="false"><strong>3 a 6 meses</strong><small>Ritmo equilibrado</small></button>
+                <button class="opcao duration-option" data-duration="long" aria-pressed="false"><strong>6 meses ou mais</strong><small>Ritmo sustentável</small></button>
                 </div>
-                <div class="summary-card" id="summary-card">
-                    <p>Meta atual: <span id="summary-text">Escolha a duração para ver seus objetivos.</span></p>
-                </div>
-                <button id="btn-step3-next" class="btn-primary">Prosseguir para Arsenal</button>
+                <p class="nota" id="summary-text"></p>
+                <button id="btn-step3-next" class="principal">Continuar</button>
             </div>
 
-            <div id="onboarding-step-4" class="onboarding-step glass-card">
-                <div class="step-icon">🏠</div>
-                <h2>Arsenal</h2>
-                <p>Escolha seus equipamentos e finalize seu perfil.</p>
-                <div class="equip-grid" id="equip-grid">
-                    <button class="equip-option" data-equip="Halteres">🏋️‍♂️ Halteres</button>
-                    <button class="equip-option" data-equip="Barra">🔩 Barra</button>
-                    <button class="equip-option" data-equip="Kettlebell">🔔 Kettlebell</button>
-                    <button class="equip-option" data-equip="Academia Completa">🏢 Academia</button>
-                    <button class="equip-option" data-equip="Nenhum">🤸 Nenhum</button>
+            <div id="onboarding-step-4" class="onboarding-step">
+                <h2>Onde você treina?</h2>
+                <p>Marque tudo o que você tem à mão.</p>
+                <div class="opcoes" id="equip-grid">
+                <button class="opcao equip-option" data-equip="Academia Completa" aria-pressed="false"><strong>Academia completa</strong></button>
+                <button class="opcao equip-option" data-equip="Halteres" aria-pressed="false"><strong>Halteres</strong></button>
+                <button class="opcao equip-option" data-equip="Barra" aria-pressed="false"><strong>Barra</strong></button>
+                <button class="opcao equip-option" data-equip="Kettlebell" aria-pressed="false"><strong>Kettlebell</strong></button>
+                <button class="opcao equip-option" data-equip="Nenhum" aria-pressed="false"><strong>Só o peso do corpo</strong></button>
                 </div>
-                <button id="btn-step4-finish" class="btn-primary">Finalizar Build</button>
+                <button id="btn-step4-finish" class="principal">Começar jornada</button>
             </div>
         </div>
     </section>
 
     <section id="screen-dashboard" class="screen">
-        <header class="dashboard-header">
-            <div class="header-brand">
-                <img class="brand-icon" src="icons/icon.svg" alt="">
-                <div>
-                    <strong>Shape Hero</strong>
-                    <span>Sua jornada de hoje</span>
+        <main>
+            <div class="aba ativa" id="aba-inicio">
+                <header class="topo">
+                    <h1 class="marca">Shape Hero</h1>
+                    <button id="btn-open-settings" class="so-icone" aria-label="Ajustes"><svg class="i" aria-hidden="true"><use href="#ajustes"/></svg></button>
+                </header>
+                <div class="faixa"><span id="header-data"></span><span id="header-rank"></span></div>
+                <div class="capa">
+                <svg viewBox="0 0 320 218" role="img" aria-label="Herói de costas, com os braços flexionados e uma faixa vermelha na cabeça"><rect x="70" y="26" width="210" height="192" fill="#FFC400"/><rect x="86" y="42" width="210" height="192" fill="url(#ret)" opacity=".9"/><rect x="86" y="42" width="150" height="192" fill="#FFC400"/><use href="#heroi" x="28" y="4" width="270" height="219"/></svg>
+                    <div class="nivel">
+                        <span>Nível</span>
+                        <b id="header-level"></b>
+                        <div class="barra"><i id="xp-progress"></i></div>
+                        <span class="num" id="xp-text"></span>
+                    </div>
+                </div>
+                <div class="miolo">
+                    <section class="bloco">
+                        <p id="header-name"></p>
+                        <div class="lado"><h2 id="streak-text"></h2><span class="num" id="streak-bonus"></span></div>
+                        <p id="titulo-text"></p>
+                    </section>
+                    <section class="bloco">
+                        <div class="lado"><h2>Missões de hoje</h2><span class="num" id="quests-status"></span></div>
+                        <ul class="lista" id="quest-list"></ul>
+                    </section>
                 </div>
             </div>
-            <div class="header-actions">
-                <div class="profile-card glass-card-sm">
-                    <div>
-                        <p class="profile-rank" id="header-rank">E-Rank Hunter</p>
-                        <h2 id="header-name">Caçador</h2>
-                    </div>
-                    <span class="profile-level" id="header-level">Nv. 1</span>
+
+            <div class="aba" id="aba-nutricao">
+                <div class="miolo">
+                    <h1 class="titulo">Nutrição</h1>
+                    <p><span class="num total" id="kcal-total"></span> <span class="num" id="kcal-meta"></span></p>
+                    <section class="bloco" id="macros"></section>
+                    <section class="bloco">
+                        <h2>Refeições de hoje</h2>
+                        <ul class="lista" id="meals-list"></ul>
+                        <button id="btn-add-meal" class="principal">Registrar refeição</button>
+                    </section>
                 </div>
-                <button id="btn-open-settings" class="btn-icon" aria-label="Ajustes">⚙️</button>
             </div>
-        </header>
 
-        <main class="dashboard-main">
-            <section class="status-grid">
-                <div class="status-card glass-card">
-                    <div class="status-title">
-                        <span>ATK</span>
-                        <small>Proteína</small>
+            <div class="aba" id="aba-agua">
+                <div class="miolo">
+                    <h1 class="titulo">Água</h1>
+                    <div class="agua">
+                        <svg viewBox="0 0 118 240" aria-hidden="true"><defs><clipPath id="garrafa"><path d="M12 72q0-16 16-20h62q16 4 16 20v150q0 12-12 12H24q-12 0-12-12z"/></clipPath></defs><path d="M46 6h26v18H46z" fill="#141414"/><path d="M30 24h58v28H30z" fill="#B81D1D" stroke="#141414" stroke-width="6"/><g clip-path="url(#garrafa)"><path d="M0 40h118v200H0z" fill="#F2EAD8"/><g id="agua-nivel"><path d="M0 52h118v190H0z" fill="#141414"/></g></g><path d="M12 72q0-16 16-20h62q16 4 16 20v150q0 12-12 12H24q-12 0-12-12z" fill="none" stroke="#141414" stroke-width="6"/><path d="M92 90h14M92 120h14M92 150h14M92 180h14M92 210h14" stroke="#B81D1D" stroke-width="5"/></svg>
+                        <div><div class="num total" id="agua-total"></div><p class="num" id="agua-meta"></p><p class="nota" id="agua-falta"></p></div>
                     </div>
-                    <div class="stat-value" id="atk-value">0 / 0g</div>
-                    <div class="stat-bar-bg">
-                        <div class="stat-bar stat-bar-atk" id="atk-bar" style="width: 0%"></div>
+                    <div class="dupla">
+                        <button class="principal" data-litros="0.25">+ 250 ml</button>
+                        <button class="principal" data-litros="0.5">+ 500 ml</button>
                     </div>
+                    <section class="bloco">
+                        <h2>Hoje</h2>
+                        <ul class="lista" id="goles"></ul>
+                        <button id="btn-undo-water"><svg class="i" aria-hidden="true"><use href="#desf"/></svg>Desfazer último</button>
+                    </section>
                 </div>
-                <div class="status-card glass-card">
-                    <div class="status-title">
-                        <span>HP</span>
-                        <small>Carbs/Calorias</small>
-                    </div>
-                    <div class="stat-value" id="hp-value">0 / 0g</div>
-                    <div class="stat-bar-bg">
-                        <div class="stat-bar stat-bar-hp" id="hp-bar" style="width: 0%"></div>
-                    </div>
-                </div>
-                <div class="status-card glass-card">
-                    <div class="status-title">
-                        <span>MP</span>
-                        <small>Hidratação</small>
-                    </div>
-                    <div class="stat-value" id="mp-value">0.0 / 0.0L</div>
-                    <div class="stat-bar-bg">
-                        <div class="stat-bar stat-bar-mp" id="mp-bar" style="width: 0%"></div>
-                    </div>
-                </div>
-                <div class="status-card glass-card">
-                    <div class="status-title">
-                        <span>DEX</span>
-                        <small>Streak</small>
-                    </div>
-                    <div class="stat-value" id="dex-value">0 dias</div>
-                    <div class="combo-pill">
-                        <span id="combo-text">Combo x1</span>
-                        <small id="dex-multiplier">+0%</small>
-                    </div>
-                </div>
-            </section>
-
-            <section class="dashboard-grid">
-                <div class="panel-card glass-card">
-                    <div class="panel-header">
-                        <div>
-                            <span class="panel-label">Rank atual</span>
-                            <h3 id="rank-title">E-Rank Hunter</h3>
-                        </div>
-                        <span class="panel-badge" id="rank-badge">Novato</span>
-                    </div>
-                    <div class="xp-summary">
-                        <span id="xp-text">0 / 100 XP</span>
-                        <div class="xp-bar-bg"><div class="xp-bar" id="xp-progress" style="width: 0%"></div></div>
-                    </div>
-                    <div class="quest-hero">
-                        <p>Missões do dia</p>
-                        <small>Conclua para ganhar XP e manter o streak.</small>
-                    </div>
-                </div>
-
-                <div class="quests-card glass-card">
-                    <div class="quests-header">
-                        <span>Daily Quests</span>
-                        <small id="quests-status">0/4 completadas</small>
-                    </div>
-                    <div class="quest-list" id="quest-list"></div>
-                </div>
-            </section>
-
-            <section class="meals-card glass-card">
-                <div class="meals-header">
-                    <div>
-                        <span>Refeições de Hoje</span>
-                        <small id="meals-total">0 kcal</small>
-                    </div>
-                </div>
-                <div class="meals-list" id="meals-list"></div>
-            </section>
+            </div>
         </main>
 
-        <nav class="action-bar" aria-label="Registrar">
-            <button id="btn-add-meal" class="btn-primary">+ Refeição</button>
-            <button id="btn-add-water" class="btn-secondary">💧 + 0,5 L</button>
+        <nav class="nav" aria-label="Abas">
+            <button data-aba="inicio"><svg class="i" aria-hidden="true"><use href="#casa"/></svg>Início</button>
+            <button data-aba="nutricao"><svg class="i" aria-hidden="true"><use href="#prato"/></svg>Nutrição</button>
+            <button data-aba="agua"><svg class="i" aria-hidden="true"><use href="#gota"/></svg>Água</button>
         </nav>
     </section>
 
-    <dialog id="meal-modal" class="modal">
-        <div class="modal-content glass-card">
-            <div class="modal-header">
-                <h2>Registrar Refeição</h2>
-                <button id="btn-close-modal" class="btn-icon">✕</button>
-            </div>
-            <div class="modal-body">
-                <div class="input-group">
-                    <label for="meal-name">Nome da Refeição</label>
-                    <input type="text" id="meal-name" placeholder="Ex: Almoço" autocomplete="off">
-                </div>
-                <div class="macro-inputs">
-                    <div class="input-group">
-                        <label for="meal-prot">Proteína (g)</label>
-                        <input type="number" inputmode="decimal" id="meal-prot" placeholder="0" min="0" step="0.1">
-                    </div>
-                    <div class="input-group">
-                        <label for="meal-carb">Carbo (g)</label>
-                        <input type="number" inputmode="decimal" id="meal-carb" placeholder="0" min="0" step="0.1">
-                    </div>
-                    <div class="input-group">
-                        <label for="meal-fat">Gordura (g)</label>
-                        <input type="number" inputmode="decimal" id="meal-fat" placeholder="0" min="0" step="0.1">
-                    </div>
-                </div>
-                <div class="modal-footnote">
-                    <span id="preview-cal">0 kcal</span>
-                </div>
-            </div>
-            <p id="meal-error" class="modal-error" role="alert"></p>
-            <div class="modal-footer">
-                <button id="btn-save-meal" class="btn-primary">Salvar refeição</button>
-            </div>
+    <dialog id="meal-modal" aria-labelledby="meal-title">
+        <div class="lado"><h2 id="meal-title">Refeição</h2><button id="btn-close-modal" class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <label class="campo">Nome
+            <input type="text" id="meal-name" autocomplete="off" maxlength="40">
+        </label>
+        <div class="tres">
+            <label class="campo">Proteína (g)<input type="number" inputmode="decimal" id="meal-prot" min="0" step="0.1"></label>
+            <label class="campo">Carbo (g)<input type="number" inputmode="decimal" id="meal-carb" min="0" step="0.1"></label>
+            <label class="campo">Gordura (g)<input type="number" inputmode="decimal" id="meal-fat" min="0" step="0.1"></label>
+        </div>
+        <p class="num previa" id="preview-cal"></p>
+        <p id="meal-error" class="erro" role="alert"></p>
+        <button id="btn-save-meal" class="principal">Salvar refeição</button>
+    </dialog>
+
+    <!-- Conquista: o único lugar com carimbo e corte diagonal. -->
+    <dialog id="levelup-modal" class="conquista" aria-labelledby="levelup-title">
+        <div class="corte"><svg viewBox="0 0 320 260" aria-hidden="true"><use href="#heroi" width="320" height="260"/></svg></div>
+        <h2 class="carimbo" id="levelup-title"></h2>
+        <div class="miolo">
+            <p>Seu esforço virou nível. E nível não se perde.</p>
+            <button id="btn-close-levelup" class="principal">Continuar</button>
         </div>
     </dialog>
 
-    <dialog id="levelup-modal" class="modal levelup-modal">
-        <div class="modal-content levelup-content">
-            <div class="levelup-icon">🚀</div>
-            <h2>Nível conquistado!</h2>
-            <p id="levelup-message">Seu poder aumentou.</p>
-            <button id="btn-close-levelup" class="btn-primary">Continuar</button>
-        </div>
-    </dialog>
-
-    <dialog id="reward-modal" class="modal reward-modal">
-        <div class="modal-content reward-content">
-            <div class="reward-burst">✨</div>
-            <h2 id="reward-title">Quest Completed</h2>
-            <p id="reward-description">Você conquistou um novo bônus de XP.</p>
-            <div class="reward-footer">
-                <span id="reward-xp">+0 XP</span>
-            </div>
-            <button id="btn-close-reward" class="btn-primary">Continuar</button>
-        </div>
-    </dialog>
-
-    <dialog id="settings-modal" class="modal">
-        <div class="modal-content glass-card">
-            <div class="modal-header">
-                <h2>Ajustes</h2>
-                <button id="btn-close-settings" class="btn-icon" aria-label="Fechar">✕</button>
-            </div>
-            <p class="settings-note">Seus dados ficam só neste aparelho. Se você limpar o navegador ou trocar de celular, só o backup traz tudo de volta.</p>
-            <div class="settings-actions">
-                <button id="btn-export" class="btn-primary">Exportar backup</button>
-                <button id="btn-import" class="btn-secondary">Restaurar backup</button>
-                <button id="btn-logout" class="btn-secondary">Trocar de perfil</button>
-            </div>
+    <dialog id="settings-modal" aria-labelledby="settings-title">
+        <div class="lado"><h2 id="settings-title">Ajustes</h2><button id="btn-close-settings" class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p>Seus dados ficam só neste aparelho. Se você limpar o navegador ou trocar de celular, só o backup traz tudo de volta.</p>
+        <div class="pilha">
+            <button id="btn-export" class="principal">Exportar backup</button>
+            <button id="btn-import">Restaurar backup</button>
+            <button id="btn-install" hidden>Instalar no celular</button>
+            <button id="btn-logout">Trocar de perfil</button>
         </div>
     </dialog>
 
     <input type="file" id="import-file" accept=".json,application/json" hidden>
-    <div id="toast-container" class="toast-container"></div>
+    <div id="toast-container" class="avisos" role="status"></div>
     <script type="module" src="app.js"></script>
 </body>
 </html>
