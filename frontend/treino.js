@@ -218,16 +218,19 @@ export function planejarTreino(nome, { equipamentos, focos = [], iniciante = fal
     // Tira séries até sobrar no máximo SERIES_A_MAIS. Primeiro dos músculos fora do foco; se não bastar,
     // do próprio foco. Do fim para o começo: os primeiros exercícios são os mais importantes do dia.
     let sobra = itens.reduce((soma, e) => soma + e.series, 0) - totalAntes;
-    const cortar = (podeCortar, limite) => {
-        for (const item of itens.toReversed()) {
-            if (sobra <= limite) return;
-            if (!podeCortar(item)) continue;
-            item.series -= 1;
-            sobra -= 1;
+    const cortar = (candidatos, limite) => {
+        // Uma série de cada por volta, até caber ou até todos chegarem ao mínimo.
+        while (sobra > limite && candidatos.some((item) => item.series > MINIMO_DE_SERIES)) {
+            for (const item of candidatos) {
+                if (sobra <= limite || item.series <= MINIMO_DE_SERIES) continue;
+                item.series -= 1;
+                sobra -= 1;
+            }
         }
     };
-    cortar((item) => !temFoco(item) && item.series > MINIMO_DE_SERIES, 0);
-    cortar((item) => temFoco(item) && item.series > MINIMO_DE_SERIES, SERIES_A_MAIS);
+    const doFim = itens.toReversed();
+    cortar(doFim.filter((item) => !temFoco(item)), SERIES_A_MAIS);
+    cortar(doFim.filter(temFoco), SERIES_A_MAIS);
     return itens;
 }
 

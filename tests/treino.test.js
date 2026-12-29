@@ -85,13 +85,13 @@ describe('foco e modo iniciante', () => {
     const series = (lista) => lista.reduce((soma, e) => soma + e.series, 0);
     const doGrupo = (lista, ...grupos) => lista.filter((e) => grupos.includes(dadosDoExercicio(e.nome).grupo));
 
-    test('o músculo em foco ganha séries e um exercício, sem alongar o treino', () => {
+    test('o músculo em foco ganha séries e um exercício, e o treino cresce no máximo 2 séries', () => {
         const normal = planejarTreino('Superior A', { equipamentos: ACADEMIA });
         const foco = planejarTreino('Superior A', { equipamentos: ACADEMIA, focos: ['bracos'] });
         const bracos = (l) => doGrupo(l, 'bíceps', 'tríceps');
         assert.equal(bracos(foco).length, bracos(normal).length + 1);
         assert.ok(series(bracos(foco)) >= series(bracos(normal)) + 5);
-        assert.ok(series(foco) <= series(normal) + 1, `${series(normal)} -> ${series(foco)}`);
+        assert.ok(series(foco) <= series(normal) + 2, `${series(normal)} -> ${series(foco)}`);
     });
 
     test('foco não mexe no treino de outra região', () => {
