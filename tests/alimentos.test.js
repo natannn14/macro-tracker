@@ -56,7 +56,7 @@ describe('busca', () => {
             'comi 2 colheres de arroz': ['Arroz branco', '2 colheres de sopa'],
             'duas conchas de feijão': ['Feijão carioca', '2 conchas'],
             '150g de frango': ['Frango grelhado', '150 gramas'],
-            '200 ml de leite': ['Leite integral', '200 gramas'],
+            '200 ml de leite': ['Leite integral', '200 ml'],
             '1,5 colher de servir de arroz': ['Arroz branco', '1½ colheres de servir'],
             '3 ovos': ['Ovo cozido', '3 unidades'],
             'meia maçã': ['Maçã', '½ unidade'],
@@ -104,6 +104,7 @@ describe('porção', () => {
         const arroz = primeiro('arroz');
         assert.deepEqual(trocarMedida(arroz, { medida: 'colher_de_sopa', quantidade: 4 }, 'concha'), { medida: 'concha', quantidade: 1 });
         assert.deepEqual(trocarMedida(arroz, { medida: 'concha', quantidade: 1 }, 'gramas'), { medida: 'gramas', quantidade: 100 });
+        assert.deepEqual(trocarMedida(primeiro('leite'), { medida: 'copo_grande', quantidade: 0.5 }, 'ml'), { medida: 'ml', quantidade: 150 });
     });
 
     test('dá para reabrir qualquer registro e chegar nos mesmos valores', () => {

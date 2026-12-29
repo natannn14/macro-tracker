@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GOLE, META_DE_AGUA, corrigirGole, encaixar, mudarMetaDeAgua, registrarAgua, tirarGole } from '../frontend/regras/agua.js';
-import { metaDeAgua } from '../frontend/regras/nutricao.js';
-import { HOJE, novoPerfil } from './ajudantes.js';
+import { GOLE, META_DE_AGUA, corrigirGole, encaixar, mudarContarBebidas, mudarMetaDeAgua, registrarAgua, tirarGole } from '../frontend/regras/agua.js';
+import { corrigirAlimento, registrarAlimentos, virarDia } from '../frontend/regras/dia.js';
+import { aguaDoDia, metaDeAgua } from '../frontend/regras/nutricao.js';
+import { PRATOS, alimentoDoRegistro, buscarAlimentos, registroDaPorcao, registroDoPrato } from '../frontend/regras/alimentos.js';
+import { HOJE, LANCHE, novoPerfil } from './ajudantes.js';
 
 const beber = (u, litros, hora) => registrarAgua(u, litros, HOJE, hora).usuario;
 
@@ -49,4 +51,42 @@ test('encaixar cai sempre num passo válido, sem sobra de casas decimais', () =>
     for (let i = 0; i < 40; i++) litros = encaixar(litros + GOLE.passo, GOLE);
     assert.equal(litros, GOLE.max);
     assert.equal(encaixar(2.72, META_DE_AGUA), 2.75);
+});
+
+const porcao = (frase) => {
+    const [alimento] = buscarAlimentos(frase);
+    return registroDaPorcao(alimento, alimento.porcao);
+};
+
+test('bebida registrada na Nutrição conta na água, e dá para desligar', () => {
+    const u = registrarAlimentos(beber(novoPerfil(), 0.5), [porcao('200 ml de leite'), LANCHE], 'cafe', HOJE).usuario;
+    assert.equal(aguaDoDia(u), 0.7);
+    assert.equal(u.water, 0.5);
+    const { usuario: desligado } = mudarContarBebidas(u, false);
+    assert.equal(aguaDoDia(desligado), 0.5);
+    assert.equal(aguaDoDia(mudarContarBebidas(desligado, true).usuario), 0.7);
+    assert.equal(virarDia(u, '2026-12-11').dias[0].water, 0.7); // o histórico guarda o total que a tela mostrou
+});
+
+test('bebida cumpre a missão da água, também ao corrigir ou ligar a contagem', () => {
+    const quase = beber(novoPerfil(), 2);
+    const cafe = [porcao('100 ml de café')];
+    const u = registrarAlimentos(quase, cafe, 'cafe', HOJE).usuario;
+    assert.deepEqual(registrarAlimentos(quase, [porcao('400 ml de leite')], 'cafe', HOJE).concluidas.map((m) => m.id), ['hidratar']);
+    assert.deepEqual(corrigirAlimento(u, u.refeicoes[0], porcao('400 ml de café')).concluidas.map((m) => m.id), ['hidratar']);
+    const desligado = registrarAlimentos({ ...quase, contarBebidas: false }, [porcao('400 ml de leite')], 'cafe', HOJE);
+    assert.deepEqual(desligado.concluidas, []);
+    assert.deepEqual(mudarContarBebidas(desligado.usuario, true).concluidas.map((m) => m.id), ['hidratar']);
+});
+
+test('só conta bebida pronta: nada de álcool, pó, concentrado ou iogurte', () => {
+    for (const frase of ['café', 'leite', 'suco de laranja', 'coca', 'chá preto', 'água de coco']) assert.ok(porcao(frase).litros > 0, frase);
+    for (const frase of ['cerveja', 'leite pó', 'café pó', 'suco concentrado', 'iogurte', 'leite de coco', 'laranja', 'leite condensado', 'feijão']) assert.equal(porcao(frase).litros, undefined, frase);
+});
+
+test('o refrigerante do prato de fora também conta, e continua certo ao reabrir', () => {
+    const prato = registroDoPrato(PRATOS.find((p) => p.nome === 'Salgado e refrigerante'), 'normal');
+    assert.equal(prato.litros, 0.35);
+    assert.equal(registroDaPorcao(alimentoDoRegistro(prato, []), { medida: 'porcao', quantidade: 2 }).litros, 0.7);
+    assert.equal(registroDoPrato(PRATOS[0], 'normal').litros, undefined);
 });

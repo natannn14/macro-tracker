@@ -1,25 +1,29 @@
 // Aba Água: o dia, os registros e a janela que serve para outra quantidade, corrigir e ajustar a meta.
 import { conferirDia, salvar, usuario } from '../dados/estado.js';
-import { GOLE, META_DE_AGUA, corrigirGole, encaixar, mudarMetaDeAgua, registrarAgua, tirarGole } from '../regras/agua.js';
+import { GOLE, META_DE_AGUA, corrigirGole, encaixar, mudarContarBebidas, mudarMetaDeAgua, registrarAgua, tirarGole } from '../regras/agua.js';
 import { diaLocal } from '../regras/datas.js';
 import { formatarNumero } from '../regras/numeros.js';
-import { bateuMeta, metaDeAgua } from '../regras/nutricao.js';
+import { aguaDoDia, bebidasDoDia, metaDeAgua } from '../regras/nutricao.js';
 import { $, avisar, criar, icone } from './base.js';
 import { registrar } from './comemoracao.js';
+import { abrirRegistro, imagemDoAlimento } from './comida.js';
+import { textoDeLitros } from './formatos.js';
 
 const PRIMEIRA_SUGESTAO = 0.3; // o que a janela mostra enquanto a pessoa não usou outra quantidade hoje
 
-/** 0.35 -> '350 ml'; 1.5 -> '1,5 L'. */
-const textoDeLitros = (litros) => (litros < 1 ? `${Math.round(litros * 1000)} ml` : `${formatarNumero(litros)} L`);
-
 export function desenharAgua() {
-    const { water, metaAgua, goles } = usuario();
-    $('agua-total').textContent = `${formatarNumero(water)} L`;
+    const { metaAgua, goles, contarBebidas } = usuario();
+    const total = aguaDoDia(usuario());
+    const bebidas = bebidasDoDia(usuario());
+    $('agua-total').textContent = `${formatarNumero(total)} L`;
     $('agua-meta').textContent = `de ${formatarNumero(metaAgua)} L`;
-    $('agua-falta').textContent = bateuMeta(water, metaAgua) ? 'Meta de hoje batida.' : `Faltam ${formatarNumero(metaAgua - water)} L para a meta.`;
-    $('agua-nivel').style.transform = `scaleY(${Math.min(water / metaAgua, 1)})`;
-    $('goles-dica').hidden = !goles.length;
-    $('goles').replaceChildren(...(goles.length ? goles.toReversed().map(linhaDoGole) : [criar('li', { classe: 'linha', texto: 'Nada registrado ainda.' })]));
+    $('agua-falta').textContent = total >= metaAgua ? 'Meta de hoje batida.' : `Faltam ${formatarNumero(metaAgua - total)} L para a meta.`;
+    $('agua-nivel').style.transform = `scaleY(${Math.min(total / metaAgua, 1)})`;
+    const linhas = [...goles.toReversed().map(linhaDoGole), ...bebidas.toReversed().map(linhaDaBebida)];
+    $('goles-dica').hidden = !linhas.length;
+    $('goles').replaceChildren(...(linhas.length ? linhas : [criar('li', { classe: 'linha', texto: 'Nada registrado ainda.' })]));
+    $('btn-bebidas').setAttribute('aria-pressed', String(contarBebidas));
+    $('bebidas-text').textContent = contarBebidas ? 'sim' : 'não';
 }
 
 function linhaDoGole(gole) {
@@ -32,6 +36,20 @@ function linhaDoGole(gole) {
     botao.addEventListener('click', () => abrirCorrecao(gole));
     return criar('li', {}, botao);
 }
+
+/** Bebida que veio da Nutrição: corrigir aqui corrige lá, porque é o mesmo registro. */
+function linhaDaBebida(registro) {
+    const quantidade = textoDeLitros(registro.litros);
+    const botao = criar('button', { classe: 'linha-botao', rotulo: `${registro.nome}, ${quantidade}. Toque para corrigir` },
+        imagemDoAlimento(registro.icone),
+        criar('span', {}, registro.nome),
+        criar('b', { classe: 'num', texto: quantidade }),
+    );
+    botao.addEventListener('click', () => abrirRegistro(registro));
+    return criar('li', {}, botao);
+}
+
+$('btn-bebidas').addEventListener('click', () => registrar(mudarContarBebidas(usuario(), !usuario().contarBebidas)));
 
 // ---------- Registrar ----------
 

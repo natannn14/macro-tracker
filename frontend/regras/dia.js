@@ -1,6 +1,6 @@
 // O dia do jogo: virada, missões e refeições. A água fica em agua.js.
-import { formatarNumero } from './numeros.js';
-import { contarRefeicoes } from './nutricao.js';
+import { arredondarLitros, formatarNumero } from './numeros.js';
+import { aguaDoDia, contarRefeicoes } from './nutricao.js';
 import { contarStreak, ehDescanso, fecharDias, somarXp } from './progresso.js';
 
 // ---------- Virada do dia ----------
@@ -12,7 +12,7 @@ export function virarDia(usuario, hoje) {
     if (usuario.updatedAt > hoje) return { ...usuario, updatedAt: hoje };
 
     const teveRegistro = usuario.refeicoes.length > 0 || usuario.water > 0;
-    const ontem = { dia: usuario.updatedAt, refeicoes: usuario.refeicoes, water: usuario.water };
+    const ontem = { dia: usuario.updatedAt, refeicoes: usuario.refeicoes, water: aguaDoDia(usuario) };
     return {
         ...usuario,
         // Antes de zerar, guarda o dia no histórico de comida e água.
@@ -62,7 +62,7 @@ export const MISSOES = [
         nome: 'Hidratar',
         detalhe: (u) => (u.modoMinimo ? 'Beber 1 garrafa de 500 ml' : `Chegar perto de ${formatarNumero(u.metaAgua)} L`),
         xp: 15,
-        cumpriu: (u) => u.water >= (u.modoMinimo ? LITROS_DO_MINIMO : u.metaAgua * PERTO_DA_META),
+        cumpriu: (u) => aguaDoDia(u) >= (u.modoMinimo ? LITROS_DO_MINIMO : arredondarLitros(u.metaAgua * PERTO_DA_META)),
     },
     {
         id: 'capitulo',
@@ -119,9 +119,9 @@ export function registrarAlimentos(usuario, alimentos, refeicao, hoje) {
     return { ganho, ...pagarMissoes(comXp) };
 }
 
-/** Troca um registro de hoje por outro, no mesmo lugar e na mesma refeição. */
+/** Troca um registro de hoje por outro, no mesmo lugar e na mesma refeição. Uma bebida maior pode cumprir a missão da água. */
 export function corrigirAlimento(usuario, registro, novo) {
-    return { ...usuario, refeicoes: usuario.refeicoes.map((r) => (r === registro ? { ...novo, refeicao: registro.refeicao } : r)) };
+    return pagarMissoes({ ...usuario, refeicoes: usuario.refeicoes.map((r) => (r === registro ? { ...novo, refeicao: registro.refeicao } : r)) });
 }
 
 /** Tira registros de hoje. O XP já ganho fica. */

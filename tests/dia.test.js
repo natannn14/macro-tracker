@@ -101,7 +101,7 @@ describe('registros', () => {
 
     test('corrigir troca só aquele registro e mantém a refeição', () => {
         const u = registrarTres(novoPerfil());
-        const novo = corrigirAlimento(u, u.refeicoes[1], { ...LANCHE, nome: 'Arroz' });
+        const { usuario: novo } = corrigirAlimento(u, u.refeicoes[1], { ...LANCHE, nome: 'Arroz' });
         assert.deepEqual(novo.refeicoes.map((r) => [r.nome, r.refeicao]), [['Lanche', 'cafe'], ['Arroz', 'almoco'], ['Lanche', 'jantar']]);
     });
 

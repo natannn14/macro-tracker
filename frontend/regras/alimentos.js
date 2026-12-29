@@ -1,5 +1,5 @@
 // Alimentos: busca, medidas caseiras e conta da porção. Os números vêm de tabela-de-alimentos.js.
-import { arredondar } from './numeros.js';
+import { arredondar, arredondarLitros } from './numeros.js';
 import { COMPLEMENTO, TACO } from './tabela-de-alimentos.js';
 
 // ---------- Medidas ----------
@@ -40,7 +40,11 @@ export const MEDIDAS = {
     prato_de_sobremesa: ['prato de sobremesa', 'pratos de sobremesa'],
     porcao: ['porção', 'porções'],
     gramas: ['grama', 'gramas'],
+    ml: ['ml', 'ml'],
 };
+
+/** Medida contada direto no peso. Numa bebida, 1 ml pesa cerca de 1 g. */
+export const ehPeso = (medida) => medida === 'gramas' || medida === 'ml';
 
 const MENOR_QUANTIDADE = 0.5;
 const MAIOR_QUANTIDADE = 50;
@@ -48,7 +52,7 @@ const MENOS_GRAMAS = 5;
 const MAIS_GRAMAS = 2000;
 
 const limitar = (valor, min, max) => Math.max(min, Math.min(max, valor));
-const limitarQuantidade = (medida, valor) => (medida === 'gramas'
+const limitarQuantidade = (medida, valor) => (ehPeso(medida)
     ? limitar(valor, MENOS_GRAMAS, MAIS_GRAMAS)
     : limitar(valor, MENOR_QUANTIDADE, MAIOR_QUANTIDADE));
 
@@ -63,25 +67,28 @@ export function textoDaQuantidade(quantidade) {
 
 export const textoDaPorcao = ({ medida, quantidade }) => `${textoDaQuantidade(quantidade)} ${nomeDaMedida(medida, quantidade)}`;
 
-export const gramasDaPorcao = (alimento, { medida, quantidade }) => (medida === 'gramas' ? quantidade : alimento.medidas[medida] * quantidade);
+export const gramasDaPorcao = (alimento, { medida, quantidade }) => (ehPeso(medida) ? quantidade : alimento.medidas[medida] * quantidade);
 
 /** Um toque em + (sentido 1) ou − (sentido -1). */
 export function mexerNaQuantidade({ medida, quantidade }, sentido) {
     const passoEmGramas = quantidade >= 200 ? 25 : quantidade >= 50 ? 10 : 5;
-    const passo = medida === 'gramas' ? passoEmGramas : 0.5;
+    const passo = ehPeso(medida) ? passoEmGramas : 0.5;
     return { medida, quantidade: limitarQuantidade(medida, quantidade + sentido * passo) };
 }
 
 /** Troca a medida mantendo mais ou menos o mesmo peso. */
 export function trocarMedida(alimento, porcao, medida) {
     const gramas = gramasDaPorcao(alimento, porcao);
-    const quantidade = medida === 'gramas' ? Math.round(gramas / 5) * 5 : Math.round((gramas / alimento.medidas[medida]) * 2) / 2;
+    const quantidade = ehPeso(medida) ? Math.round(gramas / 5) * 5 : Math.round((gramas / alimento.medidas[medida]) * 2) / 2;
     return { medida, quantidade: limitarQuantidade(medida, quantidade) };
 }
 
 /** O que fica salvo ao comer uma porção. Guarda os valores prontos: mudar a tabela não muda o passado. */
 export function registroDaPorcao(alimento, porcao) {
-    const parte = gramasDaPorcao(alimento, porcao) / 100;
+    const gramas = gramasDaPorcao(alimento, porcao);
+    const parte = gramas / 100;
+    // Um prato de fora traz os litros da bebida que veio junto.
+    const litros = arredondarLitros(alimento.bebida ? gramas / 1000 : (alimento.litrosPorPorcao ?? 0) * parte);
     return {
         nome: alimento.nome,
         kcal: Math.round(alimento.kcal * parte),
@@ -92,6 +99,7 @@ export function registroDaPorcao(alimento, porcao) {
         icone: alimento.icone,
         medida: porcao.medida,
         quantidade: porcao.quantidade,
+        ...(litros && { litros }),
     };
 }
 
@@ -155,6 +163,8 @@ const COMUNS = [
     [1009, 'Granola', 'cereal', 'colher_de_sopa', 3],
     [1010, 'Sorvete de baunilha', '', 'bola', 1],
 ];
+// Bebidas prontas, que podem contar na água. Ficam de fora álcool, pó, suco concentrado e leite de coco.
+const BEBIDAS = new Set([209, 211, 213, 215, 217, 218, 219, 252, 446, 454, 455, 470, 471, 473, 475, 476, 477, 478, 479, 480, 481, 482, 483, 1001, 1002]);
 const POSICAO_NA_LISTA = new Map(COMUNS.map(([id], i) => [id, i]));
 const COM_MEDIDA = COMUNS.length;
 const SO_EM_GRAMAS = COM_MEDIDA + 1;
@@ -178,10 +188,12 @@ function montarAlimento([id, nomeNaTabela, kcal, prot, carbo, gordura, icone, me
         gordura,
         icone,
         medidas,
-        porcao: comum ? { medida: comum[3], quantidade: comum[4] } : medida ? { medida, quantidade: 1 } : { medida: 'gramas', quantidade: 100 },
+        porcao: comum ? { medida: comum[3], quantidade: comum[4] } : medida ? { medida, quantidade: 1 } : { medida: BEBIDAS.has(id) ? 'ml' : 'gramas', quantidade: 100 },
         ordem: POSICAO_NA_LISTA.get(id) ?? (medida ? COM_MEDIDA : SO_EM_GRAMAS),
         palavras: palavrasDe(`${nome} ${comum?.[2] ?? ''} ${nomeNaTabela} ${peixe}`),
         // Leite usa o peso do IBGE; o resto do complemento tem medida estimada por nós.
+        bebida: BEBIDAS.has(id),
+        medidaLivre: BEBIDAS.has(id) ? 'ml' : 'gramas',
         medidaEstimada: id >= PRIMEIRO_DO_COMPLEMENTO && icone !== 'leite',
     };
 }
@@ -203,7 +215,7 @@ export const alimentoCriado = ({ id, nome, prot, carbo, gordura }) => ({
     porcao: { medida: 'porcao', quantidade: 1 },
     ordem: -1, // o que é seu vem primeiro
     palavras: palavrasDe(nome),
-    semGramas: true,
+    medidaLivre: null,
 });
 
 /** Acha pelo número, ou monta de volta a partir do que foi salvo (prato de fora, registro antigo). */
@@ -212,7 +224,12 @@ export function alimentoDoRegistro(registro, criados) {
     if (conhecido) return conhecido;
     const { nome, prot, carbo, gordura, icone = 'prato', quantidade = 1 } = registro;
     const base = alimentoCriado({ id: undefined, nome, prot: prot / quantidade, carbo: carbo / quantidade, gordura: gordura / quantidade });
-    return { ...base, icone, kcal: registro.kcal === undefined ? base.kcal : registro.kcal / quantidade };
+    return {
+        ...base,
+        icone,
+        kcal: registro.kcal === undefined ? base.kcal : registro.kcal / quantidade,
+        litrosPorPorcao: (registro.litros ?? 0) / quantidade,
+    };
 }
 
 // ---------- Busca ----------
@@ -275,9 +292,9 @@ const combina = (palavra, termo) => formasDe(termo).some((t) => palavra.startsWi
 /** A porção pedida na frase, quando o alimento tem aquela medida; senão, a de costume. */
 function porcaoPedida(alimento, { medida, quantidade }) {
     if (quantidade === null) return alimento.porcao;
-    if (medida === 'gramas') return alimento.semGramas ? alimento.porcao : { medida, quantidade };
+    if (medida === 'gramas') return alimento.medidaLivre ? { medida: alimento.medidaLivre, quantidade } : alimento.porcao;
     if (medida in alimento.medidas) return { medida, quantidade };
-    if (alimento.porcao.medida === 'gramas') return alimento.porcao;
+    if (ehPeso(alimento.porcao.medida)) return alimento.porcao;
     return { medida: alimento.porcao.medida, quantidade: Math.round(quantidade * 2) / 2 || MENOR_QUANTIDADE };
 }
 
@@ -316,7 +333,8 @@ export const PRATOS = [
 export function registroDoPrato(prato, tamanho) {
     const { nome: nomeDoTamanho, vezes } = TAMANHOS[tamanho];
     const itens = prato.itens.map(([id, medida, quantidade]) => registroDaPorcao(POR_ID.get(id), { medida, quantidade }));
-    const somar = (campo) => itens.reduce((soma, item) => soma + item[campo], 0) * vezes;
+    const somar = (campo) => itens.reduce((soma, item) => soma + (item[campo] ?? 0), 0) * vezes;
+    const litros = arredondarLitros(somar('litros'));
     return {
         nome: `${prato.nome} (${nomeDoTamanho.toLowerCase()})`,
         kcal: Math.round(somar('kcal')),
@@ -326,5 +344,6 @@ export function registroDoPrato(prato, tamanho) {
         icone: prato.icone,
         medida: 'porcao',
         quantidade: 1,
+        ...(litros && { litros }),
     };
 }

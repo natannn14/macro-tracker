@@ -1,12 +1,10 @@
-// Água: registrar, corrigir, tirar e ajustar a meta.
+// Água: registrar, corrigir, tirar e ajustar a meta. O total do dia, com as bebidas, é aguaDoDia() em nutricao.js.
 import { pagarMissoes, virarDia } from './dia.js';
+import { arredondarLitros } from './numeros.js';
 
 /** Limites de um registro e da meta, em litros. O passo é o de cada toque em − e +. */
 export const GOLE = { min: 0.05, max: 1.5, passo: 0.05 };
 export const META_DE_AGUA = { min: 1, max: 6, passo: 0.25 };
-
-// Duas casas: 0,25 L não pode virar 0,3.
-const arredondarLitros = (litros) => Math.round(litros * 100) / 100;
 
 /** Põe o valor num passo válido: 0.33 -> 0.35 para um gole. */
 export function encaixar(litros, { min, max, passo }) {
@@ -44,4 +42,9 @@ export function tirarGole(usuario, gole) {
 
 export function mudarMetaDeAgua(usuario, litros) {
     return pagarMissoes({ ...usuario, metaAgua: encaixar(litros, META_DE_AGUA) });
+}
+
+/** Leite, suco e café registrados na Nutrição contam ou não na água. O registro continua lá dos dois jeitos. */
+export function mudarContarBebidas(usuario, contar) {
+    return pagarMissoes({ ...usuario, contarBebidas: contar });
 }

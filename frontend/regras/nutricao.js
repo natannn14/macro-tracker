@@ -1,5 +1,5 @@
 // Metas de comida e água, contas de macros e as refeições do dia.
-import { arredondar } from './numeros.js';
+import { arredondar, arredondarLitros } from './numeros.js';
 
 // Gramas por quilo de peso, conforme o objetivo e o prazo escolhidos no cadastro.
 const POR_QUILO = {
@@ -17,6 +17,12 @@ const POR_QUILO = {
 const PARA_MANTER = { prot: 1.8, carbo: 3.5, gordura: 0.9 }; // o prazo não muda nada
 const LITROS_POR_QUILO = 0.04;
 const MAXIMO_DE_LITROS = 6; // água demais também faz mal
+
+/** Bebidas de hoje registradas na Nutrição, quando a pessoa quer que contem na água. */
+export const bebidasDoDia = ({ refeicoes, contarBebidas }) => (contarBebidas ? refeicoes.filter((r) => r.litros > 0) : []);
+
+/** Total de hoje, em litros: `water` guarda só o que foi registrado na aba Água. */
+export const aguaDoDia = (usuario) => arredondarLitros(bebidasDoDia(usuario).reduce((soma, r) => soma + r.litros, usuario.water));
 
 export const metaDeAgua = (peso) => Math.min(MAXIMO_DE_LITROS, Number((peso * LITROS_POR_QUILO).toFixed(2)));
 
@@ -52,11 +58,6 @@ export const aproximar = (valor) => (valor < 20 ? Math.round(valor) : Math.round
 
 export function somarMacro(refeicoes, macro) {
     return arredondar(refeicoes.reduce((soma, refeicao) => soma + refeicao[macro], 0));
-}
-
-/** Compara com o mesmo arredondamento da tela: se ela mostra 3 / 3, a meta foi batida. */
-export function bateuMeta(total, meta) {
-    return arredondar(total) >= arredondar(meta);
 }
 
 /** Confere o alimento digitado a partir do rótulo. Devolve { erro } ou { alimento }. */

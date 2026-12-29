@@ -9,3 +9,6 @@ export function arredondar(valor) {
 export function formatarNumero(valor) {
     return String(Math.round(valor * 100) / 100).replace('.', ',');
 }
+
+/** Duas casas: 0,25 L não pode virar 0,3. */
+export const arredondarLitros = (litros) => Math.round(litros * 100) / 100;

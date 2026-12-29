@@ -253,8 +253,8 @@ button:active { transform: translateY(2px); }
 .cartao.feita small { color: var(--preto); }
 @keyframes golpear { from { transform: translateX(-115%) skewX(-18deg); } }
 
-.cansado { width: 100%; margin-top: 12px; justify-content: space-between; }
-.cansado[aria-pressed=true] { background: var(--texto); color: var(--fundo); }
+.interruptor { width: 100%; margin-top: 12px; justify-content: space-between; }
+.interruptor[aria-pressed=true] { background: var(--texto); color: var(--fundo); }
 #modo-motivo { margin-top: 8px; }
 #modo-motivo:empty { display: none; }
 
@@ -507,13 +507,14 @@ dialog .ajuste b { font-size: 26px; }
 .agua { display: grid; grid-template-columns: 118px 1fr; gap: 22px; align-items: end; padding: 14px 0 20px; }
 .agua .total { font-size: 46px; white-space: nowrap; }
 .agua .nota { margin-top: 12px; }
+#goles .linha-botao .num:nth-child(2) { flex: 1; text-align: left; }
 #agua-tamanhos { display: grid; gap: 10px; }
 #agua-tamanhos .tres { gap: 10px; }
 #agua-tamanhos .tres button { min-height: 56px; padding: 0; }
 #agua-modal .ajuste { margin-top: 14px; }
 dialog #agua-valor { font-size: 34px; }
 #agua-controle { width: 100%; height: 52px; margin: 8px 0 4px; accent-color: var(--vermelho); }
-#goles .linha-botao .num:last-child { flex: 1; font-weight: 700; text-align: right; }
+#goles .linha-botao .num:last-child { font-weight: 700; text-align: right; }
 #agua-nivel { transform: scaleY(0); transform-box: fill-box; transform-origin: 0 100%; transition: transform .3s ease-out; }
 
 /* ---------- Janelas e avisos ---------- */

@@ -10,7 +10,7 @@ App gamificado de treino, nutrição e água, com cara de RPG shounen. Funciona 
 - **Catálogo:** 150 exercícios com desenho, passos e erro comum.
 - **Evolução:** recordes, gráfico por exercício e um herói cujos músculos ficam mais vermelhos conforme as séries feitas.
 - **Nutrição:** busca com 600 alimentos e medidas caseiras ("2 colheres de arroz"), pratos de fora, meta em faixa e refeições de sempre em 1 toque.
-- **Água:** 1 toque para registrar, correção de cada registro e meta ajustável.
+- **Água:** 1 toque para registrar, correção de cada registro e meta ajustável. Leite, suco e café da Nutrição podem contar.
 - **Três missões por dia:** Treinar, Comer e Hidratar, com versão mínima para dias de cansaço. Descanso planejado conta.
 - **Progresso que não se perde:** nível, XP e rank nunca caem. Uma falta corta a sequência pela metade, sem zerar.
 
