@@ -1,8 +1,12 @@
 import {
     MISSOES,
     arredondar,
+    bateuMeta,
+    calcularKcal,
     calcularMetas,
+    desfazerAgua,
     diaLocal,
+    formatarNumero,
     getComboMultiplier,
     getForma,
     getRank,
@@ -16,6 +20,8 @@ import {
     validarRefeicao,
     virarDia,
 } from './regras.js';
+import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
+import { abrirTreino, desenharInicio, iniciarTelaDeTreino, planoDoCadastro } from './tela-treino.js';
 
 const DB = {
     getUser(nome) {
@@ -51,24 +57,38 @@ let selectedGoal = null;
 let selectedEquipments = [];
 let currentStep = 1;
 
-const $ = (id) => document.getElementById(id);
-const screens = {
-    login: $('screen-login'),
-    onboarding: $('screen-onboarding'),
-    dashboard: $('screen-dashboard'),
-};
 let deferredPrompt = null;
 
+// O Chrome avisa quando dá para instalar. O botão fica em Ajustes, sem interromper.
 window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredPrompt = event;
-    showToast('Instalação disponível! Adicione à tela inicial.', '📱');
+    $('btn-install').hidden = false;
+});
+$('btn-install').addEventListener('click', () => {
+    deferredPrompt?.prompt();
+    deferredPrompt = null;
+    $('btn-install').hidden = true;
+    $('settings-modal').close();
 });
 
-function showScreen(name) {
-    Object.values(screens).forEach(s => s.classList.remove('active'));
-    screens[name].classList.add('active');
+function abrirAba(nome) {
+    document.querySelectorAll('.aba').forEach((el) => el.classList.toggle('ativa', el.id === `aba-${nome}`));
+    document.querySelectorAll('.nav button').forEach((el) => {
+        if (el.dataset.aba === nome) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
+    });
     window.scrollTo(0, 0);
+}
+
+document.addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-aba]');
+    if (botao) abrirAba(botao.dataset.aba);
+});
+
+/** Marca como escolhidas as opções que passam no teste. */
+function marcar(seletor, teste) {
+    document.querySelectorAll(seletor).forEach((el) => el.setAttribute('aria-pressed', String(teste(el.dataset))));
 }
 
 function setOnboardingStep(step) {
@@ -80,18 +100,16 @@ function setOnboardingStep(step) {
     document.querySelectorAll('.onboarding-step').forEach(el => el.classList.toggle('active', el.id === `onboarding-step-${step}`));
     document.querySelectorAll('.progress-step').forEach(stepEl => {
         const number = Number(stepEl.dataset.step);
-        stepEl.classList.toggle('active', number === step);
-        stepEl.classList.toggle('done', number < step);
+        stepEl.classList.toggle('ok', number <= step);
     });
-    if (step === 3) {
-        updateSummaryCard();
-    }
+    if (step === 3) updateSummaryCard();
+    if (step === 5) planoDoCadastro.abrir(currentUser?.plano);
 }
 
 function updateSummaryCard() {
     const summary = $('summary-text');
     if (!selectedDuration) {
-        summary.textContent = 'Escolha a duração para ver seus objetivos.';
+        summary.textContent = '';
         return;
     }
     const goalName = {
@@ -99,7 +117,7 @@ function updateSummaryCard() {
         manter: 'Estabilidade',
         ganhar: 'Ganho de Força',
     }[selectedGoalType] || 'Objetivo';
-    summary.textContent = `Agora você segue ${goalName} com prazo ${selectedDuration.replace('short', '1-3 meses').replace('medium', '3-6 meses').replace('long', '6+ meses')}.`;
+    summary.textContent = `${goalName} em ${{ short: '1 a 3 meses', medium: '3 a 6 meses', long: '6 meses ou mais' }[selectedDuration]}.`;
 }
 
 function restoreOnboardingUI() {
@@ -109,33 +127,27 @@ function restoreOnboardingUI() {
     selectedEquipments = currentUser.equipamentos || [];
     selectedGoal = currentUser.objetivo || null;
 
-    if (selectedGoalType) {
-        document.querySelectorAll('.goal-option').forEach(el => el.classList.toggle('selected', el.dataset.goaltype === selectedGoalType));
-    }
+    marcar('.goal-option', (d) => d.goaltype === selectedGoalType);
     if (currentUser.peso) {
         $('input-peso').value = currentUser.peso;
     }
     if (currentUser.altura) {
         $('input-altura').value = currentUser.altura;
     }
-    if (selectedDuration) {
-        document.querySelectorAll('.duration-option').forEach(el => el.classList.toggle('selected', el.dataset.duration === selectedDuration));
-    }
-    if (selectedEquipments.length) {
-        document.querySelectorAll('.equip-option').forEach(el => el.classList.toggle('selected', selectedEquipments.includes(el.dataset.equip)));
-    }
+    marcar('.duration-option', (d) => d.duration === selectedDuration);
+    marcar('.equip-option', (d) => selectedEquipments.includes(d.equip));
 }
 
 $('btn-login').addEventListener('click', () => {
     const nome = $('login-nome').value.trim();
-    if (!nome) return showToast('Digite um nome de usuário.', '⚠️');
+    if (!nome) return showToast('Digite seu nome.');
 
     const user = DB.getUser(nome);
     if (user) {
         currentUser = user;
         if (currentUser.onboardingCompleted) {
             entrarNoPainel();
-            showToast(`Bem-vindo de volta, ${user.nome}!`, '👋');
+            showToast(`Bem-vindo de volta, ${user.nome}!`);
         } else {
             currentUser = {
                 ...currentUser,
@@ -161,6 +173,7 @@ function entrarNoPainel() {
     DB.saveUser(currentUser);
     DB.setPerfilAberto(currentUser.nome);
     initDashboard();
+    abrirAba('inicio');
     showScreen('dashboard');
     // Pede ao navegador para não apagar os dados quando faltar espaço.
     navigator.storage?.persist?.();
@@ -178,13 +191,13 @@ function resetOnboarding() {
     currentStep = 1;
     $('input-peso').value = '';
     $('input-altura').value = '';
-    document.querySelectorAll('.goal-option,.duration-option,.equip-option').forEach(el => el.classList.remove('selected'));
+    marcar('.opcao', () => false);
     setOnboardingStep(1);
 }
 
 
 $('btn-step1-next').addEventListener('click', () => {
-    if (!selectedGoalType) return showToast('Escolha uma classe de jornada antes de prosseguir.', '⚠️');
+    if (!selectedGoalType) return showToast('Escolha um objetivo para continuar.');
     currentUser.goalType = selectedGoalType;
     currentUser.currentStep = 2;
     DB.saveUser(currentUser);
@@ -194,8 +207,8 @@ $('btn-step1-next').addEventListener('click', () => {
 $('btn-step2-next').addEventListener('click', () => {
     const peso = parseFloat($('input-peso').value);
     const altura = parseFloat($('input-altura').value);
-    if (!peso || peso <= 0) return showToast('Insira um peso válido.', '⚠️');
-    if (!altura || altura <= 0) return showToast('Insira uma altura válida.', '⚠️');
+    if (!peso || peso <= 0) return showToast('Insira um peso válido.');
+    if (!altura || altura <= 0) return showToast('Insira uma altura válida.');
     currentUser.peso = peso;
     currentUser.altura = altura;
     currentUser.currentStep = 3;
@@ -204,7 +217,7 @@ $('btn-step2-next').addEventListener('click', () => {
 });
 
 $('btn-step3-next').addEventListener('click', () => {
-    if (!selectedDuration) return showToast('Escolha um prazo para continuar.', '⚠️');
+    if (!selectedDuration) return showToast('Escolha um prazo para continuar.');
     selectedGoal = resolveGoalNumber(selectedGoalType, selectedDuration);
     currentUser.duration = selectedDuration;
     currentUser.objetivo = selectedGoal;
@@ -216,9 +229,8 @@ $('btn-step3-next').addEventListener('click', () => {
 $('goal-grid').addEventListener('click', (e) => {
     const option = e.target.closest('.goal-option');
     if (!option) return;
-    document.querySelectorAll('.goal-option').forEach(el => el.classList.remove('selected'));
-    option.classList.add('selected');
     selectedGoalType = option.dataset.goaltype;
+    marcar('.goal-option', (d) => d.goaltype === selectedGoalType);
     currentUser.goalType = selectedGoalType;
     DB.saveUser(currentUser);
 });
@@ -226,9 +238,8 @@ $('goal-grid').addEventListener('click', (e) => {
 $('duration-grid').addEventListener('click', (e) => {
     const option = e.target.closest('.duration-option');
     if (!option) return;
-    document.querySelectorAll('.duration-option').forEach(el => el.classList.remove('selected'));
-    option.classList.add('selected');
     selectedDuration = option.dataset.duration;
+    marcar('.duration-option', (d) => d.duration === selectedDuration);
     currentUser.duration = selectedDuration;
     updateSummaryCard();
     DB.saveUser(currentUser);
@@ -248,24 +259,24 @@ $('equip-grid').addEventListener('click', (e) => {
     const equip = option.dataset.equip;
     if (equip === 'Nenhum') {
         selectedEquipments = ['Nenhum'];
-        document.querySelectorAll('.equip-option').forEach(el => el.classList.toggle('selected', el.dataset.equip === 'Nenhum'));
-        return;
-    }
-    selectedEquipments = selectedEquipments.filter(e => e !== 'Nenhum');
-    document.querySelector('.equip-option[data-equip="Nenhum"]')?.classList.remove('selected');
-    option.classList.toggle('selected');
-    if (selectedEquipments.includes(equip)) {
+    } else if (selectedEquipments.includes(equip)) {
         selectedEquipments = selectedEquipments.filter(e => e !== equip);
     } else {
-        selectedEquipments.push(equip);
+        selectedEquipments = [...selectedEquipments.filter(e => e !== 'Nenhum'), equip];
     }
-}
-);
+    marcar('.equip-option', (d) => selectedEquipments.includes(d.equip));
+});
 
-$('btn-step4-finish').addEventListener('click', () => {
-    if (!selectedGoal && !selectedGoalType) return showToast('Selecione um objetivo.', '⚠️');
+$('btn-step4-next').addEventListener('click', () => {
+    if (selectedEquipments.length === 0) return showToast('Selecione ao menos um equipamento.');
+    currentUser.equipamentos = selectedEquipments;
+    setOnboardingStep(5);
+});
+
+$('btn-step5-finish').addEventListener('click', () => {
+    const plano = planoDoCadastro.ler();
+    if (!plano) return showToast('Escolha ao menos um dia de treino.');
     if (!selectedGoal) selectedGoal = 4;
-    if (selectedEquipments.length === 0) return showToast('Selecione ao menos um equipamento.', '⚠️');
 
     const metas = calcularMetas(currentUser.peso, selectedGoal);
     currentUser = {
@@ -280,15 +291,20 @@ $('btn-step4-finish').addEventListener('click', () => {
         xpTotal: 0,
         streak: 0,
         water: 0,
+        goles: [],
+        plano,
+        treinoAtual: null,
+        treinos: [],
+        modelos: {},
         refeicoes: [],
         questStatus: [false, false, false, false],
         ultimoDiaAtivo: null,
         onboardingCompleted: true,
-        currentStep: 5,
+        currentStep: 6,
         updatedAt: diaLocal(),
     };
     entrarNoPainel();
-    showToast('Build criada! Hora de subir de nível.', '✅');
+    showToast('Treinos montados. É só começar.');
 });
 
 /** Vira o dia se a data mudou. Devolve true quando houve mudança. */
@@ -319,99 +335,125 @@ function initDashboard() {
     currentUser.forma = forma;
     currentUser.titulo = titulo;
 
+    $('header-data').textContent = dataPorExtenso();
+    $('header-rank').textContent = `Rank ${rankLabel.replace('-Rank', '')}`;
     $('header-name').textContent = currentUser.nome;
-    $('header-level').textContent = `Nv. ${currentUser.nivel}`;
-    $('header-rank').textContent = `${rankLabel} Hunter • ${forma}`;
-    $('rank-title').textContent = titulo;
-    $('rank-badge').textContent = forma;
-    $('xp-text').textContent = `${currentUser.xp} / 100 XP`;
-    $('xp-progress').style.width = `${currentUser.xp}%`;
-    const prot = somarMacro(currentUser.refeicoes, 'prot');
-    const carbo = somarMacro(currentUser.refeicoes, 'carbo');
-    $('atk-value').textContent = `${prot}g / ${arredondar(currentUser.metaProteina)}g`;
-    $('hp-value').textContent = `${carbo}g / ${arredondar(currentUser.metaCarbo)}g`;
-    $('mp-value').textContent = `${currentUser.water}L / ${arredondar(currentUser.metaAgua)}L`;
-    $('dex-value').textContent = `${currentUser.streak} ${currentUser.streak === 1 ? 'dia' : 'dias'}`;
-    $('combo-text').textContent = `Combo x${getComboMultiplier(currentUser.streak)}`;
-    $('dex-multiplier').textContent = `+${Math.round((getComboMultiplier(currentUser.streak) - 1) * 100)}% XP`;
+    $('header-level').textContent = currentUser.nivel;
+    $('xp-text').textContent = `${currentUser.xp}/100 XP`;
+    encher($('xp-progress'), currentUser.xp / 100);
+
+    const { streak } = currentUser;
+    const bonus = Math.round((getComboMultiplier(streak) - 1) * 100);
+    $('streak-text').textContent = streak === 0 ? 'Comece hoje' : `${streak} ${streak === 1 ? 'dia seguido' : 'dias seguidos'}`;
+    $('streak-bonus').textContent = bonus ? `+${bonus}% XP` : '';
+    $('titulo-text').textContent = `${titulo}, forma ${forma}.`;
+
+    desenharInicio();
     renderQuestList();
-    $('quests-status').textContent = `${currentUser.questStatus.filter(Boolean).length}/4 concluídas`;
-    updateProgressBar('atk-bar', prot / currentUser.metaProteina);
-    updateProgressBar('hp-bar', carbo / currentUser.metaCarbo);
-    updateProgressBar('mp-bar', currentUser.water / currentUser.metaAgua);
-    const gordura = somarMacro(currentUser.refeicoes, 'gordura');
-    const kcal = currentUser.refeicoes.reduce((soma, refeicao) => soma + calcularKcal(refeicao), 0);
-    $('meals-total').textContent = `${kcal} kcal • Gordura ${gordura}g / ${arredondar(currentUser.metaGordura)}g`;
-    renderMeals();
+    renderNutricao();
+    renderAgua();
 }
 
-function calcularKcal({ prot, carbo, gordura }) {
-    return Math.round(prot * 4 + carbo * 4 + gordura * 9);
+function dataPorExtenso() {
+    const texto = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '');
+    return texto[0].toUpperCase() + texto.slice(1);
 }
 
-/** Cria um elemento. O texto entra como texto puro, nunca como HTML. */
-function criar(tag, { classe, texto } = {}, ...filhos) {
-    const el = document.createElement(tag);
-    if (classe) el.className = classe;
-    if (texto !== undefined) el.textContent = texto;
-    el.append(...filhos);
-    return el;
-}
-
-function updateProgressBar(id, ratio) {
-    const pct = Math.min(ratio * 100, 100);
-    $(id).style.width = `${pct}%`;
-}
+// Tocar na missão leva para a aba onde ela se cumpre.
+const ABA_DA_MISSAO = ['nutricao', 'nutricao', 'agua', 'nutricao'];
 
 function renderQuestList() {
+    $('quests-status').textContent = `${currentUser.questStatus.filter(Boolean).length}/${MISSOES.length}`;
     $('quest-list').replaceChildren(...MISSOES.map((missao, i) => {
         const feita = currentUser.questStatus[i];
-        return criar('div', { classe: 'quest-item' },
-            criar('div', { classe: 'quest-content' },
-                criar('span', { texto: missao.nome }),
+        const botao = criar('button', { classe: `missao ${feita ? 'feita' : ''}`, dados: { aba: ABA_DA_MISSAO[i] } },
+            criar('span', {},
+                criar('b', { texto: missao.nome }),
                 criar('small', { texto: missao.detalhe(currentUser) }),
             ),
-            criar('span', {
-                classe: `quest-action ${feita ? 'completed' : ''}`,
-                texto: feita ? 'Concluída' : `+${missao.xp} XP`,
-            }),
+            feita ? criar('span', { classe: 'selo' }, icone('ok'), 'Feita')
+                : criar('span', { classe: 'num', texto: `+${missao.xp} XP` }),
         );
+        return criar('li', {}, botao);
     }));
 }
 
-function renderMeals() {
-    const meals = currentUser.refeicoes;
-    if (!meals.length) {
-        $('meals-list').replaceChildren(criar('div', { classe: 'empty-meals' },
-            criar('span', { texto: '🍽️' }),
-            criar('p', { texto: 'Nenhuma refeição registrada hoje.' }),
-            criar('small', { texto: 'Adicione macros para começar sua jornada.' }),
-        ));
+function linhaDeMacro(nome, total, meta) {
+    const passou = arredondar(total) > arredondar(meta);
+    const cheia = criar('i');
+    const barra = criar('div', { classe: 'barra' }, cheia);
+    encher(cheia, total / meta);
+    const linha = criar('div', { classe: 'macro' },
+        criar('div', { classe: 'lado' },
+            criar('span', { texto: nome }),
+            criar('span', { classe: 'num' },
+                criar('b', { texto: formatarNumero(total) }),
+                criar('small', { texto: ` / ${formatarNumero(meta)} g` }),
+            ),
+        ),
+        barra,
+    );
+    if (passou) {
+        // Passar da meta é informação, não alerta.
+        const marca = criar('span', { classe: 'marca-meta' });
+        marca.style.left = `${(meta / total) * 100}%`;
+        barra.append(marca);
+        linha.append(criar('small', { texto: `Meta batida, ${formatarNumero(total - meta)} g a mais. Sem problema.` }));
+    }
+    return linha;
+}
+
+function renderNutricao() {
+    const { refeicoes, metaProteina, metaCarbo, metaGordura } = currentUser;
+    const kcal = refeicoes.reduce((soma, refeicao) => soma + calcularKcal(refeicao), 0);
+    const metaKcal = calcularKcal({ prot: metaProteina, carbo: metaCarbo, gordura: metaGordura });
+    $('kcal-total').textContent = kcal.toLocaleString('pt-BR');
+    $('kcal-meta').textContent = `/ ${metaKcal.toLocaleString('pt-BR')} kcal`;
+    $('macros').replaceChildren(
+        linhaDeMacro('Proteína', somarMacro(refeicoes, 'prot'), metaProteina),
+        linhaDeMacro('Carbo', somarMacro(refeicoes, 'carbo'), metaCarbo),
+        linhaDeMacro('Gordura', somarMacro(refeicoes, 'gordura'), metaGordura),
+    );
+    if (!refeicoes.length) {
+        $('meals-list').replaceChildren(criar('li', { classe: 'linha', texto: 'Nenhuma refeição registrada hoje.' }));
         return;
     }
-    $('meals-list').replaceChildren(...meals.map((meal) => {
-        return criar('div', { classe: 'meal-card' },
-            criar('div', {},
-                criar('strong', { texto: meal.nome }),
-                criar('p', { texto: `P: ${meal.prot.toFixed(1)}g • C: ${meal.carbo.toFixed(1)}g • G: ${meal.gordura.toFixed(1)}g` }),
-            ),
-            criar('span', { texto: `${calcularKcal(meal)} kcal` }),
-        );
-    }));
+    $('meals-list').replaceChildren(...refeicoes.map((r) => criar('li', { classe: 'linha' },
+        criar('span', {},
+            criar('b', { texto: r.nome }),
+            criar('small', { texto: `P ${formatarNumero(r.prot)}  C ${formatarNumero(r.carbo)}  G ${formatarNumero(r.gordura)}` }),
+        ),
+        criar('span', { classe: 'num', texto: `${calcularKcal(r)} kcal` }),
+    )));
+}
+
+function renderAgua() {
+    const { water, metaAgua, goles } = currentUser;
+    const batida = bateuMeta(water, metaAgua);
+    $('agua-total').textContent = `${formatarNumero(water)} L`;
+    $('agua-meta').textContent = `de ${formatarNumero(metaAgua)} L`;
+    $('agua-falta').textContent = batida ? 'Meta de hoje batida.' : `Faltam ${formatarNumero(metaAgua - water)} L para a meta.`;
+    $('agua-nivel').style.transform = `scaleY(${Math.min(water / metaAgua, 1)})`;
+    $('btn-undo-water').hidden = !goles.length;
+    $('goles').replaceChildren(...(goles.length
+        ? [...goles].reverse().map((g) => criar('li', { classe: 'linha' },
+            criar('span', { classe: 'num', texto: g.hora }),
+            criar('b', { classe: 'num', texto: `${g.litros * 1000} ml` }),
+        ))
+        : [criar('li', { classe: 'linha', texto: 'Nada registrado ainda.' })]));
 }
 
 /** Salva o resultado de um registro, atualiza a tela e comemora só o XP que foi somado. */
-function aplicarRegistro({ usuario, concluidas }) {
+function aplicarRegistro({ usuario, concluidas }, mensagem) {
     const nivelAntes = currentUser.nivel;
     currentUser = usuario;
     DB.saveUser(currentUser);
     initDashboard();
     if (currentUser.nivel > nivelAntes) showLevelUp(currentUser.nivel);
-    if (concluidas.length) {
-        const total = concluidas.reduce((soma, missao) => soma + missao.ganho, 0);
-        const titulo = concluidas.length === 1 ? 'Missão concluída!' : `${concluidas.length} missões concluídas!`;
-        showReward(titulo, concluidas.map((missao) => missao.nome).join(' • '), total);
-    }
+    // Um aviso só, com uma linha por ganho.
+    const linhas = concluidas.map((missao) => `${missao.nome}: +${missao.ganho} XP`);
+    if (mensagem) linhas.unshift(mensagem);
+    if (linhas.length) showToast(linhas.join('\n'));
 }
 
 $('btn-add-meal').addEventListener('click', () => {
@@ -456,13 +498,21 @@ $('btn-save-meal').addEventListener('click', () => {
 
     const resultado = registrarRefeicao(currentUser, refeicao, diaLocal());
     $('meal-modal').close();
-    aplicarRegistro(resultado);
-    showToast(`+${resultado.ganho} XP por registrar refeição!`, '⚡');
+    aplicarRegistro(resultado, `Refeição salva: +${resultado.ganho} XP`);
 });
 
-$('btn-add-water').addEventListener('click', () => {
-    aplicarRegistro(registrarAgua(currentUser, 0.5, diaLocal()));
-    showToast('+0.5L adicionados à sua mana.', '💧');
+document.querySelectorAll('[data-litros]').forEach((botao) => {
+    botao.addEventListener('click', () => {
+        const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        aplicarRegistro(registrarAgua(currentUser, Number(botao.dataset.litros), diaLocal(), hora));
+    });
+});
+
+$('btn-undo-water').addEventListener('click', () => {
+    atualizarDia();
+    currentUser = desfazerAgua(currentUser);
+    DB.saveUser(currentUser);
+    initDashboard();
 });
 
 // O aviso fica dentro da janela: um toast apareceria atrás dela.
@@ -471,23 +521,12 @@ function showMealError(mensagem) {
 }
 
 function showLevelUp(level) {
-    $('levelup-message').textContent = `Você agora é Nível ${level}. Continue sua ascensão!`;
-    $('levelup-modal').showModal();
+    $('levelup-title').textContent = `Nível ${level}`;
+    if (!$('levelup-modal').open) $('levelup-modal').showModal();
     playPowerSound();
-    triggerPowerUpEffect();
-}
-
-function showReward(title, description, xp) {
-    $('reward-title').textContent = title;
-    $('reward-description').textContent = description;
-    $('reward-xp').textContent = `+${xp} XP`;
-    $('reward-modal').showModal();
-    playPowerSound();
-    triggerPowerUpEffect();
 }
 
 $('btn-close-levelup').addEventListener('click', () => $('levelup-modal').close());
-$('btn-close-reward').addEventListener('click', () => $('reward-modal').close());
 $('btn-open-settings').addEventListener('click', () => $('settings-modal').showModal());
 $('btn-close-settings').addEventListener('click', () => $('settings-modal').close());
 $('settings-modal').addEventListener('click', (e) => { if (e.target === $('settings-modal')) $('settings-modal').close(); });
@@ -501,7 +540,7 @@ $('btn-export').addEventListener('click', () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
     $('settings-modal').close();
-    showToast('Backup gerado. Guarde uma cópia fora do celular.', '💾');
+    showToast('Backup gerado. Guarde uma cópia fora do celular.');
 });
 
 // O mesmo seletor de arquivo serve à tela de entrada e aos ajustes.
@@ -513,7 +552,7 @@ $('import-file').addEventListener('change', async (e) => {
     const { erro, usuarios, exportadoEm } = lerBackup(await arquivo.text());
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
     if ($('settings-modal').open) $('settings-modal').close();
-    if (erro) return showToast(erro, '⚠️');
+    if (erro) return showToast(erro);
 
     const nomes = Object.keys(usuarios);
     const data = exportadoEm.split('-').reverse().join('/');
@@ -524,7 +563,7 @@ $('import-file').addEventListener('change', async (e) => {
     currentUser = null;
     if (nomes.length === 1 && usuarios[nomes[0]].onboardingCompleted) abrirPerfilSalvo(nomes[0]);
     else showScreen('login');
-    showToast('Backup restaurado!', '✅');
+    showToast('Backup restaurado!');
 });
 
 $('btn-logout').addEventListener('click', () => {
@@ -532,7 +571,7 @@ $('btn-logout').addEventListener('click', () => {
     currentUser = null;
     DB.setPerfilAberto(null);
     showScreen('login');
-    showToast('Escolha ou crie um perfil.', '👤');
+    showToast('Escolha ou crie um perfil.');
 });
 
 function playPowerSound() {
@@ -554,23 +593,6 @@ function playPowerSound() {
     }
 }
 
-function triggerPowerUpEffect() {
-    document.body.classList.add('power-up');
-    setTimeout(() => document.body.classList.remove('power-up'), 900);
-}
-
-function showToast(message, icon = '✅') {
-    const container = $('toast-container');
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.append(criar('span', { texto: icon }), criar('span', { texto: message }));
-    container.appendChild(toast);
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 400);
-    }, 2800);
-}
-
 function registerServiceWorker() {
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
@@ -584,8 +606,23 @@ function abrirPerfilSalvo(nome) {
     if (!salvo?.onboardingCompleted) return false;
     currentUser = salvo;
     entrarNoPainel();
+    // Treino em andamento volta direto para a lista de séries.
+    if (currentUser.treinoAtual) abrirTreino();
     return true;
 }
+
+/** Guarda uma mudança que não rende XP e redesenha. */
+function salvarMudanca(usuario) {
+    currentUser = usuario;
+    DB.saveUser(currentUser);
+    initDashboard();
+}
+
+iniciarTelaDeTreino({ usuario: () => currentUser, salvar: salvarMudanca, registrar: aplicarRegistro });
+
+document.querySelectorAll('dialog [data-fechar]').forEach((botao) => {
+    botao.addEventListener('click', () => botao.closest('dialog').close());
+});
 
 registerServiceWorker();
 if (!abrirPerfilSalvo(DB.getPerfilAberto())) showScreen('login');

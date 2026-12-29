@@ -5,8 +5,10 @@ import {
     bateuMeta,
     calcularMetas,
     contarStreak,
+    desfazerAgua,
     diaAnterior,
     diaLocal,
+    formatarNumero,
     getForma,
     getRank,
     getTitulo,
@@ -35,6 +37,11 @@ function novoUsuario(mudancas = {}) {
         streak: 0,
         ultimoDiaAtivo: null,
         water: 0,
+        goles: [],
+        plano: null,
+        treinoAtual: null,
+        treinos: [],
+        modelos: {},
         refeicoes: [],
         questStatus: [false, false, false, false],
         updatedAt: HOJE,
@@ -67,13 +74,40 @@ describe('streak', () => {
 
     test('dias seguidos somam, inclusive na virada do ano', () => {
         let u = novoUsuario();
-        for (const dia of ['2026-12-30', '2026-12-31', '2027-01-01']) u = contarStreak(u, dia);
+        for (const dia of ['2026-12-30', '2026-12-31', '2027-01-01']) u = contarStreak(virarDia(u, dia), dia);
         assert.equal(u.streak, 3);
     });
 
-    test('pular um dia recomeça em 1', () => {
-        const u = contarStreak(novoUsuario({ streak: 9, ultimoDiaAtivo: '2026-12-08' }), HOJE);
-        assert.equal(u.streak, 1);
+    // 10/12/2026 é quinta. Plano: segunda, terça, quinta e sexta.
+    const PLANO = { dias: [0, 1, 3, 4], divisao: 'superior_inferior' };
+    const comStreak = (ultimo, plano = PLANO) => novoUsuario({ plano, streak: 8, ultimoDiaAtivo: ultimo, updatedAt: ultimo });
+
+    test('descanso planejado conta, mesmo sem abrir o app', () => {
+        const u = virarDia(comStreak('2026-12-11'), '2026-12-14'); // sexta -> segunda
+        assert.equal(u.streak, 10);
+        assert.equal(contarStreak(u, '2026-12-14').streak, 11);
+    });
+
+    test('faltar em dia de treino corta pela metade, sem zerar', () => {
+        assert.equal(virarDia(comStreak('2026-12-10'), '2026-12-12').streak, 4); // faltou sexta
+    });
+
+    test('depois da falta, o descanso só volta a contar com um registro', () => {
+        assert.equal(virarDia(comStreak('2026-12-10'), '2026-12-14').streak, 4);
+    });
+
+    test('sumir por semanas zera', () => {
+        assert.equal(virarDia(comStreak('2026-12-10'), '2027-01-10').streak, 0);
+    });
+
+    test('abrir o app todo dia ou só no fim dá o mesmo resultado', () => {
+        let diario = comStreak('2026-12-10');
+        for (const dia of ['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']) diario = virarDia(diario, dia);
+        assert.equal(diario.streak, virarDia(comStreak('2026-12-10'), '2026-12-14').streak);
+    });
+
+    test('sem plano de treino, dia sem registro é falta', () => {
+        assert.equal(virarDia(comStreak('2026-12-10', null), '2026-12-12').streak, 4);
     });
 
     test('relógio que voltou não apaga o streak', () => {
@@ -107,13 +141,13 @@ describe('virada do dia', () => {
         assert.equal(u.updatedAt, '2026-12-11');
     });
 
-    test('depois de um dia inteiro sem registro o streak cai para 0', () => {
-        assert.equal(virarDia(novoUsuario(cheio), '2026-12-12').streak, 0);
+    test('depois de um dia inteiro sem registro o streak cai pela metade', () => {
+        assert.equal(virarDia(novoUsuario(cheio), '2026-12-12').streak, 2);
     });
 
     test('abrir o app sem registrar não segura o streak', () => {
         const aberto = virarDia(novoUsuario(cheio), '2026-12-11');
-        assert.equal(virarDia(aberto, '2026-12-12').streak, 0);
+        assert.equal(virarDia(aberto, '2026-12-12').streak, 2);
     });
 
     test('data salva no futuro não apaga as refeições', () => {
@@ -142,7 +176,7 @@ describe('registros', () => {
     test('primeira refeição paga 10 XP + 20 da missão de streak', () => {
         const r = registrarRefeicao(novoUsuario(), LANCHE, HOJE);
         assert.equal(r.ganho, 10);
-        assert.deepEqual(r.concluidas, [{ nome: 'Manter streak diário', ganho: 20 }]);
+        assert.deepEqual(r.concluidas, [{ nome: 'Manter a sequência', ganho: 20 }]);
         assert.equal(r.usuario.xpTotal, 30);
         assert.equal(r.usuario.streak, 1);
     });
@@ -160,10 +194,26 @@ describe('registros', () => {
     test('meta de água paga 15 XP uma única vez', () => {
         let u = novoUsuario({ water: 2.5 });
         let r = registrarAgua(u, 0.5, HOJE);
-        assert.deepEqual(r.concluidas, [{ nome: 'Hidratar o corpo', ganho: 15 }]);
+        assert.deepEqual(r.concluidas, [{ nome: 'Beber a água do dia', ganho: 15 }]);
         r = registrarAgua(r.usuario, 0.5, HOJE);
         assert.deepEqual(r.concluidas, []);
         assert.equal(r.usuario.xpTotal, 15);
+    });
+
+    test('água guarda cada registro, sem arredondar 250 ml', () => {
+        let u = registrarAgua(novoUsuario(), 0.25, HOJE, '08:00').usuario;
+        u = registrarAgua(u, 0.5, HOJE, '09:00').usuario;
+        assert.equal(u.water, 0.75);
+        assert.deepEqual(u.goles, [{ hora: '08:00', litros: 0.25 }, { hora: '09:00', litros: 0.5 }]);
+    });
+
+    test('desfazer água não tira XP nem deixa a missão pagar de novo', () => {
+        const cheia = registrarAgua(novoUsuario({ water: 2.5 }), 0.5, HOJE).usuario;
+        const desfeita = desfazerAgua(cheia);
+        assert.equal(desfeita.water, 2.5);
+        assert.equal(desfeita.xpTotal, 15);
+        assert.equal(registrarAgua(desfeita, 0.5, HOJE).usuario.xpTotal, 15);
+        assert.equal(desfazerAgua(desfeita), desfeita); // nada mais para desfazer
     });
 
     test('só água não conta para o streak', () => {
@@ -188,6 +238,10 @@ describe('macros e validação', () => {
     test('soma sem sobra de casas decimais', () => {
         assert.equal(somarMacro([{ prot: 0.1 }, { prot: 0.2 }], 'prot'), 0.3);
         assert.equal(arredondar(2.349), 2.3);
+    });
+
+    test('número na tela usa vírgula', () => {
+        assert.deepEqual([62.5, 3, 0.25, 0.1 + 0.2].map(formatarNumero), ['62,5', '3', '0,25', '0,3']);
     });
 
     test('a meta é batida quando a tela mostra valores iguais', () => {
@@ -215,6 +269,13 @@ describe('migração de perfis antigos', () => {
         assert.equal('proteinUnlocked' in u, false);
         assert.equal(u.ultimoDiaAtivo, HOJE);
         assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').usuario.streak, 2);
+    });
+
+    test('perfil sem registros de água ganha a lista vazia', () => {
+        const { goles, ...antigo } = novoUsuario({ water: 1.5 });
+        const u = migrarUsuario(antigo, HOJE);
+        assert.deepEqual(u.goles, []);
+        assert.equal(u.water, 1.5);
     });
 
     test('dia salvo em UTC à frente é trazido para hoje', () => {

@@ -1,0 +1,462 @@
+// Telas do treino: próximo treino, semana, divisão e registro de séries.
+// As regras ficam em treino.js; aqui só se desenha e se escuta o toque.
+import { diaLocal, formatarNumero } from './regras.js';
+import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
+import {
+    DIVISOES,
+    adicionarExercicio,
+    adicionarSerie,
+    ajustarSerie,
+    comecarTreino,
+    concluirSerie,
+    dadosDoExercicio,
+    desfazerSerie,
+    editarSerie,
+    exerciciosDisponiveis,
+    modeloDoTreino,
+    mudarDescanso,
+    proximoTreino,
+    resumoDoTreino,
+    salvarTreino,
+    semana,
+    sugerirDivisao,
+    tirarExercicio,
+    xpDoTreino,
+} from './treino.js';
+
+const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const DIAS_LONGOS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+
+// app.js entrega estas três: ler o perfil aberto, salvar uma mudança e salvar um registro que rende XP.
+let usuario;
+let salvar;
+let registrar;
+
+/** Exercício com peso não pode ser concluído sem carga; peso do corpo e os criados por você podem. */
+const precisaDeCarga = (nome) => !['corpo', 'livre'].includes(dadosDoExercicio(nome).equip);
+
+function carga({ kg, reps }, nome) {
+    if (kg) return `${formatarNumero(kg)} kg × ${reps}`;
+    return `${precisaDeCarga(nome) ? '? kg' : 'Corpo'} × ${reps}`;
+}
+
+/** Milissegundos -> '1:05' ou '1:02:03'. */
+function relogio(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    const duas = (n) => String(n).padStart(2, '0');
+    const horas = Math.floor(s / 3600);
+    const minutos = Math.floor(s / 60) % 60;
+    return horas ? `${horas}:${duas(minutos)}:${duas(s % 60)}` : `${minutos}:${duas(s % 60)}`;
+}
+
+const dataCurta = (dia) => dia.split('-').slice(1).reverse().join('/');
+
+// ---------- Escolha dos dias e da divisão (cadastro e ajuste) ----------
+
+/** Liga um conjunto de botões de dias e divisões a um rascunho de plano. */
+function criarEditorDePlano(caixa) {
+    let dias = [];
+    let divisao = null;
+    let escolheu = false; // depois que você escolhe uma divisão, mudar os dias não troca a escolha
+
+    function desenhar() {
+        const sugerida = dias.length ? sugerirDivisao(dias.length) : null;
+        if (!escolheu) divisao = sugerida;
+        const botoesDeDia = DIAS.map((nome, i) => {
+            const b = criar('button', { texto: nome, dados: { dia: i }, rotulo: DIAS_LONGOS[i] });
+            b.type = 'button';
+            b.setAttribute('aria-pressed', String(dias.includes(i)));
+            return b;
+        });
+        const opcoes = Object.entries(DIVISOES).map(([chave, d]) => {
+            const b = criar('button', { classe: 'opcao', dados: { divisao: chave } },
+                criar('strong', { texto: d.nome }),
+                criar('small', { texto: `${chave === sugerida ? 'Sugerida para você. ' : ''}${d.ciclo.length} treinos em rodízio.` }),
+            );
+            b.type = 'button';
+            b.setAttribute('aria-pressed', String(chave === divisao));
+            return b;
+        });
+        caixa.replaceChildren(
+            criar('div', { classe: 'dias' }, ...botoesDeDia),
+            criar('p', { classe: 'nota', texto: dias.length ? `${dias.length} ${dias.length === 1 ? 'dia' : 'dias'} de treino. Os outros são descanso planejado e mantêm sua sequência.` : 'Toque nos dias em que você costuma treinar.' }),
+            ...(dias.length ? [criar('div', { classe: 'opcoes' }, ...opcoes)] : []),
+        );
+    }
+
+    caixa.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.dia !== undefined) {
+            const dia = Number(b.dataset.dia);
+            dias = dias.includes(dia) ? dias.filter((d) => d !== dia) : [...dias, dia].sort();
+        } else {
+            divisao = b.dataset.divisao;
+            escolheu = true;
+        }
+        const seletor = b.dataset.dia !== undefined ? `[data-dia="${b.dataset.dia}"]` : `[data-divisao="${b.dataset.divisao}"]`;
+        desenhar();
+        caixa.querySelector(seletor)?.focus({ preventScroll: true });
+    });
+
+    return {
+        abrir(plano) {
+            dias = [...(plano?.dias ?? [])];
+            divisao = plano?.divisao ?? null;
+            escolheu = Boolean(plano) && plano.divisao !== sugerirDivisao(plano.dias.length);
+            desenhar();
+        },
+        ler: () => (dias.length ? { dias, divisao } : null),
+    };
+}
+
+export const planoDoCadastro = criarEditorDePlano($('plano-cadastro'));
+const planoDoAjuste = criarEditorDePlano($('plano-ajuste'));
+
+function abrirAjusteDePlano() {
+    planoDoAjuste.abrir(usuario().plano);
+    $('plano-modal').showModal();
+}
+
+$('btn-save-plan').addEventListener('click', () => {
+    const plano = planoDoAjuste.ler();
+    if (!plano) return showToast('Escolha ao menos um dia.');
+    $('plano-modal').close();
+    salvar({ ...usuario(), plano });
+    showToast('Semana atualizada.');
+});
+
+// ---------- Início ----------
+
+export function desenharInicio() {
+    const u = usuario();
+    const semPlano = !u.plano;
+    $('semana-bloco').hidden = semPlano;
+    $('treinos-bloco').hidden = semPlano;
+    desenharProximo(u);
+    desenharBarraDeAndamento();
+    if (semPlano) return;
+
+    const hoje = diaLocal();
+    $('divisao-text').textContent = `${DIVISOES[u.plano.divisao].nome}. Descanso planejado mantém a sequência.`;
+    const ICONES = { feito: 'ok', descanso: 'pausa' };
+    const FALAS = { feito: 'treino feito', descanso: 'descanso planejado', hoje: 'treino de hoje', passou: 'sem registro', treino: 'dia de treino' };
+    $('semana').replaceChildren(...semana(u, hoje).map((d, i) => criar('li', {
+        classe: `${d.estado} ${d.dia === hoje ? 'e-hoje' : ''}`,
+        rotulo: `${DIAS_LONGOS[i]}: ${d.nome ?? FALAS[d.estado]}`,
+    }, DIAS[i], icone(ICONES[d.estado] ?? 'halter'))));
+
+    $('treinos-lista').replaceChildren(...DIVISOES[u.plano.divisao].ciclo.map((nome) => {
+        const ultimo = u.treinos.findLast((t) => t.nome === nome);
+        const lista = modeloDoTreino(u, nome);
+        const detalhes = criar('details', {},
+            criar('summary', {},
+                criar('span', {}, nome, criar('small', { texto: `${lista.length} exercícios${ultimo ? `, último em ${dataCurta(ultimo.dia)}` : ''}` })),
+                icone('baixo'),
+            ),
+            criar('p', { texto: `${lista.map((e) => e.nome).join(', ')}.` }),
+        );
+        if (!u.treinoAtual) detalhes.append(criar('button', { classe: 'largo', texto: `Começar ${nome}`, dados: { comecar: nome } }));
+        return criar('li', {}, detalhes);
+    }));
+}
+
+function desenharProximo(u) {
+    const caixa = $('proximo-treino');
+    if (u.treinoAtual) {
+        caixa.replaceChildren(
+            criar('span', { texto: 'Em andamento' }),
+            criar('h2', { texto: u.treinoAtual.nome }),
+            criar('p', { texto: 'Toque na barra amarela para voltar ao treino.' }),
+        );
+        return;
+    }
+    if (!u.plano) {
+        caixa.replaceChildren(
+            criar('h2', { texto: 'Monte sua semana' }),
+            criar('p', { texto: 'Diga em que dias você treina e o app sugere a divisão.' }),
+            criar('button', { classe: 'principal', texto: 'Escolher dias de treino', dados: { ajustarPlano: '' } }),
+        );
+        return;
+    }
+    const { nome, dia, emDias } = proximoTreino(u, diaLocal());
+    const lista = modeloDoTreino(u, nome);
+    const segundos = lista.reduce((soma, e) => {
+        const { series, descanso } = dadosDoExercicio(e.nome);
+        return soma + (e.series ?? series) * (descanso + 40); // 40 s por série feita
+    }, 0);
+    const quando = ['Treino de hoje', 'Próximo treino, amanhã'][emDias] ?? `Próximo treino, ${DIAS_LONGOS[(new Date(`${dia}T12:00`).getDay() + 6) % 7]}`;
+    caixa.replaceChildren(
+        criar('span', { texto: quando }),
+        criar('h2', { texto: nome }),
+        criar('p', { texto: `${lista.length} exercícios, cerca de ${Math.max(5, Math.round(segundos / 300) * 5)} min.` }),
+        criar('button', { classe: 'principal', texto: emDias ? 'Treinar agora' : 'Começar treino', dados: { comecar: nome } }),
+    );
+}
+
+$('screen-dashboard').addEventListener('click', (e) => {
+    const alvo = e.target.closest('[data-comecar], [data-ajustar-plano]');
+    if (!alvo) return;
+    if (alvo.dataset.ajustarPlano !== undefined) return abrirAjusteDePlano();
+    salvar(comecarTreino(usuario(), alvo.dataset.comecar, Date.now(), diaLocal()));
+    abrirTreino();
+});
+
+// ---------- Treino em andamento ----------
+
+export function abrirTreino() {
+    desenharTreino();
+    showScreen('treino');
+    mostrarSerieAtual();
+}
+
+function mudar(novo) {
+    salvar(novo);
+    desenharTreino();
+}
+
+function desenharTreino() {
+    const { treinoAtual: t } = usuario();
+    if (!t) return;
+    $('treino-nome').textContent = t.nome;
+    $('exercicios').replaceChildren(...t.exercicios.map((e, i) => desenharExercicio(e, i, t.cursor)));
+    desenharDoca(t);
+    desenharFim(t);
+    bater();
+}
+
+function desenharExercicio(exercicio, i, cursor) {
+    const titulo = criar('div', { classe: 'lado' }, criar('h2', { texto: exercicio.nome }));
+    if (!exercicio.series.some((s) => s.feita)) {
+        titulo.append(criar('button', { classe: 'so-icone', dados: { acao: 'tirar', i }, rotulo: `Tirar ${exercicio.nome}` }, icone('x')));
+    }
+    const cabecalho = criar('div', { classe: 'serie cabeca' }, criar('span', { texto: 'Série' }), criar('span', { texto: 'Última vez' }), criar('span', { texto: 'Hoje' }), criar('span'));
+    const linhas = exercicio.series.flatMap((s, j) => {
+        const ativa = cursor?.[0] === i && cursor[1] === j;
+        const estado = s.feita ? 'feita, toque para corrigir' : ativa ? 'em edição' : 'toque para registrar';
+        const linha = criar('button', {
+            classe: `serie num ${s.feita ? 'feita' : ''} ${ativa ? 'ativa' : ''}`,
+            dados: { acao: 'editar', i, j },
+            rotulo: `Série ${j + 1}, ${estado}. ${s.antes ? `Última vez: ${carga(s.antes, exercicio.nome)}.` : ''} ${s.feita || ativa ? `Hoje: ${carga(s, exercicio.nome)}.` : ''}`,
+        },
+        criar('span', { texto: j + 1 }),
+        criar('span', { classe: 'antes', texto: s.antes ? carga(s.antes, exercicio.nome) : '-' }),
+        criar('span', { classe: 'hoje', texto: s.feita || ativa ? carga(s, exercicio.nome) : '' }),
+        s.feita ? icone('ok') : ativa ? '' : icone('mais'));
+        return ativa ? [linha, desenharEditor(exercicio, s)] : [linha];
+    });
+    return criar('section', { classe: 'exercicio' }, titulo, cabecalho, ...linhas,
+        criar('button', { classe: 'mais-serie', texto: 'Adicionar série', dados: { acao: 'serie', i } }));
+}
+
+function desenharEditor(exercicio, serie) {
+    const { passo } = dadosDoExercicio(exercicio.nome);
+    const ajuste = (campo, unidade, quanto, rotulo) => {
+        const entrada = criar('input', { dados: { campo }, rotulo });
+        entrada.inputMode = campo === 'kg' ? 'decimal' : 'numeric';
+        entrada.autocomplete = 'off';
+        entrada.value = formatarNumero(serie[campo]);
+        const botao = (sinal, nome, fala) => criar('button', { dados: { acao: 'mexer', campo, quanto: sinal * quanto }, rotulo: `${fala} ${formatarNumero(quanto)} ${unidade}` }, icone(nome));
+        return criar('div', { classe: 'ajuste' }, botao(-1, 'menos', 'Menos'), criar('label', {}, entrada, criar('span', { texto: unidade })), botao(1, 'mais', 'Mais'));
+    };
+    const rir = [0, 1, 2, 3, 4].map((valor) => {
+        const b = criar('button', { texto: valor === 4 ? '4+' : valor, dados: { acao: 'rir', valor }, rotulo: `RIR ${valor === 4 ? '4 ou mais' : valor}` });
+        b.setAttribute('aria-pressed', String(valor === serie.rir));
+        return b;
+    });
+    return criar('div', { classe: 'editor' },
+        criar('div', { classe: 'dupla' }, ajuste('kg', 'kg', passo, 'Carga em kg'), ajuste('reps', 'reps', 1, 'Repetições')),
+        criar('p', { classe: 'pergunta', texto: 'RIR: quantas ainda sairiam?' }),
+        criar('div', { classe: 'rir num' }, ...rir),
+    );
+}
+
+const serieAtual = () => {
+    const { cursor, exercicios } = usuario().treinoAtual;
+    return cursor && exercicios[cursor[0]].series[cursor[1]];
+};
+
+function desenharDoca(t) {
+    const serie = t.cursor && serieAtual();
+    $('btn-concluir').lastChild.textContent = serie ? `Concluir ${carga(serie, t.exercicios[t.cursor[0]].nome)}` : 'Finalizar treino';
+}
+
+/** Rola até a série em edição só quando ela está fora da vista. */
+function mostrarSerieAtual() {
+    const ativa = document.querySelector('.serie.ativa');
+    if (!ativa) return;
+    const topo = ativa.getBoundingClientRect().top;
+    const base = ativa.nextElementSibling.getBoundingClientRect().bottom;
+    if (topo > 110 && base < $('doca').getBoundingClientRect().top) return;
+    const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ativa.scrollIntoView({ block: 'center', behavior: calmo ? 'auto' : 'smooth' });
+}
+
+const ACOES = {
+    editar: (d) => mudar(editarSerie(usuario(), Number(d.i), Number(d.j))),
+    tirar: (d) => mudar(tirarExercicio(usuario(), Number(d.i))),
+    serie: (d) => mudar(adicionarSerie(usuario(), Number(d.i))),
+    rir: (d) => mudar(ajustarSerie(usuario(), { rir: Number(d.valor) })),
+    mexer: (d) => {
+        const minimo = d.campo === 'reps' ? 1 : 0;
+        const valor = Math.round((serieAtual()[d.campo] + Number(d.quanto)) * 100) / 100;
+        mudar(ajustarSerie(usuario(), { [d.campo]: Math.max(minimo, valor) }));
+    },
+};
+
+$('exercicios').addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-acao]');
+    if (!botao) return;
+    const dados = { ...botao.dataset };
+    ACOES[dados.acao](dados);
+    // A lista foi redesenhada: devolve o foco ao mesmo botão, para teclado e leitor de tela.
+    const seletor = Object.entries(dados).map(([k, v]) => `[data-${k}="${v}"]`).join('');
+    $('exercicios').querySelector(seletor)?.focus({ preventScroll: true });
+    if (dados.acao === 'editar' || dados.acao === 'serie') mostrarSerieAtual();
+});
+
+$('exercicios').addEventListener('focusin', (e) => { if (e.target.dataset.campo && e.target.tagName === 'INPUT') e.target.select(); });
+$('exercicios').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
+$('exercicios').addEventListener('change', (e) => {
+    const { campo } = e.target.dataset;
+    const texto = e.target.value.trim();
+    const valor = Number(texto.replace(',', '.'));
+    const valido = texto !== '' && Number.isFinite(valor) && valor >= (campo === 'reps' ? 1 : 0) && valor < 1000;
+    if (valido) salvar(ajustarSerie(usuario(), { [campo]: campo === 'reps' ? Math.round(valor) : Math.round(valor * 100) / 100 }));
+    // Atualiza só o que mudou: redesenhar tudo aqui engoliria o toque no botão Concluir.
+    const serie = serieAtual();
+    e.target.value = formatarNumero(serie[campo]);
+    const { treinoAtual: t } = usuario();
+    document.querySelector('.serie.ativa .hoje').textContent = carga(serie, t.exercicios[t.cursor[0]].nome);
+    desenharDoca(t);
+});
+
+$('btn-concluir').addEventListener('click', () => {
+    const { cursor, exercicios } = usuario().treinoAtual;
+    if (!cursor) return finalizar();
+    if (!serieAtual().kg && precisaDeCarga(exercicios[cursor[0]].nome)) {
+        mostrarSerieAtual();
+        document.querySelector('.editor input').focus({ preventScroll: true });
+        return showToast('Coloque a carga desta série.');
+    }
+    mudar(concluirSerie(usuario(), Date.now(), diaLocal()));
+    mostrarSerieAtual();
+});
+
+$('btn-desfazer').addEventListener('click', () => { mudar(desfazerSerie(usuario(), Date.now())); mostrarSerieAtual(); });
+$('btn-mais-15').addEventListener('click', () => mudar(mudarDescanso(usuario(), 15, Date.now())));
+$('btn-pular').addEventListener('click', () => mudar(mudarDescanso(usuario(), null)));
+$('btn-minimizar').addEventListener('click', () => { desenharInicio(); showScreen('dashboard'); });
+$('andamento').addEventListener('click', abrirTreino);
+
+// ---------- Relógio: usa o horário salvo, então continua certo se o app fechar ----------
+
+function bater() {
+    const t = usuario()?.treinoAtual;
+    if (!t) return;
+    const agora = Date.now();
+    if (t.descanso && agora >= t.descanso.fim) {
+        // A vibração é um extra: nem todo aparelho permite.
+        try { navigator.vibrate?.([200, 100, 200]); } catch { /* segue sem vibrar */ }
+        $('fala').textContent = 'Descanso terminou';
+        return mudar(mudarDescanso(usuario(), null));
+    }
+    const { feitas, total } = resumoDoTreino(t);
+    $('treino-info').textContent = `${relogio((t.fim ?? agora) - t.inicio)}, ${feitas}/${total} séries`;
+    $('descanso').hidden = !t.descanso;
+    $('btn-concluir').hidden = Boolean(t.descanso);
+    if (t.descanso) {
+        const falta = t.descanso.fim - agora;
+        $('tempo').textContent = relogio(falta);
+        encher($('tempo-barra'), falta / t.descanso.total);
+        const pode = Boolean(t.desfazer) && agora < t.desfazer.ate;
+        $('btn-desfazer').classList.toggle('sumiu', !pode);
+        $('btn-desfazer').disabled = !pode;
+    }
+    desenharBarraDeAndamento();
+}
+
+function desenharBarraDeAndamento() {
+    const t = usuario()?.treinoAtual;
+    $('andamento').hidden = !t;
+    if (!t) return;
+    const agora = Date.now();
+    $('andamento-nome').textContent = `Voltar: ${t.nome}`;
+    $('andamento-tempo').textContent = t.descanso ? `Descanso ${relogio(t.descanso.fim - agora)}` : relogio((t.fim ?? agora) - t.inicio);
+}
+
+setInterval(bater, 250);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) bater(); });
+
+// ---------- Biblioteca ----------
+
+function desenharBiblioteca() {
+    const u = usuario();
+    const busca = $('busca').value.trim();
+    const simples = (texto) => texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    const jaTem = u.treinoAtual.exercicios.map((e) => simples(e.nome));
+    const seus = u.treinos.flatMap((t) => t.exercicios.map((e) => e.nome));
+    const nomes = [...new Set([...exerciciosDisponiveis(u.equipamentos).map((e) => e.nome), ...seus])]
+        .filter((n) => !jaTem.includes(simples(n)));
+    const achados = nomes.filter((n) => simples(`${n} ${dadosDoExercicio(n).grupo}`).includes(simples(busca)));
+    const itens = achados.map((n) => criar('li', {}, criar('button', { dados: { exercicio: n } },
+        criar('span', {}, n, criar('small', { texto: dadosDoExercicio(n).grupo })), icone('mais'))));
+    const existe = [...nomes.map(simples), ...jaTem].includes(simples(busca));
+    if (busca && !existe) {
+        itens.push(criar('li', {}, criar('button', { dados: { exercicio: busca } }, criar('span', { texto: `Criar "${busca}"` }), icone('mais'))));
+    }
+    $('biblioteca').replaceChildren(...itens);
+}
+
+$('btn-add-exercicio').addEventListener('click', () => {
+    $('busca').value = '';
+    desenharBiblioteca();
+    $('biblioteca-modal').showModal();
+});
+$('busca').addEventListener('input', desenharBiblioteca);
+$('biblioteca').addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-exercicio]');
+    if (!botao) return;
+    $('biblioteca-modal').close();
+    mudar(adicionarExercicio(usuario(), botao.dataset.exercicio));
+    mostrarSerieAtual();
+});
+
+// ---------- Fim do treino ----------
+
+const mudarFim = (fim) => mudar({ ...usuario(), treinoAtual: { ...usuario().treinoAtual, fim, descanso: null } });
+
+function finalizar() {
+    const { feitas } = resumoDoTreino(usuario().treinoAtual);
+    if (feitas) return mudarFim(Date.now());
+    salvar({ ...usuario(), treinoAtual: null });
+    showScreen('dashboard');
+    showToast('Treino cancelado: nenhuma série registrada.');
+}
+
+function desenharFim(t) {
+    const janela = $('fim-modal');
+    if (!t.fim) { if (janela.open) janela.close(); return; }
+    const { feitas, volume } = resumoDoTreino(t);
+    $('fim-series').textContent = feitas;
+    $('fim-volume').textContent = volume.toLocaleString('pt-BR');
+    $('fim-tempo').textContent = relogio(t.fim - t.inicio);
+    const xp = xpDoTreino(usuario());
+    $('fim-xp').textContent = xp ? `Você ganha +${xp} XP.` : 'O XP de treino de hoje você já ganhou.';
+    if (!janela.open) janela.showModal();
+}
+
+$('btn-finalizar').addEventListener('click', finalizar);
+$('btn-reabrir').addEventListener('click', () => mudarFim(null));
+// No Android, o gesto de voltar fecha a janela: vale como "Voltar ao treino".
+$('fim-modal').addEventListener('cancel', (e) => { e.preventDefault(); mudarFim(null); });
+$('btn-salvar-treino').addEventListener('click', () => {
+    $('fim-modal').close();
+    const resultado = salvarTreino(usuario(), Date.now(), diaLocal());
+    showScreen('dashboard');
+    registrar(resultado, `Treino salvo${resultado.ganho ? `: +${resultado.ganho} XP` : '.'}`);
+});
+
+export function iniciarTelaDeTreino(ligacoes) {
+    ({ usuario, salvar, registrar } = ligacoes);
+}
