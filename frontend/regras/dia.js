@@ -1,5 +1,6 @@
 // O dia do jogo: virada, missões, refeições e água.
 import { formatarNumero } from './numeros.js';
+import { contarRefeicoes } from './nutricao.js';
 import { contarStreak, ehDescanso, fecharDias, somarXp } from './progresso.js';
 
 // ---------- Virada do dia ----------
@@ -17,6 +18,7 @@ export function virarDia(usuario, hoje) {
         // Antes de zerar, guarda o dia no histórico de comida e água.
         dias: teveRegistro ? [...usuario.dias, ontem] : usuario.dias,
         refeicoes: [],
+        refeicoesPagas: [],
         water: 0,
         goles: [],
         questStatus: missoesDoDia(),
@@ -53,7 +55,7 @@ export const MISSOES = [
         nome: 'Comer',
         detalhe: (u) => (u.modoMinimo ? 'Registrar 1 refeição' : `Registrar ${REFEICOES_DA_MISSAO} refeições`),
         xp: 15,
-        cumpriu: (u) => u.refeicoes.length >= (u.modoMinimo ? 1 : REFEICOES_DA_MISSAO),
+        cumpriu: (u) => contarRefeicoes(u.refeicoes) >= (u.modoMinimo ? 1 : REFEICOES_DA_MISSAO),
     },
     {
         id: 'hidratar',
@@ -97,15 +99,34 @@ export function pagarMissoes(usuario) {
 // ---------- Refeições e água ----------
 
 const XP_REFEICAO = 5;
-export const REFEICOES_COM_XP = 4; // por dia; as outras ficam registradas, sem XP
+const REFEICOES_COM_XP = 4; // por dia
 
-export function registrarRefeicao(usuario, refeicao, hoje) {
+/**
+ * Registra um ou mais alimentos numa refeição. O XP é da refeição, não do alimento: vem no primeiro.
+ * `refeicoesPagas` impede ganhar de novo ao apagar e registrar outra vez.
+ */
+export function registrarAlimentos(usuario, alimentos, refeicao, hoje) {
     const doDia = virarDia(usuario, hoje);
-    const comRefeicao = { ...doDia, refeicoes: [...doDia.refeicoes, refeicao] };
+    const { refeicoesPagas } = doDia;
+    const paga = !refeicoesPagas.includes(refeicao) && refeicoesPagas.length < REFEICOES_COM_XP;
+    const comAlimentos = {
+        ...doDia,
+        refeicoes: [...doDia.refeicoes, ...alimentos.map((a) => ({ ...a, refeicao }))],
+        refeicoesPagas: paga ? [...refeicoesPagas, refeicao] : refeicoesPagas,
+    };
     // O streak vem antes do XP para o bônus de hoje já valer.
-    const xpBase = doDia.refeicoes.length < REFEICOES_COM_XP ? XP_REFEICAO : 0;
-    const { usuario: comXp, ganho } = somarXp(contarStreak(comRefeicao, hoje), xpBase);
+    const { usuario: comXp, ganho } = somarXp(contarStreak(comAlimentos, hoje), paga ? XP_REFEICAO : 0);
     return { ganho, ...pagarMissoes(comXp) };
+}
+
+/** Troca um registro de hoje por outro, no mesmo lugar e na mesma refeição. */
+export function corrigirAlimento(usuario, registro, novo) {
+    return { ...usuario, refeicoes: usuario.refeicoes.map((r) => (r === registro ? { ...novo, refeicao: registro.refeicao } : r)) };
+}
+
+/** Tira registros de hoje. O XP já ganho fica. */
+export function tirarAlimentos(usuario, registros) {
+    return { ...usuario, refeicoes: usuario.refeicoes.filter((r) => !registros.includes(r)) };
 }
 
 export function registrarAgua(usuario, litros, hoje, hora = '') {

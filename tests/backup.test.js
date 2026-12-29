@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { buscarAlimentos, registroDaPorcao } from '../frontend/regras/alimentos.js';
 import { lerBackup, montarBackup } from '../frontend/regras/backup.js';
 import { comecarTreino, concluirSerie, salvarTreino } from '../frontend/regras/treino.js';
 import { HOJE, LANCHE, PLANO, novoPerfil, treinoSalvo } from './ajudantes.js';
@@ -21,6 +22,13 @@ test('aceita cadastro pela metade e perfil da versão antiga', () => {
     assert.ok(ler({ Teste: antigo }).usuarios);
 });
 
+test('leva os alimentos registrados e os criados', () => {
+    const registro = { ...registroDaPorcao(buscarAlimentos('arroz')[0], { medida: 'concha', quantidade: 1.5 }), refeicao: 'almoco' };
+    const criado = { id: 'meu-1', nome: 'Barrinha', prot: 10, carbo: 20, gordura: 5 };
+    const usuarios = { Teste: perfil({ refeicoes: [registro], meusAlimentos: [criado], refeicoesPagas: ['almoco'], dias: [{ dia: HOJE, water: 1, refeicoes: [registro] }] }) };
+    assert.deepEqual(ler(usuarios).usuarios, usuarios);
+});
+
 test('recusa arquivo que não é backup do app', () => {
     for (const texto of ['', 'oi', 'null', '[]', '{}', '{"app":"outro","versao":1,"usuarios":{}}']) {
         assert.ok(lerBackup(texto).erro, texto);
@@ -38,6 +46,8 @@ test('recusa backup vazio ou danificado', () => {
     for (const estrago of [
         { xp: '10' }, { streak: -1 }, { peso: undefined }, { updatedAt: 'ontem' },
         { refeicoes: null }, { refeicoes: [{ nome: 'X' }] }, { questStatus: [] }, { focos: ['orelha'] }, { equipamentos: 'Barra' }, { equipamentos: null },
+        { meusAlimentos: [{ nome: 'X' }] }, { refeicoes: [{ ...LANCHE, refeicao: 'ceia' }] },
+        { refeicoes: [{ ...LANCHE, medida: 'balde', quantidade: 1 }] }, { refeicoes: [{ ...LANCHE, medida: 'concha', quantidade: 0 }] },
         { modoMinimo: 'sim' }, { faltou: 1 }, { diaXpTreino: 7 }, { sugestaoPausadaAte: 'logo' }, { iniciante: 'sim' },
         { goles: [{ hora: '08:00', litros: 'x' }] },
         { dias: [{ dia: HOJE, water: 1, refeicoes: [{ nome: 'X' }] }] },

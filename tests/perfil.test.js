@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { registrarRefeicao } from '../frontend/regras/dia.js';
+import { registrarAlimentos } from '../frontend/regras/dia.js';
 import { criarPerfil, migrarPerfil, validarMedidas } from '../frontend/regras/perfil.js';
 import { rankDoUsuario } from '../frontend/regras/progresso.js';
 import { HOJE, LANCHE, PLANO, novoPerfil } from './ajudantes.js';
@@ -48,7 +48,16 @@ describe('perfil de versão anterior', () => {
         const { ultimoDiaAtivo, ...antigo } = novoPerfil({ streak: 1, refeicoes: [LANCHE] });
         const u = migrarPerfil(antigo, HOJE);
         assert.equal(u.ultimoDiaAtivo, HOJE);
-        assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').usuario.streak, 2);
+        assert.equal(registrarAlimentos(u, [LANCHE], 'cafe', '2026-12-11').usuario.streak, 2);
+    });
+
+    test('refeições de hoje, registradas antes da fase 9, contam uma a uma e não pagam de novo', () => {
+        const { refeicoesPagas, meusAlimentos, ...antigo } = novoPerfil({ refeicoes: [LANCHE, LANCHE] });
+        const u = migrarPerfil(antigo, HOJE);
+        assert.equal(u.refeicoesPagas.length, 2);
+        assert.deepEqual(u.meusAlimentos, []);
+        const r = registrarAlimentos(u, [LANCHE], 'jantar', HOJE);
+        assert.deepEqual(r.concluidas.map((m) => m.id), ['comer']); // 2 antigas + 1 nova
     });
 
     test('dia salvo em UTC à frente é trazido para hoje', () => {

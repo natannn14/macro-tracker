@@ -29,14 +29,27 @@ export function encher(el, fracao) {
     el.style.transform = `scaleX(${Math.max(0, Math.min(fracao, 1))})`;
 }
 
-/** Aviso curto no topo. Um novo toma o lugar do anterior. */
-export function avisar(mensagem) {
-    const aviso = criar('div', { classe: 'aviso', texto: mensagem });
+const TEMPO_DO_AVISO = 2800;
+const TEMPO_PARA_DESFAZER = 6000;
+
+/** Aviso curto no topo, com Desfazer quando `desfazer` é dado. Um novo toma o lugar do anterior. */
+export function avisar(mensagem, desfazer = null) {
+    const aviso = criar('div', { classe: 'aviso' }, criar('span', { texto: mensagem }));
+    if (desfazer) {
+        const botao = criar('button', { texto: 'Desfazer' });
+        botao.addEventListener('click', () => {
+            aviso.remove();
+            desfazer();
+        });
+        aviso.append(botao);
+    }
+    // Uma janela aberta cobre a página: as que registram várias coisas em seguida mostram o aviso dentro delas.
+    (document.querySelector('dialog[data-avisos][open]') ?? document.body).append($('toast-container'));
     $('toast-container').replaceChildren(aviso);
     setTimeout(() => {
         aviso.classList.add('saindo');
         setTimeout(() => aviso.remove(), 200);
-    }, 2800);
+    }, desfazer ? TEMPO_PARA_DESFAZER : TEMPO_DO_AVISO);
 }
 
 // ---------- Telas e janelas ----------

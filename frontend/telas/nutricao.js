@@ -1,130 +1,107 @@
-// Aba Nutrição.
+// Aba Nutrição: o dia, as refeições de sempre e os dias anteriores. Buscar e registrar fica em comida.js.
 import { usuario } from '../dados/estado.js';
-import { diaLocal } from '../regras/datas.js';
-import { REFEICOES_COM_XP, registrarRefeicao } from '../regras/dia.js';
-import { arredondar, formatarNumero } from '../regras/numeros.js';
-import { calcularKcal, somarMacro, validarRefeicao } from '../regras/nutricao.js';
+import { textoDaPorcao } from '../regras/alimentos.js';
+import { formatarNumero } from '../regras/numeros.js';
+import { REFEICOES, aproximar, calcularKcal, faixaDaMeta, refeicaoDaHora, refeicoesDeSempre, somarKcal, somarMacro } from '../regras/nutricao.js';
 import { $, criar, encher } from './base.js';
-import { registrar } from './comemoracao.js';
+import { abrirRegistro, comer, imagemDoAlimento } from './comida.js';
 import { dataCurta } from './formatos.js';
 
 const DIAS_NA_LISTA = 14;
-const CAMPOS_DE_MACRO = ['meal-prot', 'meal-carb', 'meal-fat'];
+const ESPACO_DEPOIS_DA_META = 1.25; // a barra continua depois da meta: passar dela não é o fim
 
-const somarKcal = (refeicoes) => refeicoes.reduce((soma, r) => soma + calcularKcal(r), 0);
-
-function linhaDeMacro(nome, total, meta) {
-    const passou = arredondar(total) > arredondar(meta);
-    const cheia = criar('i');
-    const barra = criar('div', { classe: 'barra' }, cheia);
-    encher(cheia, total / meta);
-    const linha = criar('div', { classe: 'macro' },
-        criar('div', { classe: 'lado' },
-            criar('span', { texto: nome }),
-            criar('span', { classe: 'num' },
-                criar('b', { texto: formatarNumero(total) }),
-                criar('small', { texto: ` / ${formatarNumero(meta)} g` }),
-            ),
-        ),
-        barra,
-    );
-    if (passou) {
-        // Passar da meta é informação, não alerta.
-        const marca = criar('span', { classe: 'marca-meta' });
-        marca.style.left = `${(meta / total) * 100}%`;
-        barra.append(marca);
-        linha.append(criar('small', { texto: `Meta batida, ${formatarNumero(total - meta)} g a mais. Sem problema.` }));
-    }
-    return linha;
-}
+const kcalAproximada = (registros) => `${aproximar(somarKcal(registros)).toLocaleString('pt-BR')} kcal`;
 
 export function desenharNutricao() {
     const { refeicoes, metaProteina, metaCarbo, metaGordura } = usuario();
-    const kcal = somarKcal(refeicoes);
-    const metaKcal = calcularKcal({ prot: metaProteina, carbo: metaCarbo, gordura: metaGordura });
-    $('kcal-total').textContent = kcal.toLocaleString('pt-BR');
-    $('kcal-meta').textContent = `/ ${metaKcal.toLocaleString('pt-BR')} kcal`;
+    const [min, max] = faixaDaMeta(calcularKcal({ prot: metaProteina, carbo: metaCarbo, gordura: metaGordura }), 50);
+    $('kcal-total').textContent = aproximar(somarKcal(refeicoes)).toLocaleString('pt-BR');
+    $('kcal-meta').textContent = `kcal, de ${min.toLocaleString('pt-BR')} a ${max.toLocaleString('pt-BR')}`;
     $('macros').replaceChildren(
         linhaDeMacro('Proteína', somarMacro(refeicoes, 'prot'), metaProteina),
         linhaDeMacro('Carbo', somarMacro(refeicoes, 'carbo'), metaCarbo),
         linhaDeMacro('Gordura', somarMacro(refeicoes, 'gordura'), metaGordura),
     );
+    desenharDeSempre();
+    desenharHoje(refeicoes);
     desenharDiasAnteriores();
+}
+
+function linhaDeMacro(nome, total, meta) {
+    const [min, max] = faixaDaMeta(meta);
+    const fim = Math.max(meta * ESPACO_DEPOIS_DA_META, total);
+    const faixa = criar('span', { classe: 'meta' });
+    faixa.style.left = `${(min / fim) * 100}%`;
+    faixa.style.width = `${((max - min) / fim) * 100}%`;
+    const cheia = criar('i');
+    encher(cheia, total / fim);
+    return criar('div', { classe: 'macro' },
+        criar('div', { classe: 'lado' },
+            criar('span', { texto: nome }),
+            criar('span', { classe: 'num' }, criar('b', { texto: Math.round(total) }), criar('small', { texto: ` de ${min} a ${max} g` })),
+        ),
+        criar('div', { classe: 'barra' }, cheia, faixa),
+    );
+}
+
+// ---------- De sempre ----------
+
+function desenharDeSempre() {
+    const refeicao = refeicaoDaHora(new Date().getHours());
+    const grupos = refeicoesDeSempre(usuario(), refeicao);
+    $('sempre-bloco').hidden = !grupos.length;
+    $('sempre-text').textContent = `O que você costuma comer: ${REFEICOES[refeicao].nome.toLowerCase()}. Um toque e está registrado.`;
+    $('sempre-lista').replaceChildren(...grupos.map((registros) => {
+        const nomes = registros.map((r) => r.nome).join(', ');
+        const botao = criar('button', { rotulo: `Registrar ${nomes}` },
+            imagemDoAlimento(registros.length > 2 ? 'prato' : registros[0].icone),
+            criar('span', {}, nomes, criar('small', { texto: kcalAproximada(registros) })),
+            criar('span', { classe: 'num', texto: '+' }),
+        );
+        botao.addEventListener('click', () => comer(registros, refeicao, registros.length > 1 ? 'Refeição registrada' : `${nomes} registrado`));
+        return botao;
+    }));
+}
+
+// ---------- Hoje ----------
+
+const detalhe = (r) => (r.medida ? textoDaPorcao(r) : `P ${formatarNumero(r.prot)}  C ${formatarNumero(r.carbo)}  G ${formatarNumero(r.gordura)}`);
+
+function desenharHoje(refeicoes) {
     if (!refeicoes.length) {
-        $('meals-list').replaceChildren(criar('li', { classe: 'linha', texto: 'Nenhuma refeição registrada hoje.' }));
+        $('refeicoes-hoje').replaceChildren(criar('p', { texto: 'Nada registrado ainda.' }));
         return;
     }
-    $('meals-list').replaceChildren(...refeicoes.map((r) => criar('li', { classe: 'linha' },
-        criar('span', {},
-            criar('b', { texto: r.nome }),
-            criar('small', { texto: `P ${formatarNumero(r.prot)}  C ${formatarNumero(r.carbo)}  G ${formatarNumero(r.gordura)}` }),
-        ),
-        criar('span', { classe: 'num', texto: `${calcularKcal(r)} kcal` }),
+    // Registro antigo não diz a refeição: fica num grupo próprio.
+    const grupos = [...Object.entries(REFEICOES).map(([chave, { nome }]) => [nome, refeicoes.filter((r) => r.refeicao === chave)]),
+        ['Outros', refeicoes.filter((r) => !r.refeicao)]].filter(([, registros]) => registros.length);
+    $('refeicoes-hoje').replaceChildren(...grupos.map(([nome, registros]) => criar('div', { classe: 'refeicao' },
+        criar('div', { classe: 'lado' }, criar('h3', { texto: nome }), criar('span', { classe: 'num', texto: kcalAproximada(registros) })),
+        criar('ul', { classe: 'lista' }, ...registros.map((r) => {
+            const botao = criar('button', { classe: 'linha-botao' },
+                imagemDoAlimento(r.icone),
+                criar('span', {}, criar('b', { texto: r.nome }), criar('small', { texto: detalhe(r) })),
+                criar('span', { classe: 'num', texto: kcalAproximada([r]) }),
+            );
+            botao.addEventListener('click', () => abrirRegistro(r));
+            return criar('li', {}, botao);
+        })),
     )));
 }
+
+// ---------- Dias anteriores ----------
 
 function desenharDiasAnteriores() {
     const dias = usuario().dias.slice(-DIAS_NA_LISTA).reverse();
     $('dias-bloco').hidden = !dias.length;
-    $('dias-lista').replaceChildren(...dias.map(({ dia, refeicoes, water }) => {
-        const kcal = somarKcal(refeicoes);
-        return criar('li', {}, criar('details', {},
-            criar('summary', {},
-                criar('span', {}, dataCurta(dia), criar('small', { texto: `Proteína ${formatarNumero(somarMacro(refeicoes, 'prot'))} g, água ${formatarNumero(water)} L` })),
-                criar('span', { classe: 'num', texto: `${kcal.toLocaleString('pt-BR')} kcal` }),
-            ),
-            ...(refeicoes.length ? refeicoes.map((r) => criar('div', { classe: 'feito-linha' },
-                criar('b', { texto: r.nome }),
-                criar('span', { classe: 'num', texto: `${calcularKcal(r)} kcal` }),
-            )) : [criar('p', { texto: 'Só água neste dia.' })]),
-        ));
-    }));
-}
-
-// ---------- Registrar refeição ----------
-
-$('btn-add-meal').addEventListener('click', () => {
-    ['meal-name', ...CAMPOS_DE_MACRO].forEach((id) => { $(id).value = ''; });
-    $('preview-cal').textContent = '0 kcal';
-    mostrarErro('');
-    $('meal-modal').showModal();
-});
-
-CAMPOS_DE_MACRO.forEach((id) => {
-    $(id).addEventListener('input', () => {
-        const kcal = calcularKcal({
-            prot: Number($('meal-prot').value),
-            carbo: Number($('meal-carb').value),
-            gordura: Number($('meal-fat').value),
-        });
-        $('preview-cal').textContent = `${kcal} kcal`;
-    });
-});
-
-/** Campo vazio vale 0; texto que não é número vira NaN e é recusado na validação. */
-function lerMacro(id) {
-    const campo = $(id);
-    if (campo.validity.badInput) return NaN;
-    return campo.value === '' ? 0 : Number(campo.value);
-}
-
-$('btn-save-meal').addEventListener('click', () => {
-    const { erro, refeicao } = validarRefeicao({
-        nome: $('meal-name').value,
-        prot: lerMacro('meal-prot'),
-        carbo: lerMacro('meal-carb'),
-        gordura: lerMacro('meal-fat'),
-    });
-    if (erro) return mostrarErro(erro);
-
-    const resultado = registrarRefeicao(usuario(), refeicao, diaLocal());
-    $('meal-modal').close();
-    registrar(resultado, resultado.ganho
-        ? `Refeição salva: +${resultado.ganho} XP`
-        : `Refeição salva. O XP de refeição vai até a ${REFEICOES_COM_XP}ª do dia.`);
-});
-
-// O aviso fica dentro da janela: um aviso comum apareceria atrás dela.
-function mostrarErro(mensagem) {
-    $('meal-error').textContent = mensagem;
+    $('dias-lista').replaceChildren(...dias.map(({ dia, refeicoes, water }) => criar('li', {}, criar('details', {},
+        criar('summary', {},
+            criar('span', {}, dataCurta(dia), criar('small', { texto: `Proteína ${Math.round(somarMacro(refeicoes, 'prot'))} g, água ${formatarNumero(water)} L` })),
+            criar('span', { classe: 'num', texto: kcalAproximada(refeicoes) }),
+        ),
+        ...(refeicoes.length ? refeicoes.map((r) => criar('div', { classe: 'feito-linha' },
+            criar('b', { texto: r.nome }),
+            criar('span', { classe: 'num', texto: r.medida ? `${textoDaPorcao(r)}, ${kcalAproximada([r])}` : kcalAproximada([r]) }),
+        )) : [criar('p', { texto: 'Só água neste dia.' })]),
+    ))));
 }

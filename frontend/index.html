@@ -30,6 +30,7 @@
     <symbol id="desf" viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M5 9h9a5 5 0 010 11h-4"/></symbol>
     <symbol id="gota" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></symbol>
     <symbol id="prato" viewBox="0 0 24 24"><path d="M6 3v18M3 3v5h6V3M17 21V3c-3 2-4 6-3 10h3"/></symbol>
+    <symbol id="lupa" viewBox="0 0 24 24"><path d="M16 10a6 6 0 11-12 0 6 6 0 0112 0zM15 15l6 6"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
 </defs></svg>
 
@@ -178,17 +179,28 @@
             <div class="aba" id="aba-nutricao">
                 <div class="miolo">
                     <h1 class="titulo">Nutrição</h1>
+                    <p>Hoje, cerca de</p>
                     <p><span class="num total" id="kcal-total"></span> <span class="num" id="kcal-meta"></span></p>
-                    <section class="bloco" id="macros"></section>
+                    <button id="btn-comi"><svg class="i" aria-hidden="true"><use href="#lupa"/></svg>O que você comeu?</button>
+                    <button id="btn-fora" class="largo">Comi fora</button>
                     <section class="bloco">
-                        <h2>Refeições de hoje</h2>
-                        <ul class="lista" id="meals-list"></ul>
-                        <button id="btn-add-meal" class="principal">Registrar refeição</button>
+                        <div id="macros"></div>
+                        <p class="nota">A parte listrada é a sua meta. Qualquer ponto dentro dela está ótimo, e passar também conta.</p>
+                    </section>
+                    <section class="bloco" id="sempre-bloco">
+                        <h2>De sempre</h2>
+                        <p id="sempre-text"></p>
+                        <div class="cartoes" id="sempre-lista"></div>
+                    </section>
+                    <section class="bloco">
+                        <h2>Hoje</h2>
+                        <div id="refeicoes-hoje"></div>
                     </section>
                     <section class="bloco" id="dias-bloco">
                         <h2>Dias anteriores</h2>
                         <ul class="lista" id="dias-lista"></ul>
                     </section>
+                    <p class="nota fontes">Nutrientes: TACO, 4ª ed. (NEPA/UNICAMP, 2011) e USDA FoodData Central. Medidas caseiras: IBGE, POF 2008-2009.</p>
                 </div>
             </div>
 
@@ -294,19 +306,55 @@
         </footer>
     </section>
 
-    <dialog id="meal-modal" data-fecha-fora aria-labelledby="meal-title">
-        <div class="lado"><h2 id="meal-title">Refeição</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+    <dialog id="comida-modal" data-avisos aria-labelledby="comida-title">
+        <div class="lado"><h2 id="comida-title">O que você comeu?</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <div class="fileira" id="comida-refeicao" role="group" aria-label="Refeição"></div>
+        <label class="campo">Alimento
+            <input type="search" id="comida-busca" autocomplete="off" maxlength="60" placeholder="Ex.: 2 colheres de arroz">
+        </label>
+        <p class="nota" id="comida-total" role="status"></p>
+        <ul class="lista" id="comida-lista"></ul>
+        <div class="resumo" id="comida-resumo"><p id="comida-resumo-text"></p><button class="principal" data-fechar>Pronto</button></div>
+    </dialog>
+
+    <dialog id="porcao-modal" aria-labelledby="porcao-title">
+        <div class="lado"><span id="porcao-figura"></span><h2 id="porcao-title"></h2><button data-fechar class="so-icone" aria-label="Voltar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p class="nota" id="porcao-tabela"></p>
+        <div id="porcao-desenho" aria-hidden="true"></div>
+        <div class="fileira" id="porcao-medidas" role="group" aria-label="Medida"></div>
+        <div class="ajuste">
+            <button id="btn-porcao-menos" aria-label="Menos"><svg class="i" aria-hidden="true"><use href="#menos"/></svg></button>
+            <p aria-live="polite"><b class="num" id="porcao-quantidade"></b><span id="porcao-medida"></span></p>
+            <button id="btn-porcao-mais" aria-label="Mais"><svg class="i" aria-hidden="true"><use href="#mais"/></svg></button>
+        </div>
+        <div id="porcao-conta"></div>
+        <p class="nota" id="porcao-dica"></p>
+        <div class="pilha">
+            <button id="btn-porcao-salvar" class="principal"></button>
+            <button id="btn-porcao-tirar">Tirar do dia</button>
+        </div>
+    </dialog>
+
+    <dialog id="fora-modal" data-fecha-fora aria-labelledby="fora-title">
+        <div class="lado"><h2 id="fora-title">Comi fora</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p>Escolha o mais parecido. É só uma estimativa.</p>
+        <div class="fileira" id="fora-tamanho" role="group" aria-label="Tamanho"></div>
+        <ul class="lista" id="fora-lista"></ul>
+    </dialog>
+
+    <dialog id="rotulo-modal" aria-labelledby="rotulo-title">
+        <div class="lado"><h2 id="rotulo-title">Criar alimento</h2><button data-fechar class="so-icone" aria-label="Voltar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <p>Copie do rótulo, por porção. Depois ele aparece na busca.</p>
         <label class="campo">Nome
-            <input type="text" id="meal-name" autocomplete="off" maxlength="40">
+            <input type="text" id="rotulo-nome" autocomplete="off" maxlength="40">
         </label>
         <div class="tres">
-            <label class="campo">Proteína (g)<input type="number" inputmode="decimal" id="meal-prot" min="0" step="0.1"></label>
-            <label class="campo">Carbo (g)<input type="number" inputmode="decimal" id="meal-carb" min="0" step="0.1"></label>
-            <label class="campo">Gordura (g)<input type="number" inputmode="decimal" id="meal-fat" min="0" step="0.1"></label>
+            <label class="campo">Proteína (g)<input type="number" inputmode="decimal" id="rotulo-prot" min="0" step="0.1"></label>
+            <label class="campo">Carbo (g)<input type="number" inputmode="decimal" id="rotulo-carbo" min="0" step="0.1"></label>
+            <label class="campo">Gordura (g)<input type="number" inputmode="decimal" id="rotulo-gordura" min="0" step="0.1"></label>
         </div>
-        <p class="num previa" id="preview-cal"></p>
-        <p id="meal-error" class="erro" role="alert"></p>
-        <button id="btn-save-meal" class="principal">Salvar refeição</button>
+        <p id="rotulo-erro" class="erro" role="alert"></p>
+        <button id="btn-rotulo-salvar" class="principal">Usar</button>
     </dialog>
 
     <dialog id="plano-modal" aria-labelledby="plano-title">

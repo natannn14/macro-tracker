@@ -1,5 +1,7 @@
 // Backup em arquivo: montar e conferir antes de restaurar.
+import { MEDIDAS } from './alimentos.js';
 import { MISSOES } from './dia.js';
+import { REFEICOES } from './nutricao.js';
 import { DIVISOES, FOCOS } from './planos.js';
 import { posicaoDoRank } from './progresso.js';
 
@@ -21,7 +23,11 @@ const ehListaDe = (teste) => (valor) => Array.isArray(valor) && valor.every(test
 const opcional = (teste) => (valor) => valor === undefined || teste(valor);
 const ouNulo = (teste) => (valor) => valor === null || teste(valor);
 
-const ehRefeicao = (r) => ehObjeto(r) && ehTexto(r.nome) && [r.prot, r.carbo, r.gordura].every(ehNumero);
+const temMacros = (a) => ehObjeto(a) && ehTexto(a.nome) && [a.prot, a.carbo, a.gordura].every(ehNumero);
+const ehRefeicao = (r) => temMacros(r) && opcional(ehNumero)(r.kcal) && opcional(ehTexto)(r.icone)
+    && opcional((chave) => Object.hasOwn(REFEICOES, chave))(r.refeicao)
+    && ((r.medida === undefined && r.quantidade === undefined) || (Object.hasOwn(MEDIDAS, r.medida) && ehNumero(r.quantidade) && r.quantidade > 0));
+const ehAlimentoCriado = (a) => temMacros(a) && ehTexto(a.id);
 const ehGole = (g) => ehObjeto(g) && ehTexto(g.hora) && ehNumero(g.litros);
 const ehDiaAnterior = (d) => ehObjeto(d) && ehDia(d.dia) && ehNumero(d.water) && ehListaDe(ehRefeicao)(d.refeicoes);
 const ehSerie = (s) => ehObjeto(s) && [s.kg, s.reps, s.rir].every(ehNumero);
@@ -47,6 +53,8 @@ const CAMPOS = {
     updatedAt: ehDia,
     questStatus: (q) => Array.isArray(q) && q.length === MISSOES.length,
     refeicoes: ehListaDe(ehRefeicao),
+    refeicoesPagas: opcional(ehListaDe(ehTexto)),
+    meusAlimentos: opcional(ehListaDe(ehAlimentoCriado)),
     ultimoDiaAtivo: opcional(ouNulo(ehDia)),
     capitulos: opcional(ehNumero),
     rankMinimo: opcional((r) => posicaoDoRank(r) >= 0),

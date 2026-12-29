@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
     MISSOES,
+    corrigirAlimento,
     desfazerAgua,
     mudarModoMinimo,
     registrarAgua,
-    registrarRefeicao,
+    registrarAlimentos,
+    tirarAlimentos,
     virarDia,
 } from '../frontend/regras/dia.js';
 import { HOJE, LANCHE, novoPerfil } from './ajudantes.js';
+
+const comer = (u, refeicao = 'cafe', dia = HOJE) => registrarAlimentos(u, [LANCHE], refeicao, dia);
 
 describe('virada do dia', () => {
     const cheio = {
@@ -57,13 +61,13 @@ describe('virada do dia', () => {
 });
 
 describe('registros', () => {
-    const registrarTres = (u) => [1, 2, 3].reduce((x) => registrarRefeicao(x, LANCHE, HOJE).usuario, u);
+    const registrarTres = (u) => ['cafe', 'almoco', 'jantar'].reduce((x, refeicao) => comer(x, refeicao).usuario, u);
 
     test('refeição paga 5 XP e a terceira cumpre a missão de comer', () => {
-        let r = registrarRefeicao(novoPerfil(), LANCHE, HOJE);
+        let r = comer(novoPerfil());
         assert.equal(r.ganho, 5);
         assert.deepEqual(r.concluidas, []);
-        r = registrarRefeicao(registrarRefeicao(r.usuario, LANCHE, HOJE).usuario, LANCHE, HOJE);
+        r = comer(comer(r.usuario, 'almoco').usuario, 'jantar');
         assert.deepEqual(r.concluidas, [{ id: 'comer', nome: 'Comer', ganho: 15 }]);
         assert.equal(r.usuario.xpTotal, 30);
         assert.equal(r.usuario.streak, 1);
@@ -71,29 +75,40 @@ describe('registros', () => {
 
     test('todo XP anunciado é somado, já com o bônus de hoje', () => {
         const u = novoPerfil({ streak: 6, ultimoDiaAtivo: '2026-12-09', modoMinimo: true });
-        const r = registrarRefeicao(u, LANCHE, HOJE);
+        const r = comer(u);
         const anunciado = r.ganho + r.concluidas.reduce((soma, m) => soma + m.ganho, 0);
         assert.equal(r.usuario.xpTotal, anunciado);
         assert.equal(r.usuario.streak, 7);
         assert.equal(r.ganho, 6); // 5 x 1.25: o bônus do 7º dia já vale hoje
     });
 
-    test('só as 4 primeiras refeições do dia pagam, mas todas ficam registradas', () => {
-        let u = novoPerfil();
-        const ganhos = [];
-        for (let n = 0; n < 5; n++) {
-            const r = registrarRefeicao(u, LANCHE, HOJE);
-            ganhos.push(r.ganho);
-            u = r.usuario;
-        }
-        assert.deepEqual(ganhos, [5, 5, 5, 5, 0]);
-        assert.equal(u.refeicoes.length, 5);
-        assert.equal(registrarRefeicao(u, LANCHE, '2026-12-11').ganho, 5);
+    test('o XP é da refeição: outro alimento na mesma não paga de novo', () => {
+        const u = comer(novoPerfil(), 'almoco').usuario;
+        const r = registrarAlimentos(u, [LANCHE, LANCHE], 'almoco', HOJE);
+        assert.equal(r.ganho, 0);
+        assert.equal(r.usuario.refeicoes.length, 3);
+        assert.deepEqual(r.concluidas, []); // três alimentos, uma refeição só
+        assert.equal(comer(r.usuario, 'jantar').ganho, 5);
+        assert.equal(comer(r.usuario, 'almoco', '2026-12-11').ganho, 5);
+    });
+
+    test('apagar e registrar outra vez não paga de novo, nem tira o que já foi ganho', () => {
+        const u = registrarTres(novoPerfil());
+        const vazio = tirarAlimentos(u, u.refeicoes);
+        assert.deepEqual(vazio.refeicoes, []);
+        assert.equal(vazio.xpTotal, u.xpTotal);
+        assert.equal(registrarTres(vazio).xpTotal, u.xpTotal);
+    });
+
+    test('corrigir troca só aquele registro e mantém a refeição', () => {
+        const u = registrarTres(novoPerfil());
+        const novo = corrigirAlimento(u, u.refeicoes[1], { ...LANCHE, nome: 'Arroz' });
+        assert.deepEqual(novo.refeicoes.map((r) => [r.nome, r.refeicao]), [['Lanche', 'cafe'], ['Arroz', 'almoco'], ['Lanche', 'jantar']]);
     });
 
     test('passar da meta de comida paga igual', () => {
         const exagero = { nome: 'Rodízio', prot: 300, carbo: 900, gordura: 200 };
-        assert.equal(registrarRefeicao(novoPerfil(), exagero, HOJE).ganho, 5);
+        assert.equal(registrarAlimentos(novoPerfil(), [exagero], 'almoco', HOJE).ganho, 5);
     });
 
     test('as missões de um dia completo somam 55', () => {
@@ -128,7 +143,7 @@ describe('registros', () => {
     });
 
     test('hoje tô cansado: pede menos, paga o mesmo e volta ao normal amanhã', () => {
-        const u = registrarAgua(registrarRefeicao(novoPerfil(), LANCHE, HOJE).usuario, 0.5, HOJE).usuario;
+        const u = registrarAgua(comer(novoPerfil()).usuario, 0.5, HOJE).usuario;
         const r = mudarModoMinimo(u, true, HOJE);
         assert.deepEqual(r.concluidas.map((m) => [m.id, m.ganho]), [['comer', 15], ['hidratar', 15]]);
         assert.deepEqual(mudarModoMinimo(r.usuario, false, HOJE).usuario.questStatus, r.usuario.questStatus);
@@ -156,15 +171,15 @@ describe('registros', () => {
     });
 
     test('registrar com o app aberto desde ontem cai no dia novo', () => {
-        const ontem = registrarRefeicao(novoPerfil(), LANCHE, HOJE).usuario;
-        const { usuario } = registrarRefeicao(ontem, { ...LANCHE, nome: 'Café' }, '2026-12-11');
+        const ontem = comer(novoPerfil()).usuario;
+        const { usuario } = registrarAlimentos(ontem, [{ ...LANCHE, nome: 'Café' }], 'cafe', '2026-12-11');
         assert.deepEqual(usuario.refeicoes.map((r) => r.nome), ['Café']);
         assert.equal(usuario.streak, 2);
     });
 
     test('não altera o usuário recebido', () => {
         const u = novoPerfil();
-        registrarRefeicao(u, LANCHE, HOJE);
+        comer(u);
         assert.deepEqual(u, novoPerfil());
     });
 });

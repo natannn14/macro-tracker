@@ -260,7 +260,6 @@ button:active { transform: translateY(2px); }
 
 .barra { position: relative; height: 12px; overflow: hidden; border: var(--traco); background: var(--fundo); margin-bottom: 4px; }
 .barra i { display: block; height: 100%; background: var(--texto); transform: scaleX(0); transform-origin: 0 0; transition: transform .25s ease-out; }
-.marca-meta { position: absolute; inset-block: 0; width: 3px; background: var(--amarelo); }
 
 #header-name { font-weight: 700; overflow-wrap: anywhere; }
 
@@ -271,7 +270,7 @@ button:active { transform: translateY(2px); }
 .linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; }
 .linha .num { white-space: nowrap; }
 
-.linha-botao { width: 100%; min-height: 60px; padding: 6px 0; justify-content: space-between; border: 0; background: none; text-align: left; }
+.linha-botao { gap: 12px; width: 100%; min-height: 60px; padding: 6px 0; justify-content: space-between; border: 0; background: none; text-align: left; }
 .linha-botao .num { font-weight: 400; white-space: nowrap; }
 .selo { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; background: var(--texto); color: var(--fundo); font-size: 14px; }
 .selo svg.i { width: 18px; height: 18px; }
@@ -457,6 +456,53 @@ details .feito-linha + button { margin-top: 10px; }
 .macro .lado { margin-bottom: 5px; }
 .macro b { font-size: 19px; }
 .macro small { color: var(--suave); }
+.macro .barra { height: 16px; }
+.macro { isolation: isolate; }
+/* Listras de borda dura. A mistura escurece as que ficam sobre a parte cheia: a meta aparece mesmo depois de passar dela. */
+.barra .meta { position: absolute; inset-block: 0; background: repeating-linear-gradient(115deg, var(--suave) 0 2px, transparent 2px 7px); mix-blend-mode: difference; }
+
+#btn-comi { width: 100%; min-height: 72px; margin: 16px 0 10px; justify-content: flex-start; gap: 12px; background: var(--claro); color: var(--preto); font-weight: 900; font-size: 21px; }
+.linha-botao > span:not(.figura, .num), .cartoes span:not(.figura, .num) { flex: 1; overflow-wrap: anywhere; }
+.cartoes { display: grid; gap: 8px; margin-top: 10px; }
+.cartoes button { min-height: 62px; padding: 6px 12px 6px 6px; gap: 12px; text-align: left; }
+.cartoes small { display: block; color: var(--suave); font-weight: 400; }
+.refeicao { margin-top: 14px; }
+.refeicao h3 { font-weight: 900; font-size: 18px; }
+.fontes { padding-bottom: 18px; }
+#kcal-meta { display: block; margin-top: 4px; }
+#rotulo-erro { margin-top: 12px; }
+
+.comida { display: block; stroke: var(--preto); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.comida.medida { stroke-width: 4; }
+.figura { flex: none; width: 46px; padding: 3px; background: var(--claro); }
+
+.fileira { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.fileira .chip { padding: 0 11px; }
+#comida-modal[open] { display: flex; flex-direction: column; height: 94dvh; max-height: none; }
+#comida-title { font-size: 26px; }
+#comida-refeicao { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 0; }
+#comida-refeicao .chip { padding: 0; font-size: 15px; }
+#comida-total { margin: 8px 0 4px; }
+#comida-lista { flex: 1; overflow: auto; }
+.resumo { margin-top: 10px; padding: 10px 12px 12px; background: var(--claro); }
+.resumo p { margin-bottom: 8px; color: var(--preto); font-size: 14px; }
+
+#porcao-figura .figura { display: block; width: 60px; }
+#porcao-title { flex: 1; font-size: 27px; overflow-wrap: anywhere; }
+#porcao-tabela { margin-top: 4px; }
+#porcao-desenho { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 4px 8px; min-height: 96px; margin-top: 8px; padding: 8px; background: var(--claro); color: var(--preto); }
+#porcao-desenho svg { height: 76px; }
+#porcao-desenho .pequena { height: 50px; }
+#porcao-desenho.muitos svg { height: 44px; }
+#porcao-desenho .cortado, #porcao-desenho .metade { clip-path: inset(0 50% 0 0); }
+#porcao-desenho b { font-size: 42px; }
+#porcao-modal .ajuste { grid-template-columns: 64px 1fr 64px; height: 72px; }
+#porcao-modal .ajuste p { display: grid; align-content: center; justify-items: center; border-inline: var(--traco); color: var(--texto); font-size: 14px; line-height: 1.2; text-align: center; }
+#porcao-modal .ajuste b { font-size: 26px; }
+#porcao-conta { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 6px; align-items: end; margin: 12px 0 8px; }
+#porcao-conta b { display: block; font-size: 21px; line-height: 1.1; }
+#porcao-conta div:first-child b { font-size: 34px; }
+#porcao-conta small { color: var(--suave); }
 
 .agua { display: grid; grid-template-columns: 118px 1fr; gap: 22px; align-items: end; padding: 14px 0 20px; }
 .agua .total { font-size: 46px; white-space: nowrap; }
@@ -481,7 +527,6 @@ dialog::backdrop { background: rgba(20, 20, 20, .6); }
 dialog > .lado { align-items: center; }
 dialog h2 { font-size: 30px; }
 dialog > .principal { margin-top: 14px; }
-.previa { margin: 12px 0; font-weight: 700; color: var(--texto); }
 .erro { margin-bottom: 12px; padding: 8px 10px; background: var(--vermelho); color: var(--claro); font-weight: 700; }
 .erro:empty { display: none; }
 
@@ -500,7 +545,8 @@ dialog > .principal { margin-top: 14px; }
 /* No treino, fica abaixo do botão Finalizar. */
 body:has(#screen-treino.active) .avisos { top: calc(70px + env(safe-area-inset-top)); }
 
-.aviso { padding: 12px 14px; white-space: pre-line; background: var(--texto); color: var(--fundo); font-weight: 700; animation: aviso .2s ease-out; transition: opacity .2s; }
+.aviso { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; white-space: pre-line; background: var(--texto); color: var(--fundo); font-weight: 700; animation: aviso .2s ease-out; transition: opacity .2s; }
+.aviso button { flex: none; background: var(--fundo); color: var(--texto); pointer-events: auto; }
 .aviso.saindo { opacity: 0; }
 @keyframes aviso { from { opacity: 0; transform: translateY(-10px); } }
 

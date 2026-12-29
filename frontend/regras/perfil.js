@@ -9,6 +9,7 @@ const camposVazios = () => ({
     focos: [],
     goles: [],
     iniciante: false,
+    meusAlimentos: [],
     modelos: {},
     plano: null,
     treinoAtual: null,
@@ -38,6 +39,7 @@ export function criarPerfil(cadastro, hoje) {
         modoMinimo: false,
         questStatus: missoesDoDia(),
         refeicoes: [],
+        refeicoesPagas: [],
         water: 0,
         updatedAt: hoje,
         onboardingCompleted: true,
@@ -57,5 +59,7 @@ export function migrarPerfil(perfil, hoje) {
     atual.rankMinimo ??= posicaoDoRank(rank) > 0 ? rank : RANK_INICIAL;
     // As missões mudaram na fase 8: as do dia da troca recomeçam.
     if (atual.capitulos === undefined) Object.assign(atual, { capitulos: 0, modoMinimo: false, questStatus: missoesDoDia() });
+    // Até a fase 8 cada registro era uma refeição: as de hoje já pagaram XP.
+    atual.refeicoesPagas ??= atual.refeicoes.map((_, i) => `antiga-${i}`);
     return atual;
 }
