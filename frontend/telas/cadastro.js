@@ -2,7 +2,7 @@
 import { lerPerfis } from '../dados/armazenamento.js';
 import { salvar, usuario } from '../dados/estado.js';
 import { diaLocal } from '../regras/datas.js';
-import { criarPerfil } from '../regras/perfil.js';
+import { criarPerfil, validarMedidas } from '../regras/perfil.js';
 import { $, avisar, mostrarTela } from './base.js';
 import { entrar } from './navegacao.js';
 import { perfilDoCadastro, planoDoCadastro } from './plano.js';
@@ -83,8 +83,8 @@ $('btn-step1-next').addEventListener('click', () => {
 $('btn-step2-next').addEventListener('click', () => {
     const peso = parseFloat($('input-peso').value);
     const altura = parseFloat($('input-altura').value);
-    if (!(peso > 0)) return avisar('Insira um peso válido.');
-    if (!(altura > 0)) return avisar('Insira uma altura válida.');
+    const { erro } = validarMedidas({ peso, altura });
+    if (erro) return avisar(erro);
     responder({ peso, altura });
     irParaEtapa(3);
 });

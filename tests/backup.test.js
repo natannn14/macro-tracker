@@ -37,7 +37,8 @@ test('recusa backup vazio ou danificado', () => {
     assert.ok(ler({ OutroNome: perfil() }).erro);
     for (const estrago of [
         { xp: '10' }, { streak: -1 }, { peso: undefined }, { updatedAt: 'ontem' },
-        { refeicoes: null }, { refeicoes: [{ nome: 'X' }] }, { questStatus: [] }, { focos: ['orelha'] }, { iniciante: 'sim' },
+        { refeicoes: null }, { refeicoes: [{ nome: 'X' }] }, { questStatus: [] }, { focos: ['orelha'] }, { equipamentos: 'Barra' }, { equipamentos: null },
+        { modoMinimo: 'sim' }, { faltou: 1 }, { diaXpTreino: 7 }, { sugestaoPausadaAte: 'logo' }, { iniciante: 'sim' },
         { goles: [{ hora: '08:00', litros: 'x' }] },
         { dias: [{ dia: HOJE, water: 1, refeicoes: [{ nome: 'X' }] }] },
     ]) {

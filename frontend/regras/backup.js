@@ -16,6 +16,7 @@ const ehNumero = (valor) => Number.isFinite(valor) && valor >= 0;
 const ehDia = (valor) => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor);
 
 const ehTexto = (valor) => typeof valor === 'string';
+const ehSimOuNao = (valor) => typeof valor === 'boolean';
 const ehListaDe = (teste) => (valor) => Array.isArray(valor) && valor.every(teste);
 const opcional = (teste) => (valor) => valor === undefined || teste(valor);
 const ouNulo = (teste) => (valor) => valor === null || teste(valor);
@@ -52,7 +53,12 @@ const CAMPOS = {
     goles: opcional(ehListaDe(ehGole)),
     dias: opcional(ehListaDe(ehDiaAnterior)),
     plano: opcional(ouNulo(ehPlano)),
-    iniciante: opcional((v) => typeof v === 'boolean'),
+    diaXpTreino: opcional(ehDia),
+    equipamentos: opcional(ehListaDe(ehTexto)),
+    faltou: opcional(ehSimOuNao),
+    iniciante: opcional(ehSimOuNao),
+    modoMinimo: opcional(ehSimOuNao),
+    sugestaoPausadaAte: opcional(ehDia),
     focos: opcional(ehListaDe((f) => Object.hasOwn(FOCOS, f))),
     treinos: opcional(ehListaDe(ehTreino)),
     treinoAtual: opcional(ouNulo(ehTreinoAtual)),

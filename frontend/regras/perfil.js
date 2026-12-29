@@ -15,6 +15,13 @@ const camposVazios = () => ({
     treinos: [],
 });
 
+/** Confere peso (kg) e altura (m) do cadastro. Devolve { erro } ou {}. */
+export function validarMedidas({ peso, altura }) {
+    if (!(peso >= 30 && peso <= 300)) return { erro: 'Coloque um peso entre 30 e 300 kg.' };
+    if (!(altura >= 1 && altura <= 2.5)) return { erro: 'Coloque a altura em metros, como 1,75.' };
+    return {};
+}
+
 /** Perfil completo a partir das respostas do cadastro. */
 export function criarPerfil(cadastro, hoje) {
     return {

@@ -52,7 +52,7 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 
 ## Próximas fases
 
-- [ ] **Fase 9:** comida sem julgamento (meta em faixa, favoritos, "comi fora") e água mais flexível.
+- [ ] **Fase 9:** busca de alimentos com medidas caseiras ("2 colheres de arroz"), comida sem julgamento (meta em faixa, favoritos, "comi fora") e água mais flexível.
 - [ ] **Fase 10:** limitações no cadastro, motivo em toda sugestão e escudo da sequência.
 - [ ] **Fase 11:** modo avançado: superset, drop-set, RIR opcional, desligar sugestões e importar treino.
 - [ ] **Fase 12:** medidas do corpo e porte do herói.
