@@ -64,10 +64,22 @@ export const EXERCICIOS = [
     ex('Elevação de quadril', 'posterior', 'corpo', 15, 3, 60, 2.5),
     ex('Elevação de quadril unilateral', 'posterior', 'corpo', 10, 3, 60, 2.5),
 
+    ex('Elevação pélvica com barra', 'glúteos', 'barra', 10, 3, 90, 5),
+    ex('Abdução na máquina', 'glúteos', 'academia', 15, 3, 60, 5),
+    ex('Elevação pélvica com halter', 'glúteos', 'halteres', 12, 3, 90, 2),
+    ex('Elevação pélvica com kettlebell', 'glúteos', 'kettlebell', 12, 3, 90, 4),
+    ex('Coice de glúteo', 'glúteos', 'corpo', 15, 3, 45, 2.5),
+    ex('Abdução deitado', 'glúteos', 'corpo', 15, 3, 45, 2.5),
+
     ex('Panturrilha na máquina', 'panturrilha', 'academia', 15, 4, 60, 5),
     ex('Panturrilha com halteres', 'panturrilha', 'halteres', 15, 4, 60, 2),
     ex('Panturrilha sem peso', 'panturrilha', 'corpo', 20, 4, 45, 2.5),
 ];
+
+// Pedem mais técnica: para quem está começando, só entram se não houver opção mais simples.
+const TECNICOS = new Set([
+    'Agachamento livre', 'Levantamento terra', 'Stiff', 'Barra fixa', 'Remada curvada', 'Desenvolvimento com barra',
+]);
 
 /** Dados do exercício. Um exercício criado por você recebe valores comuns. */
 export function dadosDoExercicio(nome) {
@@ -129,18 +141,124 @@ export function sugerirDivisao(quantosDias) {
     return 'ppl';
 }
 
+/** Exercícios de um grupo na ordem de preferência; para iniciante, os mais simples primeiro. */
+function opcoesDoGrupo(disponiveis, grupo, iniciante) {
+    const opcoes = disponiveis.filter((e) => e.grupo === grupo).map((e) => e.nome);
+    if (!iniciante) return opcoes;
+    const simples = opcoes.filter((n) => !TECNICOS.has(n));
+    return simples.length ? simples : opcoes;
+}
+
 /** Lista de nomes de exercícios de um treino, só com o que os equipamentos permitem. */
-export function montarTreino(nome, equipamentos) {
+export function montarTreino(nome, equipamentos, iniciante = false) {
     const [grupos, variacao] = TREINOS[nome];
     const disponiveis = exerciciosDisponiveis(equipamentos);
     const escolhidos = [];
     for (const grupo of grupos) {
-        const opcoes = disponiveis.filter((e) => e.grupo === grupo).map((e) => e.nome);
+        const opcoes = opcoesDoGrupo(disponiveis, grupo, iniciante);
         const giradas = opcoes.map((_, i) => opcoes[(i + variacao) % opcoes.length]);
         const livre = giradas.find((n) => !escolhidos.includes(n));
         if (livre) escolhidos.push(livre);
     }
     return escolhidos;
+}
+
+// ---------- Foco e modo iniciante ----------
+
+export const FOCOS = {
+    peito: { nome: 'Peito', grupos: ['peito'] },
+    costas: { nome: 'Costas', grupos: ['costas'] },
+    ombros: { nome: 'Ombros', grupos: ['ombros'] },
+    bracos: { nome: 'Braços', grupos: ['bíceps', 'tríceps'] },
+    pernas: { nome: 'Pernas', grupos: ['quadríceps', 'posterior'] },
+    gluteos: { nome: 'Glúteos', grupos: ['glúteos'] },
+};
+export const MAXIMO_DE_FOCOS = 2;
+
+const EXERCICIOS_DE_INICIANTE = 5;
+const SERIES_DE_INICIANTE = 3;
+const MAXIMO_DE_SERIES = 5;
+const MINIMO_DE_SERIES = 2;
+const SERIES_A_MAIS = 2; // o foco pode alongar o treino em até 2 séries
+
+/** O foco entra só no treino que já trabalha aquela região. Glúteo entra nos dias de perna. */
+function combinaComTreino(foco, gruposDoTreino) {
+    const regiao = foco === 'gluteos' ? ['quadríceps'] : FOCOS[foco].grupos;
+    return regiao.some((g) => gruposDoTreino.includes(g));
+}
+
+/**
+ * Monta o treino com o foco e a experiência da pessoa: [{ nome, series }].
+ * O músculo em foco ganha 1 exercício extra e, para quem já treina, 1 série por exercício. Os outros
+ * devolvem séries, até o mínimo de 2, para o treino não ficar muito mais longo.
+ */
+export function planejarTreino(nome, { equipamentos, focos = [], iniciante = false }) {
+    let lista = montarTreino(nome, equipamentos, iniciante);
+    if (iniciante) lista = lista.slice(0, EXERCICIOS_DE_INICIANTE);
+    const teto = iniciante ? SERIES_DE_INICIANTE : MAXIMO_DE_SERIES;
+    const itens = lista.map((n) => ({ nome: n, series: Math.min(dadosDoExercicio(n).series, teto) }));
+    const totalAntes = itens.reduce((soma, e) => soma + e.series, 0);
+
+    const [gruposDoTreino] = TREINOS[nome];
+    const ativos = focos.filter((f) => combinaComTreino(f, gruposDoTreino));
+    if (!ativos.length) return itens;
+
+    const emFoco = new Set(ativos.flatMap((f) => FOCOS[f].grupos));
+    const temFoco = (item) => emFoco.has(dadosDoExercicio(item.nome).grupo);
+    itens.filter(temFoco).forEach((item) => { item.series = Math.min(item.series + 1, teto); });
+
+    const disponiveis = exerciciosDisponiveis(equipamentos);
+    for (const foco of ativos) {
+        const extra = FOCOS[foco].grupos
+            .flatMap((g) => opcoesDoGrupo(disponiveis, g, iniciante))
+            .find((n) => !itens.some((item) => item.nome === n));
+        if (extra) itens.push({ nome: extra, series: iniciante || ativos.length > 1 ? 2 : 3 });
+    }
+
+    // Tira séries até sobrar no máximo SERIES_A_MAIS. Primeiro dos músculos fora do foco; se não bastar,
+    // do próprio foco. Do fim para o começo: os primeiros exercícios são os mais importantes do dia.
+    let sobra = itens.reduce((soma, e) => soma + e.series, 0) - totalAntes;
+    const cortar = (podeCortar, limite) => {
+        for (const item of itens.toReversed()) {
+            if (sobra <= limite) return;
+            if (!podeCortar(item)) continue;
+            item.series -= 1;
+            sobra -= 1;
+        }
+    };
+    cortar((item) => !temFoco(item) && item.series > MINIMO_DE_SERIES, 0);
+    cortar((item) => temFoco(item) && item.series > MINIMO_DE_SERIES, SERIES_A_MAIS);
+    return itens;
+}
+
+/** Muda foco ou experiência. Os treinos são remontados; cargas, histórico e recordes ficam. */
+export function mudarPerfilDeTreino(usuario, { focos, iniciante }) {
+    const igual = usuario.iniciante === iniciante && [...usuario.focos].sort().join() === [...focos].sort().join();
+    return igual ? usuario : { ...usuario, focos, iniciante, modelos: {} };
+}
+
+/**
+ * Hora de aumentar? Só quando, na última vez, todas as séries chegaram às repetições
+ * da meta e sobraram 2 ou mais. Devolve { kg } ou { reps }, ou null para manter.
+ */
+export function sugestaoDeAumento(treinos, nome) {
+    const antes = ultimaVez(treinos, nome);
+    const { reps, passo, equip } = dadosDoExercicio(nome);
+    if (!antes.length || !antes.every((s) => s.reps >= reps && s.rir >= 2)) return null;
+    const maior = Math.max(...antes.map((s) => s.kg));
+    if (maior > 0) return { kg: Math.round((maior + passo) * 100) / 100 };
+    return equip === 'corpo' ? { reps: Math.max(...antes.map((s) => s.reps)) + 1 } : null;
+}
+
+/** Usa a sugestão em todas as séries que ainda não foram feitas do exercício. */
+export function aplicarSugestao(usuario, i, sugestao) {
+    const { exercicios } = usuario.treinoAtual;
+    return mudarTreino(usuario, {
+        exercicios: exercicios.map((e, a) => (a !== i ? e : {
+            ...e,
+            series: e.series.map((s) => (s.feita ? s : { ...s, ...sugestao })),
+        })),
+    });
 }
 
 // ---------- Semana ----------
@@ -195,7 +313,7 @@ export function ultimaVez(treinos, nomeExercicio) {
     return treino ? treino.exercicios.find((e) => e.nome === nomeExercicio).series : [];
 }
 
-export function prepararExercicio(treinos, nome, quantasSeries) {
+export function prepararExercicio(treinos, nome, quantasSeries, iniciante = false) {
     const dados = dadosDoExercicio(nome);
     const antes = ultimaVez(treinos, nome);
     const total = quantasSeries ?? (antes.length || dados.series);
@@ -203,7 +321,7 @@ export function prepararExercicio(treinos, nome, quantasSeries) {
         nome,
         series: Array.from({ length: total }, (_, i) => ({
             antes: antes[i] ?? null,
-            ...(antes[i] ?? antes.at(-1) ?? { kg: 0, reps: dados.reps, rir: 2 }),
+            ...(antes[i] ?? antes.at(-1) ?? { kg: 0, reps: dados.reps, rir: iniciante ? 3 : 2 }),
             feita: false,
         })),
     };
@@ -211,7 +329,7 @@ export function prepararExercicio(treinos, nome, quantasSeries) {
 
 /** Exercícios de um treino: como você deixou da última vez, ou a sugestão do app. */
 export function modeloDoTreino(usuario, nome) {
-    return usuario.modelos[nome] ?? montarTreino(nome, usuario.equipamentos).map((n) => ({ nome: n }));
+    return usuario.modelos[nome] ?? planejarTreino(nome, usuario);
 }
 
 export function comecarTreino(usuario, nome, agora, hoje) {
@@ -222,7 +340,7 @@ export function comecarTreino(usuario, nome, agora, hoje) {
             dia: hoje,
             inicio: agora,
             fim: null,
-            exercicios: modeloDoTreino(usuario, nome).map((e) => prepararExercicio(usuario.treinos, e.nome, e.series)),
+            exercicios: modeloDoTreino(usuario, nome).map((e) => prepararExercicio(usuario.treinos, e.nome, e.series, usuario.iniciante)),
             cursor: [0, 0],
             descanso: null,
             desfazer: null,
@@ -311,7 +429,7 @@ export function adicionarSerie(usuario, i) {
 
 export function adicionarExercicio(usuario, nome) {
     const { exercicios } = usuario.treinoAtual;
-    const novos = [...exercicios, prepararExercicio(usuario.treinos, nome)];
+    const novos = [...exercicios, prepararExercicio(usuario.treinos, nome, undefined, usuario.iniciante)];
     return mudarTreino(usuario, { exercicios: novos, cursor: [novos.length - 1, 0], desfazer: null });
 }
 

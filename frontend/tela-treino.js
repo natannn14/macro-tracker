@@ -5,9 +5,12 @@ import { diaLocal, formatarNumero } from './regras.js';
 import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
 import {
     DIVISOES,
+    FOCOS,
+    MAXIMO_DE_FOCOS,
     adicionarExercicio,
     adicionarSerie,
     ajustarSerie,
+    aplicarSugestao,
     comecarTreino,
     concluirSerie,
     dadosDoExercicio,
@@ -16,11 +19,13 @@ import {
     exerciciosDisponiveis,
     modeloDoTreino,
     mudarDescanso,
+    mudarPerfilDeTreino,
     proximoTreino,
     resumoDoTreino,
     salvarTreino,
     semana,
     sugerirDivisao,
+    sugestaoDeAumento,
     tirarExercicio,
     treinoFeito,
     xpDoTreino,
@@ -112,10 +117,57 @@ function criarEditorDePlano(caixa) {
     };
 }
 
+/** Experiência e foco: usado no cadastro e no ajuste. */
+function criarEditorDePerfil(caixa) {
+    let iniciante = null;
+    let focos = [];
+
+    function desenhar() {
+        const botao = (dados, ligado, ...filhos) => {
+            const b = criar('button', { classe: dados.foco ? 'chip' : 'opcao', dados }, ...filhos);
+            b.type = 'button';
+            b.setAttribute('aria-pressed', String(ligado));
+            return b;
+        };
+        caixa.replaceChildren(
+            criar('div', { classe: 'opcoes' },
+                botao({ nivel: 'novo' }, iniciante === true, criar('strong', { texto: 'Estou começando' }), criar('small', { texto: 'Treinos mais curtos, com exercícios mais simples.' })),
+                botao({ nivel: 'treina' }, iniciante === false, criar('strong', { texto: 'Já treino' }), criar('small', { texto: 'Treinos completos.' })),
+            ),
+            criar('p', { classe: 'pergunta', texto: `Foco em algum músculo? Opcional, até ${MAXIMO_DE_FOCOS}.` }),
+            criar('div', { classe: 'chips' }, ...Object.entries(FOCOS).map(([chave, f]) => botao({ foco: chave }, focos.includes(chave), f.nome))),
+        );
+    }
+
+    caixa.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const { foco, nivel } = b.dataset;
+        if (nivel) iniciante = nivel === 'novo';
+        else if (focos.includes(foco)) focos = focos.filter((f) => f !== foco);
+        else if (focos.length >= MAXIMO_DE_FOCOS) return showToast(`Escolha até ${MAXIMO_DE_FOCOS} focos. Desmarque um para trocar.`);
+        else focos = [...focos, foco];
+        desenhar();
+        caixa.querySelector(foco ? `[data-foco="${foco}"]` : `[data-nivel="${nivel}"]`)?.focus({ preventScroll: true });
+    });
+
+    return {
+        abrir(perfil) {
+            iniciante = perfil?.iniciante ?? null;
+            focos = [...(perfil?.focos ?? [])];
+            desenhar();
+        },
+        ler: () => (iniciante === null ? null : { iniciante, focos }),
+    };
+}
+
 export const planoDoCadastro = criarEditorDePlano($('plano-cadastro'));
+export const perfilDoCadastro = criarEditorDePerfil($('perfil-cadastro'));
 const planoDoAjuste = criarEditorDePlano($('plano-ajuste'));
+const perfilDoAjuste = criarEditorDePerfil($('perfil-ajuste'));
 
 function abrirAjusteDePlano() {
+    perfilDoAjuste.abrir(usuario());
     planoDoAjuste.abrir(usuario().plano);
     $('plano-modal').showModal();
 }
@@ -124,8 +176,8 @@ $('btn-save-plan').addEventListener('click', () => {
     const plano = planoDoAjuste.ler();
     if (!plano) return showToast('Escolha ao menos um dia.');
     $('plano-modal').close();
-    salvar({ ...usuario(), plano });
-    showToast('Semana atualizada.');
+    salvar(mudarPerfilDeTreino({ ...usuario(), plano }, perfilDoAjuste.ler()));
+    showToast('Treino atualizado.');
 });
 
 // ---------- Início ----------
@@ -140,7 +192,8 @@ export function desenharInicio() {
     if (semPlano) return;
 
     const hoje = diaLocal();
-    $('divisao-text').textContent = `${DIVISOES[u.plano.divisao].nome}. Descanso planejado mantém a sequência.`;
+    const foco = u.focos.length ? ` Foco em ${u.focos.map((f) => FOCOS[f].nome.toLowerCase()).join(' e ')}.` : '';
+    $('divisao-text').textContent = `${DIVISOES[u.plano.divisao].nome}.${foco} Descanso planejado mantém a sequência.`;
     const ICONES = { feito: 'ok', descanso: 'pausa' };
     const FALAS = { feito: 'treino feito', descanso: 'descanso planejado', hoje: 'treino de hoje', passou: 'sem registro', treino: 'dia de treino' };
     $('semana').replaceChildren(...semana(u, hoje).map((d, i) => criar('li', {
@@ -247,8 +300,27 @@ function desenharExercicio(exercicio, i, cursor) {
         s.feita ? icone('ok') : ativa ? '' : icone('mais'));
         return ativa ? [linha, desenharEditor(exercicio, s)] : [linha];
     });
-    return criar('section', { classe: 'exercicio' }, titulo, cabecalho, ...linhas,
+    return criar('section', { classe: 'exercicio' }, titulo, ...desenharDica(exercicio, i), cabecalho, ...linhas,
         criar('button', { classe: 'mais-serie', texto: 'Adicionar série', dados: { acao: 'serie', i } }));
+}
+
+/** Dica antes da primeira série: como achar a carga, ou se já dá para aumentar. */
+function desenharDica({ nome, series }, i) {
+    if (series.some((s) => s.feita)) return [];
+    const { reps } = dadosDoExercicio(nome);
+    const nunca = series.every((s) => !s.antes);
+    if (nunca && precisaDeCarga(nome)) {
+        return [criar('p', { classe: 'dica', texto: `Primeira vez? Comece leve: um peso com que você faça ${reps} repetições e sinta que ainda sairiam mais 3 ou 4.` })];
+    }
+    const sugestao = sugestaoDeAumento(usuario().treinos, nome);
+    if (!sugestao) return [];
+    const [campo, valor] = Object.entries(sugestao)[0];
+    if (series.every((s) => s[campo] === valor)) return [];
+    const alvo = campo === 'kg' ? `${formatarNumero(valor)} kg` : `${valor} repetições`;
+    return [criar('div', { classe: 'dica' },
+        criar('p', { texto: 'Na última vez sobrou força em todas as séries. Hora de subir.' }),
+        criar('button', { texto: `Usar ${alvo}`, dados: { acao: 'subir', i } }),
+    )];
 }
 
 function desenharEditor(exercicio, serie) {
@@ -268,7 +340,10 @@ function desenharEditor(exercicio, serie) {
     });
     return criar('div', { classe: 'editor' },
         criar('div', { classe: 'dupla' }, ajuste('kg', 'kg', passo, 'Carga em kg'), ajuste('reps', 'reps', 1, 'Repetições')),
-        criar('p', { classe: 'pergunta', texto: 'RIR: quantas ainda sairiam?' }),
+        criar('div', { classe: 'lado pergunta-linha' },
+            criar('p', { classe: 'pergunta', texto: 'RIR: quantas ainda sairiam?' }),
+            criar('button', { classe: 'mais-serie', texto: 'O que é?', dados: { termo: 'rir' }, rotulo: 'O que é RIR?' }),
+        ),
         criar('div', { classe: 'rir num' }, ...rir),
     );
 }
@@ -298,6 +373,10 @@ const ACOES = {
     editar: (d) => mudar(editarSerie(usuario(), Number(d.i), Number(d.j))),
     tirar: (d) => mudar(tirarExercicio(usuario(), Number(d.i))),
     serie: (d) => mudar(adicionarSerie(usuario(), Number(d.i))),
+    subir: (d) => {
+        const i = Number(d.i);
+        mudar(aplicarSugestao(usuario(), i, sugestaoDeAumento(usuario().treinos, usuario().treinoAtual.exercicios[i].nome)));
+    },
     rir: (d) => mudar(ajustarSerie(usuario(), { rir: Number(d.valor) })),
     mexer: (d) => {
         const minimo = d.campo === 'reps' ? 1 : 0;
@@ -467,3 +546,17 @@ $('btn-salvar-treino').addEventListener('click', () => {
 export function iniciarTelaDeTreino(ligacoes) {
     ({ usuario, salvar, registrar } = ligacoes);
 }
+
+// ---------- Palavras do treino ----------
+
+// Qualquer botão com data-termo abre a lista já na palavra certa.
+document.addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-termo]');
+    if (!botao) return;
+    const janela = $('termos-modal');
+    if (!janela.open) janela.showModal();
+    janela.querySelectorAll('dt').forEach((dt) => dt.classList.toggle('marcado', dt.id === `termo-${botao.dataset.termo}`));
+    const alvo = $(`termo-${botao.dataset.termo}`);
+    if (alvo) alvo.scrollIntoView({ block: 'center' });
+    else janela.scrollTop = 0;
+});

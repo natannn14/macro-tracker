@@ -23,7 +23,7 @@ import {
 } from './regras.js';
 import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
 import { desenharEvolucao, iniciarTelaDeEvolucao } from './tela-evolucao.js';
-import { abrirTreino, desenharInicio, iniciarTelaDeTreino, planoDoCadastro } from './tela-treino.js';
+import { abrirTreino, desenharInicio, iniciarTelaDeTreino, perfilDoCadastro, planoDoCadastro } from './tela-treino.js';
 
 const DB = {
     getUser(nome) {
@@ -105,7 +105,8 @@ function setOnboardingStep(step) {
         stepEl.classList.toggle('ok', number <= step);
     });
     if (step === 3) updateSummaryCard();
-    if (step === 5) planoDoCadastro.abrir(currentUser?.plano);
+    if (step === 5) perfilDoCadastro.abrir(currentUser);
+    if (step === 6) planoDoCadastro.abrir(currentUser?.plano);
 }
 
 function updateSummaryCard() {
@@ -275,7 +276,14 @@ $('btn-step4-next').addEventListener('click', () => {
     setOnboardingStep(5);
 });
 
-$('btn-step5-finish').addEventListener('click', () => {
+$('btn-step5-next').addEventListener('click', () => {
+    const perfil = perfilDoCadastro.ler();
+    if (!perfil) return showToast('Escolha uma das duas opções.');
+    Object.assign(currentUser, perfil);
+    setOnboardingStep(6);
+});
+
+$('btn-step6-finish').addEventListener('click', () => {
     const plano = planoDoCadastro.ler();
     if (!plano) return showToast('Escolha ao menos um dia de treino.');
     if (!selectedGoal) selectedGoal = 4;
@@ -304,7 +312,7 @@ $('btn-step5-finish').addEventListener('click', () => {
         ultimoDiaAtivo: null,
         rankMinimo: 'E-Rank',
         onboardingCompleted: true,
-        currentStep: 6,
+        currentStep: 7,
         updatedAt: diaLocal(),
     };
     entrarNoPainel();
@@ -481,11 +489,11 @@ function aplicarRegistro({ usuario, concluidas }, mensagem) {
     const rank = rankDoUsuario(currentUser);
     if (rank !== rankAntes) {
         showConquista(`Rank ${rank.replace('-Rank', '')}`, 'Você subiu de rank. E rank não se perde.');
-    } else if (currentUser.nivel > nivelAntes) {
-        showConquista(`Nível ${currentUser.nivel}`, 'Seu esforço virou nível. E nível não se perde.');
     }
     // Um aviso só, com uma linha por ganho.
     const linhas = concluidas.map((missao) => `${missao.nome}: +${missao.ganho} XP`);
+    // Nível sobe quase todo dia: vira aviso, e a tela cheia fica para rank e treino completo.
+    if (currentUser.nivel > nivelAntes) linhas.push(`Você chegou ao nível ${currentUser.nivel}!`);
     if (mensagem) linhas.unshift(mensagem);
     if (linhas.length) showToast(linhas.join('\n'));
 }

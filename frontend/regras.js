@@ -218,7 +218,7 @@ export function migrarUsuario(usuario, hoje) {
     // Os limites de rank subiram: quem já tinha um rank fica com ele.
     if (resto.rankMinimo === undefined) resto.rankMinimo = posicao(resto.rank) > 0 ? resto.rank : 'E-Rank';
     // Campos que chegaram depois: perfil antigo começa com eles vazios.
-    return { goles: [], dias: [], plano: null, treinoAtual: null, treinos: [], modelos: {}, ...resto };
+    return { goles: [], dias: [], focos: [], iniciante: false, plano: null, treinoAtual: null, treinos: [], modelos: {}, ...resto };
 }
 
 // ---------- Missões e registros ----------
@@ -341,6 +341,8 @@ function perfilValido(perfil, nome) {
         && (perfil.dias === undefined || (Array.isArray(perfil.dias)
             && perfil.dias.every((d) => ehObjeto(d) && ehDia(d.dia) && ehNumero(d.water) && refeicoesValidas(d.refeicoes))))
         && planoValido(perfil.plano)
+        && (perfil.iniciante === undefined || typeof perfil.iniciante === 'boolean')
+        && (perfil.focos === undefined || (Array.isArray(perfil.focos) && perfil.focos.every((f) => FOCOS_CONHECIDOS.includes(f))))
         && (perfil.treinos === undefined || (Array.isArray(perfil.treinos)
             && perfil.treinos.every((t) => ehObjeto(t) && typeof t.nome === 'string' && ehDia(t.dia) && exerciciosValidos(t.exercicios))))
         && (perfil.treinoAtual == null || (ehObjeto(perfil.treinoAtual) && typeof perfil.treinoAtual.nome === 'string'
@@ -354,6 +356,7 @@ function refeicoesValidas(refeicoes) {
         && [r.prot, r.carbo, r.gordura].every(ehNumero));
 }
 
+const FOCOS_CONHECIDOS = ['peito', 'costas', 'ombros', 'bracos', 'pernas', 'gluteos'];
 const DIVISOES_CONHECIDAS = ['corpo', 'superior_inferior', 'mista', 'ppl'];
 
 function planoValido(plano) {
