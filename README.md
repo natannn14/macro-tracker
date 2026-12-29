@@ -48,6 +48,9 @@ App de uso próprio: sem backend, login com senha ou monetização. Os dados fic
 - [x] **Fase 4:** treino: dias e divisão da semana, próximo treino sugerido e registro de séries (carga, repetições e RIR).
 - [x] **Fase 5:** histórico de treinos e de comida, evolução por exercício e recordes.
 - [ ] **Fase 6:** equilíbrio do XP e do rank entre treino e alimentação.
+- [ ] **Fase 7:** foco no músculo escolhido e modo iniciante: como fazer cada exercício, explicação dos termos, primeira carga e hora de aumentar o peso.
+
+**Depois, se o app for lançado:** teste com pessoas que não treinam, revisão por um profissional de educação física e IA para tirar dúvidas. A IA precisa de um pequeno servidor, porque a chave de acesso não pode ficar no app.
 
 ---
 
