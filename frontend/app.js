@@ -1,5 +1,6 @@
 import {
     MISSOES,
+    REFEICOES_COM_XP,
     arredondar,
     bateuMeta,
     calcularKcal,
@@ -9,11 +10,11 @@ import {
     formatarNumero,
     getComboMultiplier,
     getForma,
-    getRank,
     getTitulo,
     lerBackup,
     migrarUsuario,
     montarBackup,
+    rankDoUsuario,
     registrarAgua,
     registrarRefeicao,
     somarMacro,
@@ -301,6 +302,7 @@ $('btn-step5-finish').addEventListener('click', () => {
         refeicoes: [],
         questStatus: [false, false, false, false],
         ultimoDiaAtivo: null,
+        rankMinimo: 'E-Rank',
         onboardingCompleted: true,
         currentStep: 6,
         updatedAt: diaLocal(),
@@ -328,7 +330,7 @@ setInterval(conferirViradaDoDia, 60_000);
 
 function initDashboard() {
     if (!currentUser) return;
-    const rankLabel = getRank(currentUser.xpTotal);
+    const rankLabel = rankDoUsuario(currentUser);
     const forma = getForma(currentUser.streak);
     const titulo = getTitulo(rankLabel, forma);
 
@@ -341,6 +343,7 @@ function initDashboard() {
     $('header-rank').textContent = `Rank ${rankLabel.replace('-Rank', '')}`;
     $('header-name').textContent = currentUser.nome;
     $('header-level').textContent = currentUser.nivel;
+    $('header-level').classList.toggle('tres-digitos', currentUser.nivel > 99);
     $('xp-text').textContent = `${currentUser.xp}/100 XP`;
     encher($('xp-progress'), currentUser.xp / 100);
 
@@ -471,10 +474,16 @@ function renderAgua() {
 /** Salva o resultado de um registro, atualiza a tela e comemora só o XP que foi somado. */
 function aplicarRegistro({ usuario, concluidas }, mensagem) {
     const nivelAntes = currentUser.nivel;
+    const rankAntes = rankDoUsuario(currentUser);
     currentUser = usuario;
     DB.saveUser(currentUser);
     initDashboard();
-    if (currentUser.nivel > nivelAntes) showLevelUp(currentUser.nivel);
+    const rank = rankDoUsuario(currentUser);
+    if (rank !== rankAntes) {
+        showConquista(`Rank ${rank.replace('-Rank', '')}`, 'Você subiu de rank. E rank não se perde.');
+    } else if (currentUser.nivel > nivelAntes) {
+        showConquista(`Nível ${currentUser.nivel}`, 'Seu esforço virou nível. E nível não se perde.');
+    }
     // Um aviso só, com uma linha por ganho.
     const linhas = concluidas.map((missao) => `${missao.nome}: +${missao.ganho} XP`);
     if (mensagem) linhas.unshift(mensagem);
@@ -523,7 +532,9 @@ $('btn-save-meal').addEventListener('click', () => {
 
     const resultado = registrarRefeicao(currentUser, refeicao, diaLocal());
     $('meal-modal').close();
-    aplicarRegistro(resultado, `Refeição salva: +${resultado.ganho} XP`);
+    aplicarRegistro(resultado, resultado.ganho
+        ? `Refeição salva: +${resultado.ganho} XP`
+        : `Refeição salva. O XP de refeição vai até a ${REFEICOES_COM_XP}ª do dia.`);
 });
 
 document.querySelectorAll('[data-litros]').forEach((botao) => {
@@ -545,8 +556,9 @@ function showMealError(mensagem) {
     $('meal-error').textContent = mensagem;
 }
 
-function showLevelUp(level) {
-    $('levelup-title').textContent = `Nível ${level}`;
+function showConquista(titulo, texto) {
+    $('levelup-title').textContent = titulo;
+    $('levelup-text').textContent = texto;
     if (!$('levelup-modal').open) $('levelup-modal').showModal();
     playPowerSound();
 }

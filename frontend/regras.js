@@ -78,14 +78,27 @@ export function bateuMeta(total, meta) {
 
 // ---------- Rank, forma e título ----------
 
+// Em ordem crescente. `xp` é o total necessário para chegar ao rank.
+export const RANKS = [
+    { rank: 'E-Rank', xp: 0 },
+    { rank: 'D-Rank', xp: 700 },
+    { rank: 'C-Rank', xp: 2000 },
+    { rank: 'B-Rank', xp: 4500 },
+    { rank: 'A-Rank', xp: 9000 },
+    { rank: 'S-Rank', xp: 15000 },
+    { rank: 'SS-Rank', xp: 30000 },
+];
+
 export function getRank(xpTotal) {
-    if (xpTotal >= 4200) return 'SS-Rank';
-    if (xpTotal >= 2800) return 'S-Rank';
-    if (xpTotal >= 1800) return 'A-Rank';
-    if (xpTotal >= 1000) return 'B-Rank';
-    if (xpTotal >= 500) return 'C-Rank';
-    if (xpTotal >= 200) return 'D-Rank';
-    return 'E-Rank';
+    return RANKS.findLast((r) => xpTotal >= r.xp).rank;
+}
+
+const posicao = (rank) => RANKS.findIndex((r) => r.rank === rank);
+
+/** Rank que a tela mostra. `rankMinimo` guarda o que a pessoa já tinha: rank nunca cai. */
+export function rankDoUsuario({ xpTotal, rankMinimo }) {
+    const atual = getRank(xpTotal);
+    return posicao(rankMinimo) > posicao(atual) ? rankMinimo : atual;
 }
 
 export function getForma(streak) {
@@ -113,7 +126,8 @@ export function getComboMultiplier(streak) {
 
 // ---------- XP ----------
 
-export const XP_REFEICAO = 10;
+export const XP_REFEICAO = 5;
+export const REFEICOES_COM_XP = 4; // por dia; as outras ficam registradas, sem XP
 
 /** Soma XP já com o bônus de streak. `ganho` é o valor real, o único que a tela deve mostrar. */
 export function somarXp(usuario, xpBase) {
@@ -201,6 +215,8 @@ export function migrarUsuario(usuario, hoje) {
         const dia = resto.updatedAt > hoje ? hoje : resto.updatedAt;
         resto.ultimoDiaAtivo = resto.refeicoes.length > 0 ? dia : null;
     }
+    // Os limites de rank subiram: quem já tinha um rank fica com ele.
+    if (resto.rankMinimo === undefined) resto.rankMinimo = posicao(resto.rank) > 0 ? resto.rank : 'E-Rank';
     // Campos que chegaram depois: perfil antigo começa com eles vazios.
     return { goles: [], dias: [], plano: null, treinoAtual: null, treinos: [], modelos: {}, ...resto };
 }
@@ -230,7 +246,7 @@ export const MISSOES = [
     {
         nome: 'Manter a sequência',
         detalhe: () => 'Registrar refeição ou treino',
-        xp: 20,
+        xp: 10,
         cumpriu: (u) => u.ultimoDiaAtivo === u.updatedAt,
     },
 ];
@@ -254,7 +270,8 @@ export function registrarRefeicao(usuario, refeicao, hoje) {
     const doDia = virarDia(usuario, hoje);
     const comRefeicao = { ...doDia, refeicoes: [...doDia.refeicoes, refeicao] };
     // O streak vem antes do XP para o bônus de hoje já valer.
-    const { usuario: comXp, ganho } = somarXp(contarStreak(comRefeicao, hoje), XP_REFEICAO);
+    const xpBase = doDia.refeicoes.length < REFEICOES_COM_XP ? XP_REFEICAO : 0;
+    const { usuario: comXp, ganho } = somarXp(contarStreak(comRefeicao, hoje), xpBase);
     return { ganho, ...pagarMissoes(comXp) };
 }
 
@@ -315,6 +332,7 @@ function perfilValido(perfil, nome) {
     ];
     return numeros.every((campo) => ehNumero(perfil[campo]))
         && ehDia(perfil.updatedAt)
+        && (perfil.rankMinimo === undefined || posicao(perfil.rankMinimo) >= 0)
         && (perfil.ultimoDiaAtivo == null || ehDia(perfil.ultimoDiaAtivo))
         && Array.isArray(perfil.questStatus) && perfil.questStatus.length === MISSOES.length
         && (perfil.goles === undefined || (Array.isArray(perfil.goles)
@@ -387,11 +405,11 @@ export function precisaDeBackup(ultimoBackup, hoje) {
 /**
  * EXERCÍCIO DA FASE 3: escreva você esta função.
  * Qual é o próximo rank e quanto XP falta para ele?
- *   proximoRank(0)    -> { rank: 'D-Rank', falta: 200 }
- *   proximoRank(450)  -> { rank: 'C-Rank', falta: 50 }
- *   proximoRank(4200) -> null (já está no topo)
- * Dica: os limites estão em getRank(). Uma lista [{ rank, xp }] em ordem crescente
- * e o método .find() resolvem sem uma pilha de ifs.
+ *   proximoRank(0)     -> { rank: 'D-Rank', falta: 700 }
+ *   proximoRank(1950)  -> { rank: 'C-Rank', falta: 50 }
+ *   proximoRank(30000) -> null (já está no topo)
+ * Dica: a lista RANKS já está em ordem crescente. Qual é o primeiro rank com xp
+ * maior que o seu? O método .find() responde isso.
  * O app ainda não usa esta função. Os testes dela estão em tests/exercicio-fase3.test.js.
  */
 export function proximoRank(xpTotal) {

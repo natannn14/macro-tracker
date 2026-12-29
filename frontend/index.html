@@ -168,6 +168,13 @@
                     <section class="bloco">
                         <div class="lado"><h2>Missões de hoje</h2><span class="num" id="quests-status"></span></div>
                         <ul class="lista" id="quest-list"></ul>
+                        <details class="ajuda">
+                            <summary>Como ganhar XP<svg class="i" aria-hidden="true"><use href="#baixo"/></svg></summary>
+                            <p>Treino salvo: 60 XP, uma vez por dia. Cada recorde soma 10, até 3 por treino.</p>
+                            <p>Refeição: 5 XP, até 4 por dia. As missões somam mais 55.</p>
+                            <p>A sequência aumenta tudo: +10% com 3 dias, +25% com 7 e +50% com 14.</p>
+                            <p>Passar da meta de comida, faltar ou descansar nunca tira XP.</p>
+                        </details>
                     </section>
                 </div>
             </div>
@@ -315,7 +322,7 @@
         <div class="corte"><svg viewBox="0 0 320 260" aria-hidden="true"><use href="#heroi" width="320" height="260"/></svg></div>
         <h2 class="carimbo" id="levelup-title"></h2>
         <div class="miolo">
-            <p>Seu esforço virou nível. E nível não se perde.</p>
+            <p id="levelup-text"></p>
             <button id="btn-close-levelup" class="principal">Continuar</button>
         </div>
     </dialog>
