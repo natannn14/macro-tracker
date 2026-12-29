@@ -261,6 +261,9 @@ button:active { transform: translateY(2px); }
 .barra { position: relative; height: 12px; overflow: hidden; border: var(--traco); background: var(--fundo); margin-bottom: 4px; }
 .barra i { display: block; height: 100%; background: var(--texto); transform: scaleX(0); transform-origin: 0 0; transition: transform .25s ease-out; }
 
+#escudos { display: flex; gap: 6px; margin: 12px 0 6px; }
+.escudo { display: grid; place-items: center; width: 44px; height: 44px; border: 3px dashed var(--suave); color: var(--suave); }
+.escudo.cheio { border: var(--traco); background: var(--amarelo); color: var(--preto); }
 #header-name { font-weight: 700; overflow-wrap: anywhere; }
 
 .lista { list-style: none; padding: 0; }
@@ -299,6 +302,8 @@ details button { margin-bottom: 14px; }
 .dias [aria-pressed=true], .rir [aria-pressed=true] { background: var(--texto); color: var(--fundo); }
 
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 14px; }
+.chips.quatro { grid-template-columns: repeat(4, 1fr); }
+.chips.quatro .chip { font-size: 15px; }
 .chip { padding: 0 4px; }
 .chip[aria-pressed=true] { background: var(--texto); color: var(--fundo); }
 
@@ -311,6 +316,7 @@ details button { margin-bottom: 14px; }
 .dica { margin: 4px 0 10px; padding: 10px 12px; border-left: 6px solid var(--texto); background: var(--fundo-2); font-size: 15px; color: var(--texto); }
 .dica p { color: inherit; }
 .dica button { margin-top: 8px; }
+.motivo { margin: 8px 0 12px; padding: 8px 12px; border-left: 6px solid var(--texto); background: var(--fundo-2); font-size: 15px; color: var(--texto); }
 .pergunta-linha { align-items: center; margin-top: 4px; }
 
 .treino-topo {

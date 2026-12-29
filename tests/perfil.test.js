@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { registrarAlimentos } from '../frontend/regras/dia.js';
-import { criarPerfil, migrarPerfil, validarMedidas } from '../frontend/regras/perfil.js';
+import { criarPerfil, migrarPerfil, mudarMetas, validarPeso } from '../frontend/regras/perfil.js';
 import { rankDoUsuario } from '../frontend/regras/progresso.js';
 import { HOJE, LANCHE, PLANO, novoPerfil } from './ajudantes.js';
 
@@ -15,10 +15,19 @@ test('cadastro vira um perfil completo, pronto para o primeiro treino', () => {
     assert.deepEqual(migrarPerfil(p, HOJE), p); // nada a atualizar num perfil novo
 });
 
-test('peso e altura impossíveis são recusados', () => {
-    const aceita = (peso, altura) => !validarMedidas({ peso, altura }).erro;
-    assert.ok(aceita(30, 1) && aceita(75.5, 1.75) && aceita(300, 2.5));
-    assert.ok(![[29.9, 1.75], [900, 1.75], [NaN, 1.75], [75, 175], [75, 0.9], [75, NaN]].some(([p, a]) => aceita(p, a)));
+test('o peso é opcional, mas o impossível é recusado', () => {
+    const aceita = (peso) => !validarPeso(peso).erro;
+    assert.ok([null, 30, 75.5, 300].every(aceita));
+    assert.ok(![29.9, 900, NaN].some(aceita));
+    const p = criarPerfil({ nome: 'Ana', peso: null, goalType: 'manter', duration: 'long' }, HOJE);
+    assert.deepEqual([p.peso, p.metaProteina, p.metaAgua], [null, 126, 2.8]); // metas de 70 kg
+});
+
+test('mudar as metas respeita a água que a pessoa escolheu', () => {
+    const nova = { peso: 80, goalType: 'ganhar', duration: 'long' };
+    const u = mudarMetas(novoPerfil(), nova);
+    assert.deepEqual([u.peso, u.metaProteina, u.metaCarbo, u.metaAgua], [80, 144, 360, 3.2]);
+    assert.equal(mudarMetas(novoPerfil({ metaAgua: 2 }), nova).metaAgua, 2);
 });
 
 describe('perfil de versão anterior', () => {
@@ -58,6 +67,15 @@ describe('perfil de versão anterior', () => {
         assert.deepEqual(u.meusAlimentos, []);
         const r = registrarAlimentos(u, [LANCHE], 'jantar', HOJE);
         assert.deepEqual(r.concluidas.map((m) => m.id), ['comer']); // 2 antigas + 1 nova
+    });
+
+    test('quem já tinha sequência ganha os escudos que teria juntado', () => {
+        const escudos = (streak) => {
+            const { escudos: _, ...antigo } = novoPerfil({ streak });
+            return migrarPerfil(antigo, HOJE).escudos;
+        };
+        assert.deepEqual([0, 6, 7, 40].map(escudos), [0, 0, 1, 2]);
+        assert.equal(migrarPerfil(novoPerfil({ streak: 40, escudos: 0 }), HOJE).escudos, 0); // já gastou
     });
 
     test('dia salvo em UTC à frente é trazido para hoje', () => {

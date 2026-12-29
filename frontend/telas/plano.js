@@ -1,5 +1,6 @@
-// Escolha dos dias, da divisão, da experiência e do foco: no cadastro e em "Ajustar meu treino".
+// Escolha dos dias, da divisão, da experiência, do foco e das limitações: no cadastro e em "Ajustar meu treino".
 import { salvar, usuario } from '../dados/estado.js';
+import { EXIGENCIAS } from '../regras/limitacoes.js';
 import { DIVISOES, FOCOS, MAXIMO_DE_FOCOS, mudarPerfilDeTreino, sugerirDivisao } from '../regras/planos.js';
 import { $, avisar, criar, criarOpcao } from './base.js';
 import { DIAS, DIAS_LONGOS, plural } from './formatos.js';
@@ -16,7 +17,7 @@ function criarEditorDePlano(caixa) {
         const botoesDeDia = DIAS.map((nome, i) => criarOpcao({ texto: nome, dados: { dia: i }, rotulo: DIAS_LONGOS[i] }, dias.includes(i)));
         const opcoes = Object.entries(DIVISOES).map(([chave, d]) => criarOpcao({ classe: 'opcao', dados: { divisao: chave } }, chave === divisao,
             criar('strong', { texto: d.nome }),
-            criar('small', { texto: `${chave === sugerida ? 'Sugerida para você. ' : ''}${d.ciclo.length} treinos em rodízio.` }),
+            criar('small', { texto: chave === sugerida ? `Sugerida. ${d.motivo}` : `${d.ciclo.length} treinos em rodízio.` }),
         ));
         caixa.replaceChildren(
             criar('div', { classe: 'dias' }, ...botoesDeDia),
@@ -51,13 +52,14 @@ function criarEditorDePlano(caixa) {
     };
 }
 
-/** Experiência e foco: usado no cadastro e no ajuste. */
+/** Experiência, foco e limitações: usado no cadastro e no ajuste. */
 function criarEditorDePerfil(caixa) {
     let iniciante = null;
     let focos = [];
+    let limitacoes = [];
 
     function desenhar() {
-        const botao = (dados, ligado, ...filhos) => criarOpcao({ classe: dados.foco ? 'chip' : 'opcao', dados }, ligado, ...filhos);
+        const botao = (dados, ligado, ...filhos) => criarOpcao({ classe: dados.nivel ? 'opcao' : 'chip', dados }, ligado, ...filhos);
         caixa.replaceChildren(
             criar('div', { classe: 'opcoes' },
                 botao({ nivel: 'novo' }, iniciante === true, criar('strong', { texto: 'Estou começando' }), criar('small', { texto: 'Treinos mais curtos, com exercícios mais simples.' })),
@@ -65,28 +67,34 @@ function criarEditorDePerfil(caixa) {
             ),
             criar('p', { classe: 'pergunta', texto: `Foco em algum músculo? Opcional, até ${MAXIMO_DE_FOCOS}.` }),
             criar('div', { classe: 'chips' }, ...Object.entries(FOCOS).map(([chave, f]) => botao({ foco: chave }, focos.includes(chave), f.nome))),
+            criar('p', { classe: 'pergunta', texto: 'Algo que incomoda ou limita? Opcional.' }),
+            criar('div', { classe: 'chips quatro' }, ...Object.entries(EXIGENCIAS).map(([chave, l]) => botao({ limitacao: chave }, limitacoes.includes(chave), l.nome))),
+            criar('p', { classe: 'nota', texto: 'O app troca os exercícios que costumam exigir mais dessa parte. Ele não trata lesão: com dor, procure um profissional de saúde.' }),
         );
     }
 
     caixa.addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
-        const { foco, nivel } = b.dataset;
+        const { foco, nivel, limitacao } = b.dataset;
         if (nivel) iniciante = nivel === 'novo';
+        else if (limitacao) limitacoes = limitacoes.includes(limitacao) ? limitacoes.filter((l) => l !== limitacao) : [...limitacoes, limitacao];
         else if (focos.includes(foco)) focos = focos.filter((f) => f !== foco);
         else if (focos.length >= MAXIMO_DE_FOCOS) return avisar(`Escolha até ${MAXIMO_DE_FOCOS} focos. Desmarque um para trocar.`);
         else focos = [...focos, foco];
         desenhar();
-        caixa.querySelector(foco ? `[data-foco="${foco}"]` : `[data-nivel="${nivel}"]`)?.focus({ preventScroll: true });
+        const [[campo, valor]] = Object.entries(b.dataset);
+        caixa.querySelector(`[data-${campo}="${valor}"]`)?.focus({ preventScroll: true });
     });
 
     return {
         abrir(perfil) {
             iniciante = perfil?.iniciante ?? null;
             focos = [...(perfil?.focos ?? [])];
+            limitacoes = [...(perfil?.limitacoes ?? [])];
             desenhar();
         },
-        ler: () => (iniciante === null ? null : { iniciante, focos }),
+        ler: () => (iniciante === null ? null : { iniciante, focos, limitacoes }),
     };
 }
 

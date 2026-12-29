@@ -24,6 +24,12 @@ export function icone(nome) {
     return svg;
 }
 
+/** Peso é opcional: campo vazio vira null, e texto que não é número vira NaN. */
+export function lerPeso(campo) {
+    if (campo.validity.badInput) return NaN;
+    return campo.value === '' ? null : Number(campo.value);
+}
+
 /** Barras usam scaleX: animar só transform mantém a tela leve. */
 export function encher(el, fracao) {
     el.style.transform = `scaleX(${Math.max(0, Math.min(fracao, 1))})`;

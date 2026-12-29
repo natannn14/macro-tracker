@@ -1,6 +1,7 @@
 // O que treinar e quando: divisões, foco, modo iniciante e a semana.
 import { diaDaSemana, somarDias } from './datas.js';
 import { EXERCICIOS, dadosDoExercicio } from './exercicios.js';
+import { juntar, nomesDasRegioes, regioesExigidas } from './limitacoes.js';
 
 // ---------- Exercícios disponíveis ----------
 
@@ -16,9 +17,9 @@ const EQUIPAMENTOS = {
     Kettlebell: ['kettlebell'],
 };
 
-function exerciciosDisponiveis(equipamentos = []) {
+function exerciciosDisponiveis(equipamentos = [], limitacoes = []) {
     const tem = new Set(['corpo', ...equipamentos.flatMap((nome) => EQUIPAMENTOS[nome] ?? [])]);
-    const opcoes = EXERCICIOS.filter((e) => tem.has(e.equip));
+    const opcoes = EXERCICIOS.filter((e) => tem.has(e.equip) && !regioesExigidas(e.nome, limitacoes).length);
     // Peso do corpo é reserva: só entra no grupo que não tem opção com carga.
     const comCarga = new Set(opcoes.filter((e) => e.equip !== 'corpo').map((e) => e.grupo));
     return opcoes.filter((e) => e.equip !== 'corpo' || !comCarga.has(e.grupo));
@@ -50,10 +51,10 @@ const TREINOS = {
 };
 
 export const DIVISOES = {
-    corpo: { nome: 'Corpo inteiro', ciclo: ['Corpo inteiro A', 'Corpo inteiro B', 'Corpo inteiro C'] },
-    superior_inferior: { nome: 'Superior e inferior', ciclo: ['Superior A', 'Inferior A', 'Superior B', 'Inferior B'] },
-    mista: { nome: 'Empurrar, puxar, pernas, superior e inferior', ciclo: ['Empurrar A', 'Puxar A', 'Pernas A', 'Superior B', 'Inferior B'] },
-    ppl: { nome: 'Empurrar, puxar e pernas', ciclo: ['Empurrar A', 'Puxar A', 'Pernas A', 'Empurrar B', 'Puxar B', 'Pernas B'] },
+    corpo: { nome: 'Corpo inteiro', motivo: 'Com até 3 dias, cada músculo treina toda vez.', ciclo: ['Corpo inteiro A', 'Corpo inteiro B', 'Corpo inteiro C'] },
+    superior_inferior: { nome: 'Superior e inferior', motivo: 'Com 4 dias, cada músculo treina 2 vezes por semana.', ciclo: ['Superior A', 'Inferior A', 'Superior B', 'Inferior B'] },
+    mista: { nome: 'Empurrar, puxar, pernas, superior e inferior', motivo: 'Com 5 dias, cada músculo treina 2 vezes sem repetir no dia seguinte.', ciclo: ['Empurrar A', 'Puxar A', 'Pernas A', 'Superior B', 'Inferior B'] },
+    ppl: { nome: 'Empurrar, puxar e pernas', motivo: 'Com 6 ou 7 dias, cada músculo descansa antes de treinar de novo.', ciclo: ['Empurrar A', 'Puxar A', 'Pernas A', 'Empurrar B', 'Puxar B', 'Pernas B'] },
 };
 
 /** Divisão que combina com quantos dias por semana a pessoa treina. */
@@ -72,10 +73,14 @@ function opcoesDoGrupo(disponiveis, grupo, iniciante) {
     return simples.length ? simples : opcoes;
 }
 
-/** Lista de nomes de exercícios de um treino, só com o que os equipamentos permitem. */
-export function montarTreino(nome, equipamentos, iniciante = false) {
+// Quando as limitações deixam o treino quase vazio, entram estes grupos.
+const RESERVA = ['abdômen', 'glúteos', 'panturrilha'];
+const MINIMO_DE_EXERCICIOS = 3;
+
+/** Lista de nomes de exercícios de um treino, só com o que os equipamentos e as limitações permitem. */
+export function montarTreino(nome, equipamentos, iniciante = false, limitacoes = []) {
     const [grupos, variacao] = TREINOS[nome];
-    const disponiveis = exerciciosDisponiveis(equipamentos);
+    const disponiveis = exerciciosDisponiveis(equipamentos, limitacoes);
     const escolhidos = [];
     for (const grupo of grupos) {
         const opcoes = opcoesDoGrupo(disponiveis, grupo, iniciante);
@@ -83,7 +88,9 @@ export function montarTreino(nome, equipamentos, iniciante = false) {
         const livre = giradas.find((n) => !escolhidos.includes(n));
         if (livre) escolhidos.push(livre);
     }
-    return escolhidos;
+    if (!limitacoes.length) return escolhidos;
+    const reserva = RESERVA.map((g) => opcoesDoGrupo(disponiveis, g, iniciante)[0]).filter((n) => n && !escolhidos.includes(n));
+    return [...escolhidos, ...reserva.slice(0, Math.max(0, MINIMO_DE_EXERCICIOS - escolhidos.length))];
 }
 
 // ---------- Foco e modo iniciante ----------
@@ -115,8 +122,8 @@ function combinaComTreino(foco, gruposDoTreino) {
  * O músculo em foco ganha 1 exercício extra e, para quem já treina, 1 série por exercício. Os outros
  * devolvem séries, até o mínimo de 2, para o treino não ficar muito mais longo.
  */
-export function planejarTreino(nome, { equipamentos, focos = [], iniciante = false }) {
-    let lista = montarTreino(nome, equipamentos, iniciante);
+export function planejarTreino(nome, { equipamentos, focos = [], iniciante = false, limitacoes = [] }) {
+    let lista = montarTreino(nome, equipamentos, iniciante, limitacoes);
     if (iniciante) lista = lista.slice(0, EXERCICIOS_DE_INICIANTE);
     const teto = iniciante ? SERIES_DE_INICIANTE : MAXIMO_DE_SERIES;
     const itens = lista.map((n) => ({ nome: n, series: Math.min(dadosDoExercicio(n).series, teto) }));
@@ -130,7 +137,7 @@ export function planejarTreino(nome, { equipamentos, focos = [], iniciante = fal
     const temFoco = (item) => emFoco.has(dadosDoExercicio(item.nome).grupo);
     itens.filter(temFoco).forEach((item) => { item.series = Math.min(item.series + 1, teto); });
 
-    const disponiveis = exerciciosDisponiveis(equipamentos);
+    const disponiveis = exerciciosDisponiveis(equipamentos, limitacoes);
     for (const foco of ativos) {
         const extra = FOCOS[foco].grupos
             .flatMap((g) => opcoesDoGrupo(disponiveis, g, iniciante))
@@ -157,10 +164,31 @@ export function planejarTreino(nome, { equipamentos, focos = [], iniciante = fal
     return itens;
 }
 
-/** Muda foco ou experiência. Os treinos são remontados; cargas, histórico e recordes ficam. */
-export function mudarPerfilDeTreino(usuario, { focos, iniciante }) {
-    const igual = usuario.iniciante === iniciante && [...usuario.focos].sort().join() === [...focos].sort().join();
-    return igual ? usuario : { ...usuario, focos, iniciante, modelos: {} };
+const mesmosItens = (a, b) => [...a].sort().join() === [...b].sort().join();
+
+/** Muda foco, experiência ou limitações. Os treinos são remontados; cargas, histórico e recordes ficam. */
+export function mudarPerfilDeTreino(usuario, mudancas) {
+    const { focos, iniciante, limitacoes } = { ...usuario, ...mudancas };
+    const igual = usuario.iniciante === iniciante && mesmosItens(usuario.focos, focos) && mesmosItens(usuario.limitacoes, limitacoes);
+    return igual ? usuario : { ...usuario, focos, iniciante, limitacoes, modelos: {} };
+}
+
+/** Por que o app montou este treino assim, uma frase por motivo. Vazio quando a lista é a comum ou a pessoa mudou os exercícios. */
+export function motivosDoTreino(nome, usuario) {
+    const sugerido = planejarTreino(nome, usuario).map((e) => e.nome);
+    if (!mesmosItens(sugerido, modeloDoTreino(usuario, nome).map((e) => e.nome))) return [];
+    const { focos, iniciante, limitacoes } = usuario;
+    const motivos = [];
+
+    const sairam = planejarTreino(nome, { ...usuario, limitacoes: [] }).map((e) => e.nome).filter((n) => regioesExigidas(n, limitacoes).length);
+    if (sairam.length) {
+        const regioes = limitacoes.filter((l) => sairam.some((n) => regioesExigidas(n, [l]).length));
+        motivos.push(`Para poupar ${nomesDasRegioes(regioes)}, ${sairam.length > 1 ? 'saíram' : 'saiu'}: ${juntar(sairam)}.`);
+    }
+    const ativos = focos.filter((f) => combinaComTreino(f, TREINOS[nome][0]));
+    if (ativos.length) motivos.push(`Foco em ${juntar(ativos.map((f) => FOCOS[f].nome.toLowerCase()))}: mais trabalho nessa parte do treino.`);
+    if (iniciante) motivos.push('Você está começando: menos exercícios, e os mais simples.');
+    return motivos;
 }
 
 // ---------- Semana ----------

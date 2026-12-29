@@ -1,4 +1,5 @@
 // Biblioteca de exercícios (buscar, trocar, criar) e ficha "Como fazer".
+import { usuario } from '../dados/estado.js';
 import {
     EXERCICIOS,
     GRUPOS,
@@ -9,6 +10,7 @@ import {
     fichaDoExercicio,
     mesmoNome,
 } from '../regras/exercicios.js';
+import { nomesDasRegioes, regioesExigidas } from '../regras/limitacoes.js';
 import { $, criar, icone } from './base.js';
 import { maiuscula } from './formatos.js';
 
@@ -30,7 +32,9 @@ export function miniatura(nome) {
 
 export const detalheDoExercicio = (nome) => {
     const { grupo, tipo } = dadosDoExercicio(nome);
-    return grupo === 'seu' ? 'Criado por você' : `${maiuscula(grupo)}, ${TIPOS[tipo].toLowerCase()}`;
+    if (grupo === 'seu') return 'Criado por você';
+    const regioes = regioesExigidas(nome, usuario().limitacoes);
+    return `${maiuscula(grupo)}, ${TIPOS[tipo].toLowerCase()}${regioes.length ? `. Costuma exigir mais ${nomesDasRegioes(regioes)}` : ''}`;
 };
 
 // ---------- Ficha ----------
@@ -53,6 +57,9 @@ function abrirFicha(nome) {
     }
     $('ficha-nota').hidden = !ficha.nota;
     $('ficha-nota').textContent = ficha.nota ?? '';
+    const regioes = regioesExigidas(nome, usuario().limitacoes);
+    $('ficha-limitacao').hidden = !regioes.length;
+    $('ficha-limitacao').textContent = regioes.length ? `Costuma exigir mais ${nomesDasRegioes(regioes)}, que você marcou. Dá para trocar por outro do mesmo músculo.` : '';
     $('ficha-passos').replaceChildren(...ficha.passos.map((texto) => criar('li', { texto })));
     $('ficha-erro').textContent = `Erro comum: ${ficha.erro}`;
     $('ficha-correcao').textContent = ficha.correcao;
@@ -104,7 +111,9 @@ function desenharBiblioteca() {
     const todos = [...EXERCICIOS, ...criados];
     const achados = buscarExercicios(todos, { texto, grupo: $('filtro-grupo').value, tipo: $('filtro-tipo').value })
         .filter((e) => !jaTem(e.nome));
-    if (pedido.familia) achados.sort((a, b) => (b.familia === pedido.familia) - (a.familia === pedido.familia));
+    // Os que exigem uma região marcada vão para o fim; na troca, os do mesmo movimento vêm primeiro.
+    const exige = (e) => regioesExigidas(e.nome, usuario().limitacoes).length > 0;
+    achados.sort((a, b) => exige(a) - exige(b) || (pedido.familia ? (b.familia === pedido.familia) - (a.familia === pedido.familia) : 0));
 
     const itens = achados.map(({ nome, familia }) => criar('li', {},
         criar('button', { classe: 'escolher', dados: { exercicio: nome } },

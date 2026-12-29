@@ -4,7 +4,7 @@ import { salvar, usuario } from '../dados/estado.js';
 import { diaLocal } from '../regras/datas.js';
 import { virarDia } from '../regras/dia.js';
 import { migrarPerfil } from '../regras/perfil.js';
-import { mostrarTela } from './base.js';
+import { avisar, mostrarTela } from './base.js';
 import { entrarEmCena, limparEscolha } from './heroi.js';
 import { abrirTreino } from './treino.js';
 
@@ -28,10 +28,13 @@ document.addEventListener('click', (e) => {
 /** Abre o painel com um perfil de cadastro completo e lembra dele para a próxima vez. */
 export function entrar(perfil) {
     const hoje = diaLocal();
-    salvar(virarDia(migrarPerfil(perfil, hoje), hoje));
+    const antes = migrarPerfil(perfil, hoje);
+    const agora = virarDia(antes, hoje);
+    salvar(agora);
     lembrarPerfil(perfil.nome);
     mostrarTela('dashboard');
     abrirAba('inicio');
+    if (agora.escudos < antes.escudos) avisar('Seu escudo segurou a sequência. Bem-vindo de volta!');
     // Pede ao navegador para não apagar os dados quando faltar espaço.
     navigator.storage?.persist?.();
 }

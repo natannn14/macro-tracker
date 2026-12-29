@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { EXERCICIOS, dadosDoExercicio } from '../frontend/regras/exercicios.js';
+import { EXIGENCIAS, regioesExigidas } from '../frontend/regras/limitacoes.js';
 import {
     DIVISOES,
     FOCOS,
+    guardarModelo,
     montarTreino,
+    motivosDoTreino,
     mudarPerfilDeTreino,
     planejarTreino,
     proximoTreino,
@@ -14,6 +17,7 @@ import {
 import { HOJE, PLANO, novoPerfil, treinoSalvo } from './ajudantes.js';
 
 const comPlano = (mudancas) => novoPerfil({ plano: PLANO, ...mudancas });
+
 describe('divisão e exercícios', () => {
     test('sugere a divisão pelo número de dias', () => {
         assert.deepEqual([1, 3, 4, 5, 6, 7].map(sugerirDivisao),
@@ -140,5 +144,53 @@ describe('próximo treino e semana', () => {
         const u = comPlano({ treinos: [treinoSalvo('Superior A', '2026-12-08')] });
         assert.deepEqual(semana(u, HOJE).map((d) => d.estado),
             ['passou', 'feito', 'descanso', 'hoje', 'treino', 'descanso', 'descanso']);
+    });
+});
+
+describe('limitações', () => {
+    const chaves = Object.keys(EXIGENCIAS);
+    const todas = [[], ...chaves.map((l) => [l]), ...chaves.flatMap((a, i) => chaves.slice(i + 1).map((b) => [a, b])), chaves];
+
+    test('nenhum treino traz exercício que exige a região marcada, e nenhum fica vazio', () => {
+        const kits = [['Nenhum'], ['Halteres'], ['Barra'], ['Kettlebell'], ['Academia Completa']];
+        for (const equipamentos of kits) for (const limitacoes of todas) for (const iniciante of [true, false]) for (const focos of [[], ['pernas', 'ombros']]) {
+            for (const nome of Object.values(DIVISOES).flatMap((d) => d.ciclo)) {
+                const lista = planejarTreino(nome, { equipamentos, limitacoes, iniciante, focos }).map((e) => e.nome);
+                const caso = [nome, equipamentos, limitacoes, iniciante, focos].join(' | ');
+                assert.ok(lista.length >= (limitacoes.length ? 3 : 1), caso);
+                assert.ok(lista.every((n) => !regioesExigidas(n, limitacoes).length), `${caso}: ${lista}`);
+                assert.equal(new Set(lista).size, lista.length, caso);
+            }
+        }
+    });
+
+    test('na academia, o treino continua com os mesmos músculos', () => {
+        const grupos = (limitacoes) => new Set(planejarTreino('Corpo inteiro A', { equipamentos: ['Academia Completa'], limitacoes }).map((e) => dadosDoExercicio(e.nome).grupo));
+        for (const limitacoes of todas) assert.deepEqual(grupos(limitacoes), grupos([]), limitacoes.join());
+    });
+
+    test('todo exercício e movimento citado nas listas existe', () => {
+        for (const { nomes, familias } of Object.values(EXIGENCIAS)) {
+            assert.deepEqual(nomes.filter((n) => !EXERCICIOS.some((e) => e.nome === n)), []);
+            assert.deepEqual(familias.filter((f) => !EXERCICIOS.some((e) => e.familia === f)), []);
+        }
+        assert.deepEqual(regioesExigidas('Agachamento livre', chaves), ['joelho', 'lombar']);
+        assert.deepEqual(regioesExigidas('Leg press', chaves), []);
+        assert.deepEqual(regioesExigidas('Meu exercício', chaves), []);
+    });
+
+    test('o motivo diz o que saiu e por quê, e some quando a pessoa muda a lista', () => {
+        const u = comPlano({ limitacoes: ['lombar'], iniciante: false });
+        assert.deepEqual(motivosDoTreino('Inferior A', u), ['Para poupar a lombar, saíram: Agachamento livre e Stiff.']);
+        assert.deepEqual(motivosDoTreino('Inferior A', comPlano()), []);
+        assert.equal(motivosDoTreino('Superior A', comPlano({ focos: ['bracos'], iniciante: true })).length, 2);
+        assert.deepEqual(motivosDoTreino('Inferior A', guardarModelo(u, 'Inferior A', [{ nome: 'Leg press', series: 3 }])), []);
+    });
+
+    test('mudar a limitação remonta os treinos e mantém o resto', () => {
+        const u = comPlano({ focos: ['peito'], modelos: { 'Superior A': [{ nome: 'X', series: 3 }] } });
+        const novo = mudarPerfilDeTreino(u, { limitacoes: ['ombro'] });
+        assert.deepEqual([novo.limitacoes, novo.focos, novo.modelos], [['ombro'], ['peito'], {}]);
+        assert.equal(mudarPerfilDeTreino(u, { limitacoes: [] }), u);
     });
 });

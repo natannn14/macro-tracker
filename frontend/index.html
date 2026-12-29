@@ -30,6 +30,7 @@
     <symbol id="desf" viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M5 9h9a5 5 0 010 11h-4"/></symbol>
     <symbol id="gota" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></symbol>
     <symbol id="prato" viewBox="0 0 24 24"><path d="M6 3v18M3 3v5h6V3M17 21V3c-3 2-4 6-3 10h3"/></symbol>
+    <symbol id="escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6q0 6-8 9-8-3-8-9V6z"/></symbol>
     <symbol id="lupa" viewBox="0 0 24 24"><path d="M16 10a6 6 0 11-12 0 6 6 0 0112 0zM15 15l6 6"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
 </defs></svg>
@@ -65,13 +66,10 @@
             </div>
 
             <div id="onboarding-step-2" class="onboarding-step">
-                <h2>Seu corpo hoje</h2>
-                <p>O peso calcula suas metas de comida e água.</p>
+                <h2>Quer dizer seu peso?</h2>
+                <p>É opcional. Ele só serve para calcular as metas de comida e água, e fica no seu aparelho. Em branco, usamos 70 kg, e dá para mudar depois.</p>
                 <label class="campo">Peso (kg)
                     <input type="number" inputmode="decimal" id="input-peso" step="0.1" min="30" max="300">
-                </label>
-                <label class="campo">Altura (m)
-                    <input type="number" inputmode="decimal" id="input-altura" step="0.01" min="1.0" max="2.5">
                 </label>
                 <button id="btn-step2-next" class="principal">Continuar</button>
             </div>
@@ -163,6 +161,8 @@
                         <p id="header-name"></p>
                         <div class="lado"><h2 id="streak-text"></h2><span class="num" id="streak-bonus"></span></div>
                         <p id="titulo-text"></p>
+                        <div id="escudos" role="img"></div>
+                        <p class="nota" id="escudos-text"></p>
                     </section>
                     <section class="bloco">
                         <details class="ajuda">
@@ -170,6 +170,7 @@
                             <p>Treino salvo: 60 XP, uma vez por dia. Com um exercício só, 30. Cada recorde soma 10, até 3 por treino.</p>
                             <p>Refeição: 5 XP, até 4 por dia. Comer e Hidratar valem 15 cada, e fechar as três missões, mais 25.</p>
                             <p>A sequência aumenta tudo: +10% com 3 dias, +25% com 7 e +50% com 14.</p>
+                            <p>A cada 7 dias seguidos você ganha um escudo e guarda até 2. Numa falta, ele é usado sozinho e a sequência não cai.</p>
                             <p>Passar da meta de comida, faltar ou descansar nunca tira XP.</p>
                         </details>
                     </section>
@@ -186,6 +187,7 @@
                     <section class="bloco">
                         <div id="macros"></div>
                         <p class="nota">A parte listrada é a sua meta. Qualquer ponto dentro dela está ótimo, e passar também conta.</p>
+                        <button id="btn-metas" class="largo">Ajustar metas</button>
                     </section>
                     <section class="bloco" id="sempre-bloco">
                         <h2>De sempre</h2>
@@ -359,6 +361,22 @@
         </div>
     </dialog>
 
+    <dialog id="metas-modal" aria-labelledby="metas-title">
+        <div class="lado"><h2 id="metas-title">Suas metas</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+        <label class="campo">Peso (kg), opcional
+            <input type="number" inputmode="decimal" id="metas-peso" step="0.1" min="30" max="300">
+        </label>
+        <p class="pergunta">Objetivo</p>
+        <div class="chips" id="metas-objetivo" role="group" aria-label="Objetivo"></div>
+        <div id="metas-prazo-bloco">
+            <p class="pergunta">Prazo</p>
+            <div class="chips" id="metas-prazo" role="group" aria-label="Prazo"></div>
+        </div>
+        <p class="motivo" id="metas-previa" role="status"></p>
+        <p class="erro" id="metas-erro" role="alert"></p>
+        <button id="btn-metas-salvar" class="principal">Salvar metas</button>
+    </dialog>
+
     <dialog id="fora-modal" data-fecha-fora aria-labelledby="fora-title">
         <div class="lado"><h2 id="fora-title">Comi fora</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
         <p>Escolha o mais parecido. É só uma estimativa.</p>
@@ -385,9 +403,9 @@
         <div class="lado"><h2 id="plano-title">Seu treino</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
         <p class="pergunta">Em quais dias você treina?</p>
         <div id="plano-ajuste"></div>
-        <p class="pergunta">Sua experiência</p>
+        <p class="pergunta">Você</p>
         <div id="perfil-ajuste"></div>
-        <p class="nota">Mudar a experiência ou o foco remonta seus treinos. Cargas, histórico e recordes continuam.</p>
+        <p class="nota">Mudar a experiência, o foco ou a limitação remonta seus treinos. Cargas, histórico e recordes continuam.</p>
         <button id="btn-save-plan" class="principal">Salvar</button>
     </dialog>
 
@@ -433,6 +451,7 @@
         <p class="recorde-linha"><b id="ficha-grupo"></b></p>
         <div class="quadros" id="ficha-quadros"></div>
         <p class="nota" id="ficha-nota"></p>
+        <p class="motivo" id="ficha-limitacao"></p>
         <ol class="passo-a-passo" id="ficha-passos"></ol>
         <div class="erro-comum"><b id="ficha-erro"></b><p id="ficha-correcao"></p></div>
         <p class="nota">Sentiu dor aguda, pare. Na dúvida, peça ajuda a um profissional da academia.</p>
@@ -450,7 +469,7 @@
             <dt id="termo-divisao">Divisão</dt><dd>Como os músculos são separados pelos dias. "Superior e inferior" treina braços e tronco num dia e pernas no outro.</dd>
             <dt id="termo-volume">Volume</dt><dd>Carga vezes repetições, somando todas as séries. Mostra quanto trabalho você fez no treino.</dd>
             <dt id="termo-forca">Força estimada</dt><dd>Um cálculo de quanto você levantaria uma vez só. Serve para comparar treinos diferentes; não precisa testar na prática.</dd>
-            <dt id="termo-sequencia">Sequência</dt><dd>Dias seguidos com treino, refeição ou descanso planejado. Uma falta corta pela metade, mas não zera.</dd>
+            <dt id="termo-sequencia">Sequência</dt><dd>Dias seguidos com treino, refeição ou descanso planejado. Uma falta gasta um escudo; sem escudo, corta pela metade, mas não zera.</dd>
         </dl>
     </dialog>
 

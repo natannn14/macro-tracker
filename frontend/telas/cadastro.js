@@ -2,8 +2,8 @@
 import { lerPerfis } from '../dados/armazenamento.js';
 import { salvar, usuario } from '../dados/estado.js';
 import { diaLocal } from '../regras/datas.js';
-import { criarPerfil, validarMedidas } from '../regras/perfil.js';
-import { $, avisar, mostrarTela } from './base.js';
+import { criarPerfil, validarPeso } from '../regras/perfil.js';
+import { $, avisar, lerPeso, mostrarTela } from './base.js';
 import { entrar } from './navegacao.js';
 import { perfilDoCadastro, planoDoCadastro } from './plano.js';
 
@@ -25,7 +25,6 @@ $('btn-login').addEventListener('click', () => {
     }
     salvar(salvo ?? { nome, onboardingCompleted: false, currentStep: 1 });
     $('input-peso').value = usuario().peso ?? '';
-    $('input-altura').value = usuario().altura ?? '';
     irParaEtapa(usuario().currentStep ?? 1);
     mostrarTela('onboarding');
 });
@@ -81,12 +80,13 @@ $('btn-step1-next').addEventListener('click', () => {
 });
 
 $('btn-step2-next').addEventListener('click', () => {
-    const peso = parseFloat($('input-peso').value);
-    const altura = parseFloat($('input-altura').value);
-    const { erro } = validarMedidas({ peso, altura });
+    const peso = lerPeso($('input-peso'));
+    const { erro } = validarPeso(peso);
     if (erro) return avisar(erro);
-    responder({ peso, altura });
-    irParaEtapa(3);
+    // Quem quer manter não tem prazo: ele não muda nenhuma conta.
+    const semPrazo = usuario().goalType === 'manter';
+    responder(semPrazo ? { peso, duration: 'long' } : { peso });
+    irParaEtapa(semPrazo ? 4 : 3);
 });
 
 $('btn-step3-next').addEventListener('click', () => {

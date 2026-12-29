@@ -20,6 +20,7 @@ export function registrar({ usuario: novo, concluidas }, mensagem, desfazer) {
     const linhas = concluidas.filter((missao) => missao.ganho > 0).map((missao) => `${missao.nome}: +${missao.ganho} XP`);
     // Nível sobe quase todo dia: vira aviso, e a tela cheia fica para rank, capítulo e treino completo.
     if (novo.nivel > antes.nivel) linhas.push(`Você chegou ao nível ${novo.nivel}!`);
+    if (novo.escudos > antes.escudos) linhas.push('Você ganhou um escudo: ele segura a sequência numa falta.');
     if (mensagem) linhas.unshift(mensagem);
     if (linhas.length) avisar(linhas.join('\n'), desfazer);
 }

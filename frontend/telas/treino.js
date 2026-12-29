@@ -82,6 +82,8 @@ function desenharExercicio(exercicio, i, cursor) {
         criar('button', { classe: 'mais-serie', texto: 'Adicionar série', dados: { acao: 'serie', i } }));
 }
 
+const mantidas = new Set(); // exercícios em que a pessoa preferiu manter a carga, neste treino
+
 /** Dica antes da primeira série: como achar a carga, ou se já dá para aumentar. */
 function desenharDica({ nome, series }, i) {
     if (series.some((s) => s.feita)) return [];
@@ -91,13 +93,16 @@ function desenharDica({ nome, series }, i) {
         return [criar('p', { classe: 'dica', texto: `Primeira vez? Comece leve: um peso com que você faça ${reps} repetições e sinta que ainda sairiam mais 3 ou 4.` })];
     }
     const sugestao = sugestaoDeAumento(usuario().treinos, nome);
-    if (!sugestao) return [];
+    if (!sugestao || mantidas.has(`${usuario().treinoAtual.inicio} ${nome}`)) return [];
     const [campo, valor] = Object.entries(sugestao)[0];
     if (series.every((s) => s[campo] === valor)) return [];
     const alvo = campo === 'kg' ? `${formatarNumero(valor)} kg` : `${valor} repetições`;
     return [criar('div', { classe: 'dica' },
         criar('p', { texto: 'Na última vez sobrou força em todas as séries. Hora de subir.' }),
-        criar('button', { texto: `Usar ${alvo}`, dados: { acao: 'subir', i } }),
+        criar('div', { classe: 'dupla' },
+            criar('button', { texto: `Usar ${alvo}`, dados: { acao: 'subir', i } }),
+            criar('button', { texto: 'Manter', dados: { acao: 'manter', i } }),
+        ),
     )];
 }
 
@@ -158,6 +163,11 @@ const ACOES = {
     subir: (d) => {
         const i = Number(d.i);
         mudar(aplicarSugestao(usuario(), i, sugestaoDeAumento(usuario().treinos, usuario().treinoAtual.exercicios[i].nome)));
+    },
+    manter: (d) => {
+        const { inicio, exercicios } = usuario().treinoAtual;
+        mantidas.add(`${inicio} ${exercicios[Number(d.i)].nome}`);
+        desenharTreino();
     },
     rir: (d) => mudar(ajustarSerie(usuario(), { rir: Number(d.valor) })),
     mexer: (d) => {
