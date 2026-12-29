@@ -1,26 +1,11 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { calcularMetas, lerBackup, montarBackup } from '../frontend/regras.js';
-
-const HOJE = '2026-12-10';
+import { describe, test } from 'node:test';
+import { lerBackup, montarBackup } from '../frontend/regras/backup.js';
+import { comecarTreino, concluirSerie, salvarTreino } from '../frontend/regras/treino.js';
+import { HOJE, LANCHE, PLANO, novoPerfil, treinoSalvo } from './ajudantes.js';
 
 function perfil(mudancas = {}) {
-    return {
-        nome: 'Teste',
-        onboardingCompleted: true,
-        peso: 75,
-        ...calcularMetas(75, 4),
-        nivel: 2,
-        xp: 10,
-        xpTotal: 110,
-        streak: 3,
-        ultimoDiaAtivo: HOJE,
-        water: 1.5,
-        refeicoes: [{ nome: 'Almoço', prot: 40, carbo: 60, gordura: 10 }],
-        questStatus: [false, false, false, true],
-        updatedAt: HOJE,
-        ...mudancas,
-    };
+    return novoPerfil({ xpTotal: 110, streak: 3, ultimoDiaAtivo: HOJE, water: 1.5, refeicoes: [LANCHE], plano: PLANO, ...mudancas });
 }
 
 const ler = (usuarios) => lerBackup(JSON.stringify(montarBackup(usuarios, HOJE)));
@@ -58,4 +43,24 @@ test('recusa backup vazio ou danificado', () => {
     ]) {
         assert.ok(ler({ Teste: perfil(estrago) }).erro, JSON.stringify(estrago));
     }
+});
+
+const AGORA = 1_000_000;
+const comPlano = (mudancas) => novoPerfil({ plano: PLANO, ...mudancas });
+const comecar = (u = comPlano()) => comecarTreino(u, 'Superior A', AGORA, HOJE);
+
+describe('backup com treino', () => {
+    const ler = (u) => lerBackup(JSON.stringify(montarBackup({ Teste: u }, HOJE)));
+
+    test('leva histórico e treino em andamento', () => {
+        const { usuario } = salvarTreino(concluirSerie(comecar(), AGORA, HOJE), AGORA, HOJE);
+        const u = concluirSerie(comecar(usuario), AGORA, HOJE);
+        assert.deepEqual(ler(u).usuarios.Teste, u);
+    });
+
+    test('recusa plano ou séries danificados', () => {
+        assert.ok(ler(comPlano({ plano: { dias: [9], divisao: 'corpo' } })).erro);
+        assert.ok(ler(comPlano({ plano: { dias: [1], divisao: 'xyz' } })).erro);
+        assert.ok(ler(comPlano({ treinos: [treinoSalvo('A', HOJE, [{ nome: 'X', series: [{ kg: 'a' }] }])] })).erro);
+    });
 });

@@ -294,8 +294,8 @@
         </footer>
     </section>
 
-    <dialog id="meal-modal" aria-labelledby="meal-title">
-        <div class="lado"><h2 id="meal-title">Refeição</h2><button id="btn-close-modal" class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+    <dialog id="meal-modal" data-fecha-fora aria-labelledby="meal-title">
+        <div class="lado"><h2 id="meal-title">Refeição</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
         <label class="campo">Nome
             <input type="text" id="meal-name" autocomplete="off" maxlength="40">
         </label>
@@ -388,13 +388,13 @@
         <h2 class="carimbo" id="levelup-title"></h2>
         <div class="miolo">
             <p id="levelup-text"></p>
-            <button id="btn-close-levelup" class="principal">Continuar</button>
+            <button data-fechar class="principal">Continuar</button>
         </div>
     </dialog>
 
     <dialog id="capitulo-modal" aria-labelledby="capitulo-fim-title">
-        <button id="btn-close-capitulo">
-            <span class="golpe-final"><b id="capitulo-fim-title"></b><span id="capitulo-fim-text"></span></span>
+        <button data-fechar>
+            <span class="golpe-final"><b id="capitulo-fim-title"></b><span>As três missões de hoje. Toque para fechar.</span></span>
         </button>
     </dialog>
 
@@ -412,8 +412,8 @@
         </div>
     </dialog>
 
-    <dialog id="settings-modal" aria-labelledby="settings-title">
-        <div class="lado"><h2 id="settings-title">Ajustes</h2><button id="btn-close-settings" class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+    <dialog id="settings-modal" data-fecha-fora aria-labelledby="settings-title">
+        <div class="lado"><h2 id="settings-title">Ajustes</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
         <p>Seus dados ficam só neste aparelho. Se você limpar o navegador ou trocar de celular, só o backup traz tudo de volta.</p>
         <div class="pilha">
             <button id="btn-export" class="principal">Exportar backup</button>

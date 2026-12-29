@@ -271,8 +271,8 @@ button:active { transform: translateY(2px); }
 .linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; }
 .linha .num { white-space: nowrap; }
 
-.missao { width: 100%; min-height: 60px; padding: 6px 0; justify-content: space-between; border: 0; background: none; text-align: left; }
-.missao .num { font-weight: 400; white-space: nowrap; }
+.linha-botao { width: 100%; min-height: 60px; padding: 6px 0; justify-content: space-between; border: 0; background: none; text-align: left; }
+.linha-botao .num { font-weight: 400; white-space: nowrap; }
 .selo { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; background: var(--texto); color: var(--fundo); font-size: 14px; }
 .selo svg.i { width: 18px; height: 18px; }
 

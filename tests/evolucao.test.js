@@ -10,7 +10,7 @@ import {
     recordesDoTreino,
     regiaoParaTras,
     seriesPorMusculo,
-} from '../frontend/evolucao.js';
+} from '../frontend/regras/evolucao.js';
 
 const serie = (kg, reps) => ({ kg, reps, rir: 2 });
 const treino = (dia, exercicios) => ({
