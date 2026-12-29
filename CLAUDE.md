@@ -9,7 +9,7 @@ Vêm de reclamações reais de quem usa apps de treino, dieta e hidratação. **
 1. **Registrar é rápido.** Série em até 2 toques, água em 1. Carga e repetições já vêm preenchidas, e o descanso começa sozinho.
 2. **Nada interrompe um registro.** Sem anúncio, oferta ou janela entre séries, na água ou na comida.
 3. **Comida sem julgamento.** Sem "bom" ou "ruim", sem alerta por passar da meta, sem "compense amanhã". Valor aproximado aparece como aproximado.
-4. **O progresso não se perde.** Nível, XP e rank nunca caem. Falta gasta um escudo ou, sem escudo, corta a sequência pela metade. Descanso planejado conta.
+4. **O progresso não se perde.** Nível, XP, rank e recordes nunca caem. Só o porte do herói diminui, devagar, em pausa de mais de 3 semanas, e a tela incentiva sem cobrar. Falta gasta um escudo ou, sem escudo, corta a sequência pela metade. Descanso planejado conta.
 5. **A versão mínima vale de verdade.** Missão mínima é missão cumprida, com a mesma aparência.
 6. **Toda sugestão diz o motivo** em uma frase e deixa manter como estava.
 7. **Os dados são da pessoa.** Ficam no aparelho, e exportar ou restaurar é sempre grátis.

@@ -1,6 +1,7 @@
 // O perfil salvo: como nasce no cadastro e como um perfil antigo é atualizado.
 import { missoesDoDia } from './dia.js';
 import { calcularMetas, metaDeAgua } from './nutricao.js';
+import { SERIES_DE_QUEM_JA_USAVA } from './porte.js';
 import { DIAS_POR_ESCUDO, MAXIMO_DE_ESCUDOS, RANK_INICIAL, posicaoDoRank } from './progresso.js';
 
 // Campos que surgiram ao longo das versões. Perfil antigo recebe os que faltam.
@@ -12,6 +13,7 @@ const camposVazios = () => ({
     goles: [],
     iniciante: false,
     limitacoes: [],
+    medidas: {},
     meusAlimentos: [],
     modelos: {},
     semRir: false,
@@ -46,6 +48,8 @@ export function criarPerfil(cadastro, hoje) {
         rankMinimo: RANK_INICIAL,
         streak: 0,
         escudos: 0,
+        seriesDePorte: 0,
+        porteDesde: hoje,
         ultimoDiaAtivo: null,
         capitulos: 0,
         modoMinimo: false,
@@ -75,5 +79,7 @@ export function migrarPerfil(perfil, hoje) {
     atual.refeicoesPagas ??= atual.refeicoes.map((_, i) => `antiga-${i}`);
     // O escudo chegou na fase 10: quem já vinha numa sequência ganha os que teria juntado.
     atual.escudos ??= Math.min(MAXIMO_DE_ESCUDOS, Math.floor(atual.streak / DIAS_POR_ESCUDO));
+    // O porte chegou na fase 12, com um começo mais magro: quem já usava o app parte do herói que conhecia.
+    if (atual.seriesDePorte === undefined) Object.assign(atual, { seriesDePorte: SERIES_DE_QUEM_JA_USAVA, porteDesde: hoje });
     return atual;
 }

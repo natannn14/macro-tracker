@@ -2,6 +2,7 @@
 import { MEDIDAS } from './alimentos.js';
 import { MISSOES } from './dia.js';
 import { EXIGENCIAS } from './limitacoes.js';
+import { MEDIDAS_DO_CORPO } from './medidas.js';
 import { REFEICOES } from './nutricao.js';
 import { DIVISOES, FOCOS } from './planos.js';
 import { posicaoDoRank } from './progresso.js';
@@ -39,6 +40,9 @@ const ehModelo = ehListaDe((e) => ehObjeto(e) && ehTexto(e.nome) && [e.series, e
 const ehPlano = (p) => ehObjeto(p) && Object.hasOwn(DIVISOES, p.divisao)
     && ehListaDe((d) => Number.isInteger(d) && d >= 0 && d <= 6)(p.dias) && p.dias.length > 0;
 
+const ehMedida = (m) => ehObjeto(m) && ehDia(m.dia) && ehNumero(m.valor);
+const ehMedidas = (m) => ehObjeto(m) && Object.entries(m).every(([chave, registros]) => Object.hasOwn(MEDIDAS_DO_CORPO, chave) && ehListaDe(ehMedida)(registros));
+
 // `opcional` marca o que perfis de versões anteriores podem não ter.
 const CAMPOS = {
     metaProteina: ehNumero,
@@ -65,6 +69,9 @@ const CAMPOS = {
     goles: opcional(ehListaDe(ehGole)),
     dias: opcional(ehListaDe(ehDiaAnterior)),
     plano: opcional(ouNulo(ehPlano)),
+    seriesDePorte: opcional(ehNumero),
+    porteDesde: opcional(ehDia),
+    medidas: opcional(ehMedidas),
     comTecnicas: opcional(ehSimOuNao),
     semRir: opcional(ehSimOuNao),
     semSugestoes: opcional(ehSimOuNao),

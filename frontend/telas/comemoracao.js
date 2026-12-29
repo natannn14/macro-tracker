@@ -1,5 +1,9 @@
 // Registros que rendem XP: salvar, avisar o que foi ganho e comemorar.
 import { salvar, usuario } from '../dados/estado.js';
+import { diaLocal } from '../regras/datas.js';
+import { dadosDoExercicio } from '../regras/exercicios.js';
+import { juntar } from '../regras/limitacoes.js';
+import { REGIOES, porteDoHeroi, regioesQueCresceram } from '../regras/porte.js';
 import { rankDoUsuario } from '../regras/progresso.js';
 import { $, avisar } from './base.js';
 import { nomeDoRank } from './formatos.js';
@@ -20,9 +24,18 @@ export function registrar({ usuario: novo, concluidas }, mensagem, desfazer) {
     const linhas = concluidas.filter((missao) => missao.ganho > 0).map((missao) => `${missao.nome}: +${missao.ganho} XP`);
     // Nível sobe quase todo dia: vira aviso, e a tela cheia fica para rank, capítulo e treino completo.
     if (novo.nivel > antes.nivel) linhas.push(`Você chegou ao nível ${novo.nivel}!`);
+    const cresceram = regioesCrescidas(antes, novo);
+    if (cresceram) linhas.push(`Seu herói cresceu: ${cresceram}!`);
     if (novo.escudos > antes.escudos) linhas.push('Você ganhou um escudo: ele segura a sequência numa falta.');
     if (mensagem) linhas.unshift(mensagem);
     if (linhas.length) avisar(linhas.join('\n'), desfazer);
+}
+
+/** 'peito e braços', quando o registro fez alguma região subir de porte; senão, ''. */
+function regioesCrescidas(antes, depois) {
+    if (antes.treinos === depois.treinos) return '';
+    const porte = (u) => porteDoHeroi(u, diaLocal(), (nome) => dadosDoExercicio(nome).grupo);
+    return juntar(regioesQueCresceram(porte(antes), porte(depois)).map((r) => REGIOES[r].nome.toLowerCase()));
 }
 
 let depoisDoCapitulo = null;

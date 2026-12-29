@@ -1,4 +1,4 @@
-// Palcos do herói: capa do Início, ficha da Evolução e a entrada de cinema.
+// Palcos do herói: capa do Início, ficha da Evolução (cor, porte e constância) e a entrada de cinema.
 import { salvar, usuario } from '../dados/estado.js';
 import { diaLocal, somarDias } from '../regras/datas.js';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../regras/evolucao.js';
 import { dadosDoExercicio } from '../regras/exercicios.js';
 import { FOCOS, MAXIMO_DE_FOCOS, mudarPerfilDeTreino } from '../regras/planos.js';
+import { NIVEIS_DE_PORTE, REGIOES, porteDoHeroi, tamanhoDosMusculos, treinosPorSemana } from '../regras/porte.js';
 import { formaDaSequencia, rankDoUsuario, tituloDoHeroi } from '../regras/progresso.js';
 import { $, avisar, criar, criarOpcao } from './base.js';
 import { CORES, desenharHeroi } from './desenho-do-heroi.js';
@@ -63,13 +64,19 @@ export function desenharRetratos() {
 export function desenharHerois() {
     const u = usuario();
     const hoje = diaLocal();
-    porHeroi($('heroi-busto'), { intensidades: intensidades(seriesPorMusculo(u.treinos, hoje, 'semana', grupoDe)) });
+    const porte = porteDoHeroi(u, hoje, grupoDe);
+    const tamanho = tamanhoDosMusculos(porte);
+    porHeroi($('heroi-busto'), { porte: tamanho, intensidades: intensidades(seriesPorMusculo(u.treinos, hoje, 'semana', grupoDe)) });
+    // As telas de conquista mostram o mesmo herói, no porte atual.
+    for (const caixa of document.querySelectorAll('.conquista [data-heroi]')) porHeroi(caixa, { porte: tamanho });
 
     const series = seriesPorMusculo(u.treinos, hoje, periodo, grupoDe);
-    porHeroi($('heroi-corpo'), { costas: deCostas, intensidades: intensidades(series) }, true);
+    porHeroi($('heroi-corpo'), { costas: deCostas, porte: tamanho, intensidades: intensidades(series) }, true);
     $('btn-virar').textContent = deCostas ? 'Ver frente' : 'Ver costas';
-    $('heroi-rank').textContent = `${nomeDoRank(rankDoUsuario(u))}, nível ${u.nivel}`;
+    $('heroi-rank').textContent = `${nomeDoRank(rankDoUsuario(u))}, porte ${porte.geral} de ${NIVEIS_DE_PORTE.length}`;
     $('heroi-titulo').textContent = tituloDoHeroi(rankDoUsuario(u), formaDaSequencia(u.streak));
+    desenharConstancia(u, hoje, porte);
+    desenharPortes(porte);
     $('periodo').replaceChildren(...Object.entries(PERIODOS)
         .map(([chave, p]) => criarOpcao({ texto: p.nome, dados: { periodo: chave } }, chave === periodo)));
     $('musculos-lista').replaceChildren(...MUSCULOS.map((m) => criar('li', { classe: 'linha' },
@@ -80,6 +87,47 @@ export function desenharHerois() {
 
 const textoDeSeries = (n) => plural(n, 'série', 'séries');
 const RITMO = ['Sem treino neste período.', 'Começando a acender.', 'Bom ritmo.', 'Trabalho forte.', 'No máximo do vermelho.'];
+
+// ---------- Constância e porte ----------
+
+const SEMANAS_NA_TELA = 12;
+const FOLGA_EM_SEMANAS = 3;
+
+function desenharConstancia(u, hoje, { forma, paradas, seguidas }) {
+    const semanas = treinosPorSemana(u.treinos, hoje, SEMANAS_NA_TELA);
+    $('semanas').replaceChildren(...semanas.map((n, i) => criar('i', {
+        classe: `${n > 1 ? 'dois' : n ? 'um' : ''} ${i === SEMANAS_NA_TELA - 1 ? 'agora' : ''}`,
+    })));
+    const comTreino = semanas.filter(Boolean).length;
+    $('semanas').setAttribute('aria-label', `Treinou em ${comTreino} das últimas ${SEMANAS_NA_TELA} semanas`);
+    $('constancia-numero').textContent = seguidas ? plural(seguidas, 'semana', 'semanas') : '';
+    $('constancia-texto').textContent = textoDaConstancia(u, semanas.at(-1), forma, paradas);
+}
+
+/** Incentivo, nunca cobrança: o que importa é a semana, não o dia. */
+function textoDaConstancia(u, nestaSemana, forma, paradas) {
+    if (!u.treinos.length) return 'Seu primeiro treino começa a contar nesta semana.';
+    if (forma < 1 && nestaSemana) return 'Bem-vindo de volta. O corpo lembra: o que saiu na pausa volta rápido.';
+    if (forma < 1) return 'A pausa foi longa e o herói perdeu um pouco de porte. Um treino por semana já vira o jogo. Nível, XP e recordes continuam seus.';
+    if (paradas > FOLGA_EM_SEMANAS) return 'Que bom ter você por aqui. Um treino nesta semana recomeça a contagem.';
+    if (paradas) return `${plural(paradas, 'semana', 'semanas')} de pausa, e seu shape continua igual. Um treino nesta semana já segura.`;
+    return 'Você está constante. É isso que constrói o shape, não treinar todo dia.';
+}
+
+function desenharPortes({ geral, forma, regioes }) {
+    $('porte-nome').textContent = NIVEIS_DE_PORTE[geral - 1];
+    $('portes').replaceChildren(...Object.entries(regioes).map(([regiao, { nivel, fracao, faltam }]) => {
+        const barra = criar('div', { classe: 'blocos oito' }, ...NIVEIS_DE_PORTE.map((_, i) => {
+            const bloco = criar('i', { classe: i < nivel ? 'cheio' : i === nivel ? 'parte' : '' });
+            if (i === nivel) bloco.style.setProperty('--parte', `${Math.round(fracao * 100)}%`);
+            return bloco;
+        }));
+        barra.setAttribute('aria-hidden', 'true');
+        let texto = faltam === null ? 'Porte máximo.' : `Porte ${nivel + 1} em mais ${faltam.toLocaleString('pt-BR')} séries.`;
+        if (forma < 1) texto = 'Treinando toda semana, o porte volta mais rápido do que veio.';
+        return criar('div', { classe: 'atributo' }, criar('b', { texto: REGIOES[regiao].nome }), criar('span', { classe: 'num', texto: `${nivel} de ${NIVEIS_DE_PORTE.length}` }), barra, criar('small', { texto }));
+    }));
+}
 
 /** Músculo tocado, sugestão com motivo, ou o convite para tocar. */
 function desenharPainel(u, hoje, series) {

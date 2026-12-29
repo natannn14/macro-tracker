@@ -9,7 +9,9 @@ App gamificado de treino, nutrição e água, com cara de RPG shounen. Funciona 
 - **Treino:** você escolhe os dias, o app sugere a divisão e os exercícios conforme seu equipamento, foco, experiência e limitações, e diz o motivo. Você registra carga, repetições e RIR de cada série.
 - **Modo avançado:** superset, drop-set, RIR opcional, sugestões desligáveis e treino colado como texto.
 - **Catálogo:** 150 exercícios com desenho, passos e erro comum.
-- **Evolução:** recordes, gráfico por exercício e um herói cujos músculos ficam mais vermelhos conforme as séries feitas.
+- **Evolução:** recordes, gráfico por exercício e um herói cujos músculos ficam mais vermelhos conforme as séries da semana.
+- **Porte e constância:** o herói cresce devagar com o que você treina e só perde um pouco em pausa de mais de 3 semanas. 1 ou 2 treinos por semana bastam para manter.
+- **Medidas do corpo:** opcionais, fechadas até você abrir, com gráfico.
 - **Nutrição:** busca com 600 alimentos e medidas caseiras ("2 colheres de arroz"), pratos de fora, meta em faixa e refeições de sempre em 1 toque.
 - **Água:** 1 toque para registrar, correção de cada registro e meta ajustável. Leite, suco e café da Nutrição podem contar.
 - **Três missões por dia:** Treinar, Comer e Hidratar, com versão mínima para dias de cansaço. Descanso planejado conta.
@@ -52,11 +54,9 @@ HTML, CSS e JavaScript puros, sem etapa de build.
 - Arquivo novo entra na lista `ASSETS` de `frontend/service-worker.js`, para o app abrir sem internet. Um teste avisa se faltar.
 - A cada merge na `main`, o GitHub Actions roda os testes e, se passarem, publica a pasta `frontend/`.
 
-## Próximas fases
+## Antes de lançar
 
-- [ ] **Fase 12:** medidas do corpo e porte do herói.
-
-**Se o app for lançado:** teste com pessoas que não treinam, revisão por um profissional de educação física e IA para tirar dúvidas. A IA precisa de um pequeno servidor, porque a chave de acesso não pode ficar no app.
+teste com pessoas que não treinam e revisão por um profissional de educação física (limitações, porte e constância). Depois, IA para tirar dúvidas: ela precisa de um pequeno servidor, porque a chave de acesso não pode ficar no app.
 
 ## Créditos
 

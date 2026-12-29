@@ -9,6 +9,7 @@ import './telas/cadastro.js';
 import { desenharEvolucao } from './telas/evolucao.js';
 import { desenharHerois, desenharRetratos } from './telas/heroi.js';
 import { desenharInicio } from './telas/inicio.js';
+import { desenharMedidas } from './telas/medidas.js';
 import './telas/metas.js';
 import { abrirPerfilSalvo } from './telas/navegacao.js';
 import { desenharNutricao } from './telas/nutricao.js';
@@ -23,6 +24,7 @@ aoMudar(() => {
     desenharAgua();
     desenharEvolucao();
     desenharHerois();
+    desenharMedidas();
     desenharBarraDeAndamento();
 });
 
