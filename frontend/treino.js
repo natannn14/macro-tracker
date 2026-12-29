@@ -9,6 +9,7 @@ import {
 } from './regras.js';
 
 export const XP_TREINO = 60;
+export const XP_TREINO_MINIMO = 30; // quando só um exercício foi feito
 export const XP_RECORDE = 10;
 export const RECORDES_COM_XP = 3; // por treino
 
@@ -231,7 +232,8 @@ export function semana(usuario, hoje) {
  */
 export function proximoTreino(usuario, hoje) {
     const { ciclo } = DIVISOES[usuario.plano.divisao];
-    const ultimo = usuario.treinos.findLast((t) => ciclo.includes(t.nome));
+    // Treino mínimo não anda a fila: o mesmo treino continua sendo o próximo.
+    const ultimo = usuario.treinos.findLast((t) => ciclo.includes(t.nome) && !t.minimo);
     const nome = ultimo ? ciclo[(ciclo.indexOf(ultimo.nome) + 1) % ciclo.length] : ciclo[0];
     const treinouHoje = usuario.treinos.some((t) => t.dia === hoje);
     for (let i = treinouHoje ? 1 : 0; i <= 7; i++) {
@@ -275,14 +277,18 @@ export function guardarModelo(usuario, nome, lista) {
 }
 
 export function comecarTreino(usuario, nome, agora, hoje) {
+    // Em dia de cansaço o treino abre só com o primeiro exercício. Dá para adicionar mais.
+    const minimo = Boolean(usuario.modoMinimo);
+    const lista = modeloDoTreino(usuario, nome).slice(0, minimo ? 1 : undefined);
     return {
         ...usuario,
         treinoAtual: {
             nome,
+            minimo,
             dia: hoje,
             inicio: agora,
             fim: null,
-            exercicios: modeloDoTreino(usuario, nome).map((e) => prepararExercicio(usuario.treinos, e.nome, e.series, usuario.iniciante)),
+            exercicios: lista.map((e) => prepararExercicio(usuario.treinos, e.nome, e.series, usuario.iniciante)),
             cursor: [0, 0],
             descanso: null,
             desfazer: null,
@@ -412,6 +418,7 @@ export function resumoSalvo({ exercicios }) {
 export function treinoFeito(atual, agora) {
     return {
         nome: atual.nome,
+        ...(atual.minimo ? { minimo: true } : {}),
         dia: atual.dia,
         inicio: atual.inicio,
         fim: atual.fim ?? agora,
@@ -433,8 +440,9 @@ export function apagarTreino(usuario, treino) {
 function xpBaseDoTreino({ treinoAtual, treinos, diaXpTreino }) {
     const { dia } = treinoAtual;
     if (diaXpTreino === dia || treinos.some((t) => t.dia === dia)) return 0;
-    const recordes = recordesDoTreino(treinos, treinoFeito(treinoAtual)).length;
-    return XP_TREINO + XP_RECORDE * Math.min(recordes, RECORDES_COM_XP);
+    const feito = treinoFeito(treinoAtual);
+    const recordes = recordesDoTreino(treinos, feito).length;
+    return (feito.exercicios.length > 1 ? XP_TREINO : XP_TREINO_MINIMO) + XP_RECORDE * Math.min(recordes, RECORDES_COM_XP);
 }
 
 /** XP que este treino vai render, já com o bônus de sequência. */
@@ -452,7 +460,8 @@ export function salvarTreino(usuario, agora, hoje) {
         treinoAtual: null,
         diaXpTreino: atual.dia,
         treinos: [...comXp.treinos, treinoFeito(atual, agora)],
-        modelos: {
+        // O treino mínimo não encurta a lista do próximo.
+        modelos: atual.minimo ? comXp.modelos : {
             ...comXp.modelos,
             [atual.nome]: atual.exercicios.map((e) => ({ nome: e.nome, series: e.series.length })),
         },

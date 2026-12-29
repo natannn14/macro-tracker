@@ -40,7 +40,7 @@ function novoUsuario(mudancas = {}) {
         water: 0, goles: [], refeicoes: [], questStatus: [false, false, false, false],
         equipamentos: ['Academia Completa'],
         plano: { dias: [0, 1, 3, 4], divisao: 'superior_inferior' },
-        treinoAtual: null, treinos: [], modelos: {},
+        treinoAtual: null, treinos: [], modelos: {}, capitulos: 0, modoMinimo: false,
         ...mudancas,
     };
 }
@@ -289,11 +289,11 @@ describe('salvar treino', () => {
 
     test('guarda só as séries feitas e paga XP uma vez por dia', () => {
         const r = salvarTreino(treinar(novoUsuario()), AGORA + 5, QUINTA);
-        assert.equal(r.ganho, 60);
+        assert.equal(r.ganho, 30); // só um exercício: treino mínimo
         assert.equal(r.usuario.treinoAtual, null);
         assert.deepEqual(r.usuario.treinos[0].exercicios.map((e) => [e.nome, e.series.length]), [['Supino reto', 2]]);
-        assert.deepEqual(r.concluidas.map((m) => m.nome), ['Manter a sequência']);
-        assert.equal(r.usuario.xpTotal, 70); // 60 do treino + 10 da missão
+        assert.deepEqual(r.concluidas.map((m) => m.nome), ['Treinar']);
+        assert.equal(r.usuario.xpTotal, 30);
         assert.equal(salvarTreino(treinar(r.usuario), AGORA, QUINTA).ganho, 0);
     });
 
@@ -303,6 +303,15 @@ describe('salvar treino', () => {
         assert.equal(semTreino.treinos.length, 0);
         assert.equal(semTreino.xpTotal, usuario.xpTotal);
         assert.equal(salvarTreino(treinar(semTreino), AGORA, QUINTA).ganho, 0);
+    });
+
+    test('hoje tô cansado: abre com 1 exercício, sem encurtar nem pular o próximo treino', () => {
+        const cansado = comecar(novoUsuario({ modoMinimo: true }));
+        assert.equal(cansado.treinoAtual.exercicios.length, 1);
+        const { usuario } = salvarTreino(concluirSerie(cansado, AGORA, QUINTA), AGORA, QUINTA);
+        assert.deepEqual(usuario.modelos, {});
+        assert.equal(usuario.questStatus[0], true);
+        assert.equal(proximoTreino(usuario, '2026-12-11').nome, 'Superior A');
     });
 
     test('na próxima vez mostra a última carga e mantém a lista inteira', () => {

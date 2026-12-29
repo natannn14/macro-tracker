@@ -6,7 +6,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Status](https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge)
 
-App pessoal de nutrição gamificada com identidade de zine shounen e arte original para controle diário de macronutrientes.
+App pessoal gamificado de treino, nutrição e água, com cara de RPG shounen e herói original.
 
 > Academic project developed as part of my **Computer Engineering** degree at **IF Goiano**.
 
@@ -20,7 +20,8 @@ App pessoal de nutrição gamificada com identidade de zine shounen e arte origi
 * **Metas Inteligentes:** Cálculo automático de nutrientes baseados em peso corporal e tipo de classe/objetivo (Cut Radical, Estabilidade, Ganho de Força) em ritmos personalizáveis.
 * **Treino:** você escolhe os dias, o app sugere a divisão e os exercícios conforme seu equipamento, e você registra cada série.
 * **Abas:** Início (treino do dia, semana e missões), Nutrição, Água e Evolução.
-* **Daily Quests:** Missões diárias dinâmicas para bater macros e registrar hábitos.
+* **Três missões por dia:** Treinar, Comer e Hidratar, com versão mínima para dias de cansaço. Descanso planejado conta.
+* **Herói que esquenta:** na Evolução, cada músculo fica mais vermelho conforme as séries da semana.
 * **PWA (Progressive Web App):** Instalável no celular para uso ágil no dia a dia.
 
 ---
@@ -50,6 +51,11 @@ App de uso próprio: sem backend, login com senha ou monetização. Os dados fic
 - [x] **Fase 6:** equilíbrio do XP e do rank entre treino e alimentação.
 - [x] **Fase 7, parte 1:** foco no músculo escolhido e modo iniciante: explicação dos termos, primeira carga e hora de aumentar o peso.
 - [x] **Fase 7, parte 2:** catálogo de 150 exercícios com desenho, passos e erro comum; trocar exercício e editar treinos.
+- [x] **Fase 8:** visual de RPG, herói com mapa de músculos e três missões do dia.
+- [ ] **Fase 9:** comida sem julgamento (meta em faixa, favoritos, "comi fora") e água mais flexível.
+- [ ] **Fase 10:** limitações no cadastro, motivo em toda sugestão e escudo da sequência.
+- [ ] **Fase 11:** modo avançado: superset, drop-set, RIR opcional, desligar sugestões e importar treino.
+- [ ] **Fase 12:** medidas do corpo e porte do herói.
 
 **Depois, se o app for lançado:** teste com pessoas que não treinam, revisão por um profissional de educação física e IA para tirar dúvidas. A IA precisa de um pequeno servidor, porque a chave de acesso não pode ficar no app.
 

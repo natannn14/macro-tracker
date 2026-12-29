@@ -1,5 +1,4 @@
 import {
-    MISSOES,
     REFEICOES_COM_XP,
     arredondar,
     bateuMeta,
@@ -25,6 +24,7 @@ import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
 import { guardarDesenhos } from './tela-biblioteca.js';
 import { iniciarEditor } from './tela-editor.js';
 import { desenharEvolucao, iniciarTelaDeEvolucao } from './tela-evolucao.js';
+import { desenharHerois, desenharRetratos, entrarEmCena, iniciarHeroi, limparEscolha } from './tela-heroi.js';
 import { abrirTreino, desenharInicio, iniciarTelaDeTreino, perfilDoCadastro, planoDoCadastro } from './tela-treino.js';
 
 const DB = {
@@ -83,11 +83,14 @@ function abrirAba(nome) {
         else el.removeAttribute('aria-current');
     });
     window.scrollTo(0, 0);
+    entrarEmCena(nome);
 }
 
 document.addEventListener('click', (e) => {
     const botao = e.target.closest('[data-aba]');
-    if (botao) abrirAba(botao.dataset.aba);
+    if (!botao) return;
+    limparEscolha();
+    abrirAba(botao.dataset.aba);
 });
 
 /** Marca como escolhidas as opções que passam no teste. */
@@ -178,8 +181,8 @@ function entrarNoPainel() {
     DB.saveUser(currentUser);
     DB.setPerfilAberto(currentUser.nome);
     initDashboard();
-    abrirAba('inicio');
     showScreen('dashboard');
+    abrirAba('inicio');
     // Pede ao navegador para não apagar os dados quando faltar espaço.
     navigator.storage?.persist?.();
 }
@@ -308,6 +311,8 @@ $('btn-step6-finish').addEventListener('click', () => {
         treinoAtual: null,
         treinos: [],
         dias: [],
+        capitulos: 0,
+        modoMinimo: false,
         modelos: {},
         refeicoes: [],
         questStatus: [false, false, false, false],
@@ -353,7 +358,6 @@ function initDashboard() {
     $('header-rank').textContent = `Rank ${rankLabel.replace('-Rank', '')}`;
     $('header-name').textContent = currentUser.nome;
     $('header-level').textContent = currentUser.nivel;
-    $('header-level').classList.toggle('tres-digitos', currentUser.nivel > 99);
     $('xp-text').textContent = `${currentUser.xp}/100 XP`;
     encher($('xp-progress'), currentUser.xp / 100);
 
@@ -362,36 +366,19 @@ function initDashboard() {
     $('streak-text').textContent = streak === 0 ? 'Comece hoje' : `${streak} ${streak === 1 ? 'dia seguido' : 'dias seguidos'}`;
     $('streak-bonus').textContent = bonus ? `+${bonus}% XP` : '';
     $('titulo-text').textContent = `${titulo}, forma ${forma}.`;
+    $('heroi-rank').textContent = `Rank ${rankLabel.replace('-Rank', '')}, nível ${currentUser.nivel}`;
+    $('heroi-titulo').textContent = titulo;
 
     desenharInicio();
-    renderQuestList();
     renderNutricao();
     renderAgua();
     desenharEvolucao();
+    desenharHerois();
 }
 
 function dataPorExtenso() {
     const texto = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '');
     return texto[0].toUpperCase() + texto.slice(1);
-}
-
-// Tocar na missão leva para a aba onde ela se cumpre.
-const ABA_DA_MISSAO = ['nutricao', 'nutricao', 'agua', 'nutricao'];
-
-function renderQuestList() {
-    $('quests-status').textContent = `${currentUser.questStatus.filter(Boolean).length}/${MISSOES.length}`;
-    $('quest-list').replaceChildren(...MISSOES.map((missao, i) => {
-        const feita = currentUser.questStatus[i];
-        const botao = criar('button', { classe: `missao ${feita ? 'feita' : ''}`, dados: { aba: ABA_DA_MISSAO[i] } },
-            criar('span', {},
-                criar('b', { texto: missao.nome }),
-                criar('small', { texto: missao.detalhe(currentUser) }),
-            ),
-            feita ? criar('span', { classe: 'selo' }, icone('ok'), 'Feita')
-                : criar('span', { classe: 'num', texto: `+${missao.xp} XP` }),
-        );
-        return criar('li', {}, botao);
-    }));
 }
 
 function linhaDeMacro(nome, total, meta) {
@@ -489,11 +476,13 @@ function aplicarRegistro({ usuario, concluidas }, mensagem) {
     DB.saveUser(currentUser);
     initDashboard();
     const rank = rankDoUsuario(currentUser);
-    if (rank !== rankAntes) {
-        showConquista(`Rank ${rank.replace('-Rank', '')}`, 'Você subiu de rank. E rank não se perde.');
-    }
+    const subiuDeRank = () => showConquista(`Rank ${rank.replace('-Rank', '')}`, 'Você subiu de rank. E rank não se perde.');
+    const fechouCapitulo = concluidas.some((missao) => missao.id === 'capitulo');
+    // Uma comemoração por vez: o capítulo primeiro, o rank quando ele fecha.
+    if (fechouCapitulo) showCapitulo(rank !== rankAntes ? subiuDeRank : null);
+    else if (rank !== rankAntes) subiuDeRank();
     // Um aviso só, com uma linha por ganho.
-    const linhas = concluidas.map((missao) => `${missao.nome}: +${missao.ganho} XP`);
+    const linhas = concluidas.filter((missao) => missao.ganho > 0).map((missao) => `${missao.nome}: +${missao.ganho} XP`);
     // Nível sobe quase todo dia: vira aviso, e a tela cheia fica para rank e treino completo.
     if (currentUser.nivel > nivelAntes) linhas.push(`Você chegou ao nível ${currentUser.nivel}!`);
     if (mensagem) linhas.unshift(mensagem);
@@ -565,6 +554,22 @@ $('btn-undo-water').addEventListener('click', () => {
 function showMealError(mensagem) {
     $('meal-error').textContent = mensagem;
 }
+
+let depoisDoCapitulo = null;
+
+function showCapitulo(depois) {
+    depoisDoCapitulo = depois;
+    $('capitulo-fim-title').textContent = `Capítulo ${currentUser.capitulos} completo`;
+    $('capitulo-fim-text').textContent = 'As três missões de hoje. Toque para fechar.';
+    $('capitulo-modal').showModal();
+    playPowerSound();
+}
+
+$('btn-close-capitulo').addEventListener('click', () => $('capitulo-modal').close());
+$('capitulo-modal').addEventListener('close', () => {
+    depoisDoCapitulo?.();
+    depoisDoCapitulo = null;
+});
 
 function showConquista(titulo, texto) {
     $('levelup-title').textContent = titulo;
@@ -665,6 +670,8 @@ function salvarMudanca(usuario) {
     initDashboard();
 }
 
+iniciarHeroi({ usuario: () => currentUser, salvar: salvarMudanca });
+desenharRetratos();
 iniciarEditor({ usuario: () => currentUser, salvar: salvarMudanca });
 iniciarTelaDeEvolucao({ usuario: () => currentUser, salvar: salvarMudanca });
 iniciarTelaDeTreino({ usuario: () => currentUser, salvar: salvarMudanca, registrar: aplicarRegistro });
