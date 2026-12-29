@@ -16,6 +16,9 @@ const POR_QUILO = {
 };
 const PARA_MANTER = { prot: 1.8, carbo: 3.5, gordura: 0.9 }; // o prazo não muda nada
 const LITROS_POR_QUILO = 0.04;
+const MAXIMO_DE_LITROS = 6; // água demais também faz mal
+
+export const metaDeAgua = (peso) => Math.min(MAXIMO_DE_LITROS, Number((peso * LITROS_POR_QUILO).toFixed(2)));
 
 /** `objetivo`: 'perder', 'manter' ou 'ganhar'. `prazo`: 'short', 'medium' ou 'long'. */
 export function calcularMetas(peso, objetivo, prazo) {
@@ -24,7 +27,7 @@ export function calcularMetas(peso, objetivo, prazo) {
         metaProteina: peso * prot,
         metaCarbo: peso * carbo,
         metaGordura: peso * gordura,
-        metaAgua: Number((peso * LITROS_POR_QUILO).toFixed(2)),
+        metaAgua: metaDeAgua(peso),
     };
 }
 

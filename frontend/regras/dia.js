@@ -1,4 +1,4 @@
-// O dia do jogo: virada, missões, refeições e água.
+// O dia do jogo: virada, missões e refeições. A água fica em agua.js.
 import { formatarNumero } from './numeros.js';
 import { contarRefeicoes } from './nutricao.js';
 import { contarStreak, ehDescanso, fecharDias, somarXp } from './progresso.js';
@@ -96,7 +96,7 @@ export function pagarMissoes(usuario) {
     return { usuario, concluidas };
 }
 
-// ---------- Refeições e água ----------
+// ---------- Refeições ----------
 
 const XP_REFEICAO = 5;
 const REFEICOES_COM_XP = 4; // por dia
@@ -128,26 +128,3 @@ export function corrigirAlimento(usuario, registro, novo) {
 export function tirarAlimentos(usuario, registros) {
     return { ...usuario, refeicoes: usuario.refeicoes.filter((r) => !registros.includes(r)) };
 }
-
-export function registrarAgua(usuario, litros, hoje, hora = '') {
-    const doDia = virarDia(usuario, hoje);
-    return pagarMissoes({
-        ...doDia,
-        water: somarLitros(doDia.water, litros),
-        goles: [...doDia.goles, { hora, litros }],
-    });
-}
-
-/** Tira o último registro de água. O XP já ganho fica, e a missão não paga de novo no mesmo dia. */
-export function desfazerAgua(usuario) {
-    const ultimo = usuario.goles.at(-1);
-    if (!ultimo) return usuario;
-    return {
-        ...usuario,
-        water: Math.max(0, somarLitros(usuario.water, -ultimo.litros)),
-        goles: usuario.goles.slice(0, -1),
-    };
-}
-
-// Duas casas: 0,25 L não pode virar 0,3.
-const somarLitros = (a, b) => Math.round((a + b) * 100) / 100;
