@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { EXERCICIOS, dadosDoExercicio } from '../frontend/exercicios.js';
 import { lerBackup, montarBackup, calcularMetas } from '../frontend/regras.js';
 import {
     DIVISOES,
-    EXERCICIOS,
     adicionarExercicio,
     adicionarSerie,
     aplicarSugestao,
@@ -11,10 +11,10 @@ import {
     ajustarSerie,
     comecarTreino,
     concluirSerie,
-    dadosDoExercicio,
     desfazerSerie,
     diaDaSemana,
     editarSerie,
+    guardarModelo,
     montarTreino,
     mudarPerfilDeTreino,
     planejarTreino,
@@ -27,6 +27,7 @@ import {
     sugestaoDeAumento,
     FOCOS,
     tirarExercicio,
+    trocarExercicio,
 } from '../frontend/treino.js';
 
 const QUINTA = '2026-12-10';
@@ -253,6 +254,23 @@ describe('registro de séries', () => {
         assert.equal(tirarExercicio(u, ultimo).treinoAtual.exercicios.length, ultimo);
         u = concluirSerie(u, AGORA, QUINTA);
         assert.equal(tirarExercicio(u, ultimo), u); // com série feita não sai
+    });
+
+    test('trocar mantém o lugar e as séries, e só antes da primeira série', () => {
+        const u = trocarExercicio(comecar(), 0, 'Supino com halteres');
+        assert.equal(u.treinoAtual.exercicios[0].nome, 'Supino com halteres');
+        assert.equal(u.treinoAtual.exercicios[0].series.length, 4);
+        assert.deepEqual(u.treinoAtual.cursor, [0, 0]);
+        assert.equal(trocarExercicio(u, 0, 'remada curvada'), u); // já está no treino
+        const comSerie = concluirSerie(u, AGORA, QUINTA);
+        assert.equal(trocarExercicio(comSerie, 0, 'Supino máquina'), comSerie);
+    });
+
+    test('a sua versão do treino vale no próximo, e dá para voltar à sugestão', () => {
+        const minha = [{ nome: 'Supino com halteres', series: 3 }];
+        const u = guardarModelo(novoUsuario(), 'Superior A', minha);
+        assert.deepEqual(comecar(u).treinoAtual.exercicios.map((e) => [e.nome, e.series.length]), [['Supino com halteres', 3]]);
+        assert.deepEqual(guardarModelo(u, 'Superior A', null).modelos, {});
     });
 
     test('tirar todos os exercícios deixa o treino sem série aberta', () => {

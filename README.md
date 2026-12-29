@@ -49,7 +49,7 @@ App de uso próprio: sem backend, login com senha ou monetização. Os dados fic
 - [x] **Fase 5:** histórico de treinos e de comida, evolução por exercício e recordes.
 - [x] **Fase 6:** equilíbrio do XP e do rank entre treino e alimentação.
 - [x] **Fase 7, parte 1:** foco no músculo escolhido e modo iniciante: explicação dos termos, primeira carga e hora de aumentar o peso.
-- [ ] **Fase 7, parte 2:** como fazer cada exercício, com desenho, passos e o erro mais comum.
+- [x] **Fase 7, parte 2:** catálogo de 150 exercícios com desenho, passos e erro comum; trocar exercício e editar treinos.
 
 **Depois, se o app for lançado:** teste com pessoas que não treinam, revisão por um profissional de educação física e IA para tirar dúvidas. A IA precisa de um pequeno servidor, porque a chave de acesso não pode ficar no app.
 
@@ -83,3 +83,9 @@ npm test
 ### Backend (Java Desktop)
 1. Certifique-se de ter o JDK 17+ instalado.
 2. Compile e execute a classe `app.ContadorProteina` a partir de sua IDE Java de preferência (IntelliJ, Eclipse, VS Code) ou via Maven/terminal.
+
+---
+
+## Créditos
+
+Desenhos dos exercícios: [Everkinetic](https://github.com/everkinetic/data), licença [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br), com alterações descritas em [`frontend/desenhos/CREDITOS.md`](frontend/desenhos/CREDITOS.md).

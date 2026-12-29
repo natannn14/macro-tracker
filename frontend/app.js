@@ -22,6 +22,8 @@ import {
     virarDia,
 } from './regras.js';
 import { $, criar, encher, icone, showScreen, showToast } from './tela.js';
+import { guardarDesenhos } from './tela-biblioteca.js';
+import { iniciarEditor } from './tela-editor.js';
 import { desenharEvolucao, iniciarTelaDeEvolucao } from './tela-evolucao.js';
 import { abrirTreino, desenharInicio, iniciarTelaDeTreino, perfilDoCadastro, planoDoCadastro } from './tela-treino.js';
 
@@ -663,6 +665,7 @@ function salvarMudanca(usuario) {
     initDashboard();
 }
 
+iniciarEditor({ usuario: () => currentUser, salvar: salvarMudanca });
 iniciarTelaDeEvolucao({ usuario: () => currentUser, salvar: salvarMudanca });
 iniciarTelaDeTreino({ usuario: () => currentUser, salvar: salvarMudanca, registrar: aplicarRegistro });
 
@@ -671,4 +674,6 @@ document.querySelectorAll('dialog [data-fechar]').forEach((botao) => {
 });
 
 registerServiceWorker();
+// Depois que a tela já abriu, para não disputar a internet com ela.
+setTimeout(guardarDesenhos, 4000);
 if (!abrirPerfilSalvo(DB.getPerfilAberto())) showScreen('login');

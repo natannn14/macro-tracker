@@ -1,5 +1,6 @@
 // Regras do treino: funções puras, sem tela e sem localStorage, como em regras.js.
 import { recordesDoTreino } from './evolucao.js';
+import { EXERCICIOS, dadosDoExercicio, mesmoNome } from './exercicios.js';
 import {
     contarStreak,
     pagarMissoes,
@@ -11,80 +12,12 @@ export const XP_TREINO = 60;
 export const XP_RECORDE = 10;
 export const RECORDES_COM_XP = 3; // por treino
 
-// ---------- Exercícios ----------
-
-const ex = (nome, grupo, equip, reps, series, descanso, passo) => ({ nome, grupo, equip, reps, series, descanso, passo });
-
-// Em cada grupo, a ordem é a de preferência. `passo` é quanto os botões -/+ mudam a carga (kg).
-// equip: 'academia' (máquinas), 'barra', 'halteres', 'kettlebell' ou 'corpo'.
-export const EXERCICIOS = [
-    ex('Supino reto', 'peito', 'academia', 8, 4, 120, 2.5),
-    ex('Supino inclinado com halteres', 'peito', 'halteres', 10, 3, 90, 2),
-    ex('Crucifixo com halteres', 'peito', 'halteres', 12, 3, 60, 2),
-    ex('Supino no chão com barra', 'peito', 'barra', 8, 4, 120, 2.5),
-    ex('Flexão de braço', 'peito', 'corpo', 12, 3, 90, 2.5),
-    ex('Flexão com pés elevados', 'peito', 'corpo', 10, 3, 90, 2.5),
-
-    ex('Remada curvada', 'costas', 'barra', 8, 4, 120, 2.5),
-    ex('Puxada alta', 'costas', 'academia', 10, 3, 90, 5),
-    ex('Remada baixa', 'costas', 'academia', 10, 3, 90, 5),
-    ex('Barra fixa', 'costas', 'academia', 6, 3, 120, 2.5),
-    ex('Remada unilateral', 'costas', 'halteres', 10, 3, 90, 2),
-    ex('Remada com kettlebell', 'costas', 'kettlebell', 10, 3, 90, 4),
-    ex('Remada invertida', 'costas', 'corpo', 10, 3, 90, 2.5),
-
-    ex('Desenvolvimento com halteres', 'ombros', 'halteres', 10, 3, 90, 2),
-    ex('Elevação lateral', 'ombros', 'halteres', 15, 3, 60, 1),
-    ex('Desenvolvimento com barra', 'ombros', 'barra', 8, 3, 120, 2.5),
-    ex('Desenvolvimento com kettlebell', 'ombros', 'kettlebell', 8, 3, 90, 4),
-    ex('Flexão pike', 'ombros', 'corpo', 8, 3, 90, 2.5),
-
-    ex('Rosca direta', 'bíceps', 'barra', 10, 3, 60, 2.5),
-    ex('Rosca martelo', 'bíceps', 'halteres', 12, 3, 60, 1),
-    ex('Rosca alternada', 'bíceps', 'halteres', 10, 3, 60, 1),
-
-    ex('Tríceps na polia', 'tríceps', 'academia', 12, 3, 60, 2.5),
-    ex('Tríceps testa com halteres', 'tríceps', 'halteres', 12, 3, 60, 1),
-    ex('Mergulho no banco', 'tríceps', 'corpo', 12, 3, 60, 2.5),
-
-    ex('Agachamento livre', 'quadríceps', 'barra', 8, 4, 150, 5),
-    ex('Leg press', 'quadríceps', 'academia', 12, 3, 120, 10),
-    ex('Cadeira extensora', 'quadríceps', 'academia', 12, 3, 60, 5),
-    ex('Agachamento goblet com halter', 'quadríceps', 'halteres', 12, 3, 90, 2),
-    ex('Afundo com halteres', 'quadríceps', 'halteres', 10, 3, 90, 2),
-    ex('Agachamento goblet com kettlebell', 'quadríceps', 'kettlebell', 12, 3, 90, 4),
-    ex('Agachamento sem peso', 'quadríceps', 'corpo', 20, 3, 60, 2.5),
-    ex('Afundo sem peso', 'quadríceps', 'corpo', 12, 3, 60, 2.5),
-
-    ex('Stiff', 'posterior', 'barra', 10, 3, 120, 5),
-    ex('Mesa flexora', 'posterior', 'academia', 12, 3, 60, 5),
-    ex('Levantamento terra', 'posterior', 'barra', 6, 3, 180, 5),
-    ex('Stiff com halteres', 'posterior', 'halteres', 12, 3, 90, 2),
-    ex('Swing com kettlebell', 'posterior', 'kettlebell', 15, 3, 60, 4),
-    ex('Elevação de quadril', 'posterior', 'corpo', 15, 3, 60, 2.5),
-    ex('Elevação de quadril unilateral', 'posterior', 'corpo', 10, 3, 60, 2.5),
-
-    ex('Elevação pélvica com barra', 'glúteos', 'barra', 10, 3, 90, 5),
-    ex('Abdução na máquina', 'glúteos', 'academia', 15, 3, 60, 5),
-    ex('Elevação pélvica com halter', 'glúteos', 'halteres', 12, 3, 90, 2),
-    ex('Elevação pélvica com kettlebell', 'glúteos', 'kettlebell', 12, 3, 90, 4),
-    ex('Coice de glúteo', 'glúteos', 'corpo', 15, 3, 45, 2.5),
-    ex('Abdução deitado', 'glúteos', 'corpo', 15, 3, 45, 2.5),
-
-    ex('Panturrilha na máquina', 'panturrilha', 'academia', 15, 4, 60, 5),
-    ex('Panturrilha com halteres', 'panturrilha', 'halteres', 15, 4, 60, 2),
-    ex('Panturrilha sem peso', 'panturrilha', 'corpo', 20, 4, 45, 2.5),
-];
+// ---------- Exercícios disponíveis ----------
 
 // Pedem mais técnica: para quem está começando, só entram se não houver opção mais simples.
 const TECNICOS = new Set([
     'Agachamento livre', 'Levantamento terra', 'Stiff', 'Barra fixa', 'Remada curvada', 'Desenvolvimento com barra',
 ]);
-
-/** Dados do exercício. Um exercício criado por você recebe valores comuns. */
-export function dadosDoExercicio(nome) {
-    return EXERCICIOS.find((e) => e.nome === nome) ?? ex(nome, 'seu', 'livre', 10, 3, 90, 2.5);
-}
 
 const EQUIPAMENTOS = {
     'Academia Completa': ['academia', 'barra', 'halteres', 'kettlebell'],
@@ -246,11 +179,11 @@ export function mudarPerfilDeTreino(usuario, { focos, iniciante }) {
  */
 export function sugestaoDeAumento(treinos, nome) {
     const antes = ultimaVez(treinos, nome);
-    const { reps, passo, equip } = dadosDoExercicio(nome);
+    const { reps, passo, tipo } = dadosDoExercicio(nome);
     if (!antes.length || !antes.every((s) => s.reps >= reps && s.rir >= 2)) return null;
     const maior = Math.max(...antes.map((s) => s.kg));
     if (maior > 0) return { kg: Math.round((maior + passo) * 100) / 100 };
-    return equip === 'corpo' ? { reps: Math.max(...antes.map((s) => s.reps)) + 1 } : null;
+    return tipo === 'corpo' ? { reps: Math.max(...antes.map((s) => s.reps)) + 1 } : null;
 }
 
 /** Usa a sugestão em todas as séries que ainda não foram feitas do exercício. */
@@ -333,6 +266,12 @@ export function prepararExercicio(treinos, nome, quantasSeries, iniciante = fals
 /** Exercícios de um treino: como você deixou da última vez, ou a sugestão do app. */
 export function modeloDoTreino(usuario, nome) {
     return usuario.modelos[nome] ?? planejarTreino(nome, usuario);
+}
+
+/** Guarda a sua versão de um treino: [{ nome, series }]. Lista vazia ou nula volta à sugestão do app. */
+export function guardarModelo(usuario, nome, lista) {
+    const { [nome]: _, ...outros } = usuario.modelos;
+    return { ...usuario, modelos: lista?.length ? { ...outros, [nome]: lista } : outros };
 }
 
 export function comecarTreino(usuario, nome, agora, hoje) {
@@ -434,6 +373,15 @@ export function adicionarExercicio(usuario, nome) {
     const { exercicios } = usuario.treinoAtual;
     const novos = [...exercicios, prepararExercicio(usuario.treinos, nome, undefined, usuario.iniciante)];
     return mudarTreino(usuario, { exercicios: novos, cursor: [novos.length - 1, 0], desfazer: null });
+}
+
+/** Troca um exercício sem série feita por outro, no mesmo lugar e com o mesmo número de séries. */
+export function trocarExercicio(usuario, i, nome) {
+    const { exercicios } = usuario.treinoAtual;
+    const jaTem = exercicios.some((e) => mesmoNome(e.nome, nome));
+    if (jaTem || exercicios[i].series.some((s) => s.feita)) return usuario;
+    const novo = prepararExercicio(usuario.treinos, nome, exercicios[i].series.length, usuario.iniciante);
+    return mudarTreino(usuario, { exercicios: exercicios.map((e, a) => (a === i ? novo : e)), cursor: [i, 0], desfazer: null });
 }
 
 /** Tira um exercício que ainda não tem série feita. */
