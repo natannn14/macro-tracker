@@ -1,8 +1,48 @@
 # Shape Hero
 
-App gamificado de treino, nutrição e água, com cara de RPG shounen. Funciona no navegador do celular, pode ser instalado e abre sem internet.
+Treino, nutrição e hidratação num lugar só, pra quem quer entrar em forma e não sabe por onde começar. Funciona no navegador do celular, pode ser instalado e abre sem internet.
 
 **Abrir o app:** https://natannn14.github.io/macro-tracker/
+
+Treino, nutrição e hidratação num lugar só, pra quem quer entrar em forma e não sabe por onde começar.
+
+## A dor real
+
+Quem começa a treinar desiste por atrito, não por falta de vontade. É um app pra treino, outro pra dieta, outro pra água, e nenhum conversa com o outro. Entre uma série e outra, ninguém quer abrir três telas e digitar carga, repetições e refeição na mão.
+
+Eu construí o Shape Hero pra resolver isso pra mim primeiro: registrar rápido, enxergar o dia inteiro numa tela e não pensar em ferramenta quando devia estar treinando.
+
+## O que eu escolhi NÃO fazer
+
+- Sem rede social, ranking ou feed. Comparação com os outros desmotiva quem está começando.
+- Sem cadastro pesado pra começar a usar. Primeiro a pessoa sente valor, depois a gente conversa sobre conta.
+- Sem coletar dado que não muda a experiência. O mínimo necessário, e o resto fica no aparelho.
+- Sem feature que só existe pra parecer completo. Se não ajuda a treinar, comer ou beber água melhor, não entra.
+
+Cortar escopo foi a decisão mais importante do projeto. App rápido e usável ganha de app cheio de tela que ninguém abre.
+
+## Decisões de UX
+
+- Registro de série em 1 toque, com a carga anterior pré-preenchida. Na academia, com a mão suada e o descanso contando, digitar é o que faz a pessoa abandonar o registro.
+- O dia inteiro numa visão só: treino, comida e água juntos, porque é assim que o resultado acontece de verdade.
+- Linguagem de jornada, não de planilha. Quem está começando precisa de progresso visível, não de gráfico que só personal entende.
+
+## Segurança desde a base
+
+- Coleta mínima de dados por desenho, não por promessa.
+- Erro claro pro usuário, sem vazar detalhe interno.
+- Sem servidor nem login com senha: os dados ficam só no aparelho, com exportação de backup pelo próprio usuário.
+
+## Iterações baseadas em uso
+
+| Feedback recebido | O que mudei | Por quê |
+|---|---|---|
+| (em validação com usuários reais) | | |
+
+
+## Estado atual
+
+Em uso próprio diário e validação com usuários reais. Testes automatizados rodando a cada mudança.
 
 ## O que ele faz
 
