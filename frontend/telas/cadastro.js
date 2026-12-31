@@ -2,14 +2,14 @@
 import { lerPerfis } from '../dados/armazenamento.js';
 import { salvar, usuario } from '../dados/estado.js';
 import { diaLocal } from '../regras/datas.js';
+import { alternarEquipamento } from '../regras/planos.js';
 import { criarPerfil, validarPeso } from '../regras/perfil.js';
 import { $, avisar, lerPeso, mostrarTela } from './base.js';
 import { entrar } from './navegacao.js';
 import { perfilDoCadastro, planoDoCadastro } from './plano.js';
 
-const NOME_DO_OBJETIVO = { perder: 'Cut Radical', manter: 'Estabilidade', ganhar: 'Ganho de Força' };
+const NOME_DO_OBJETIVO = { perder: 'Perder gordura', manter: 'Manter o shape', ganhar: 'Ganhar força e massa' };
 const NOME_DO_PRAZO = { short: '1 a 3 meses', medium: '3 a 6 meses', long: '6 meses ou mais' };
-const SEM_EQUIPAMENTO = 'Nenhum';
 
 const responder = (respostas) => salvar({ ...usuario(), ...respostas });
 
@@ -37,6 +37,8 @@ $('login-nome').addEventListener('keydown', (e) => {
 
 function irParaEtapa(etapa) {
     responder({ currentStep: etapa });
+    $('btn-step-back').classList.toggle('oculto', etapa <= 1);
+    $('btn-step-back').disabled = etapa <= 1;
     document.querySelectorAll('.onboarding-step').forEach((el) => el.classList.toggle('active', el.id === `onboarding-step-${etapa}`));
     document.querySelectorAll('.progress-step').forEach((el) => el.classList.toggle('ok', Number(el.dataset.step) <= etapa));
     marcarRespostas();
@@ -44,8 +46,16 @@ function irParaEtapa(etapa) {
     if (etapa === 6) planoDoCadastro.abrir(usuario().plano);
 }
 
+$('btn-step-back').addEventListener('click', () => {
+    const etapa = usuario().currentStep ?? 1;
+    if (etapa <= 1) return;
+    const semPrazo = usuario().goalType === 'manter';
+    irParaEtapa(etapa === 4 && semPrazo ? 2 : etapa - 1);
+});
+
 function marcarRespostas() {
     const { goalType, duration, equipamentos = [] } = usuario();
+    document.querySelector('.progress-step[data-step="3"]').hidden = goalType === 'manter';
     const marcar = (seletor, escolhida) => {
         document.querySelectorAll(seletor).forEach((el) => el.setAttribute('aria-pressed', String(escolhida(el.dataset))));
     };
@@ -67,12 +77,7 @@ function ligarOpcoes(id, aoTocar) {
 
 ligarOpcoes('goal-grid', (d) => ({ goalType: d.goaltype }));
 ligarOpcoes('duration-grid', (d) => ({ duration: d.duration }));
-ligarOpcoes('equip-grid', ({ equip }) => {
-    const { equipamentos = [] } = usuario();
-    if (equip === SEM_EQUIPAMENTO) return { equipamentos: [SEM_EQUIPAMENTO] };
-    if (equipamentos.includes(equip)) return { equipamentos: equipamentos.filter((x) => x !== equip) };
-    return { equipamentos: [...equipamentos.filter((x) => x !== SEM_EQUIPAMENTO), equip] };
-});
+ligarOpcoes('equip-grid', ({ equip }) => ({ equipamentos: alternarEquipamento(usuario().equipamentos ?? [], equip) }));
 
 $('btn-step1-next').addEventListener('click', () => {
     if (!usuario().goalType) return avisar('Escolha um objetivo para continuar.');

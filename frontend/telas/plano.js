@@ -1,7 +1,7 @@
 // Escolha dos dias, da divisão, da experiência, do foco e das limitações: no cadastro e em "Ajustar meu treino".
 import { salvar, usuario } from '../dados/estado.js';
 import { EXIGENCIAS } from '../regras/limitacoes.js';
-import { DIVISOES, FOCOS, MAXIMO_DE_FOCOS, mudarPerfilDeTreino, sugerirDivisao } from '../regras/planos.js';
+import { DIVISOES, FOCOS, MAXIMO_DE_FOCOS, alternarEquipamento, mudarPerfilDeTreino, sugerirDivisao } from '../regras/planos.js';
 import { mudarPreferencias } from '../regras/treino.js';
 import { $, avisar, criar, criarOpcao } from './base.js';
 import { DIAS, DIAS_LONGOS, plural } from './formatos.js';
@@ -104,6 +104,31 @@ export const perfilDoCadastro = criarEditorDePerfil($('perfil-cadastro'));
 const planoDoAjuste = criarEditorDePlano($('plano-ajuste'));
 const perfilDoAjuste = criarEditorDePerfil($('perfil-ajuste'));
 
+// ---------- Equipamento (só no ajuste: o cadastro tem uma etapa própria) ----------
+
+const EQUIPAMENTOS_NA_TELA = {
+    'Academia Completa': 'Academia completa',
+    Halteres: 'Halteres',
+    Barra: 'Barra',
+    Kettlebell: 'Kettlebell',
+    Nenhum: 'Só o peso do corpo',
+};
+let equipamentos = [];
+
+function desenharEquipamentos() {
+    $('equip-ajuste').replaceChildren(...Object.entries(EQUIPAMENTOS_NA_TELA)
+        .map(([equip, nome]) => criarOpcao({ classe: 'chip', texto: nome, dados: { equip } }, equipamentos.includes(equip))));
+}
+
+$('equip-ajuste').addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-equip]');
+    if (!botao) return;
+    const { equip } = botao.dataset;
+    equipamentos = alternarEquipamento(equipamentos, equip);
+    desenharEquipamentos();
+    $('equip-ajuste').querySelector(`[data-equip="${equip}"]`).focus({ preventScroll: true });
+});
+
 // ---------- Avançado (só no ajuste) ----------
 
 // Texto e campo do perfil de cada interruptor. `inverso`: o perfil guarda o desligado.
@@ -136,6 +161,8 @@ $('perfil-ajuste').addEventListener('click', desenharAvancado);
 export function abrirAjusteDePlano() {
     perfilDoAjuste.abrir(usuario());
     planoDoAjuste.abrir(usuario().plano);
+    equipamentos = [...(usuario().equipamentos ?? [])];
+    desenharEquipamentos();
     const { comTecnicas, semRir, semSugestoes } = usuario();
     avancado = { comTecnicas, semRir, semSugestoes };
     desenharAvancado();
@@ -145,7 +172,8 @@ export function abrirAjusteDePlano() {
 $('btn-save-plan').addEventListener('click', () => {
     const plano = planoDoAjuste.ler();
     if (!plano) return avisar('Escolha ao menos um dia.');
+    if (!equipamentos.length) return avisar('Selecione ao menos um equipamento.');
     $('plano-modal').close();
-    salvar(mudarPreferencias(mudarPerfilDeTreino({ ...usuario(), plano }, perfilDoAjuste.ler()), avancado));
+    salvar(mudarPreferencias(mudarPerfilDeTreino({ ...usuario(), plano }, { ...perfilDoAjuste.ler(), equipamentos }), avancado));
     avisar('Treino atualizado.');
 });

@@ -9,6 +9,7 @@ import {
     montarTreino,
     motivosDoTreino,
     mudarPerfilDeTreino,
+    alternarEquipamento,
     planejarTreino,
     proximoTreino,
     semana,
@@ -192,5 +193,25 @@ describe('limitações', () => {
         const novo = mudarPerfilDeTreino(u, { limitacoes: ['ombro'] });
         assert.deepEqual([novo.limitacoes, novo.focos, novo.modelos], [['ombro'], ['peito'], {}]);
         assert.equal(mudarPerfilDeTreino(u, { limitacoes: [] }), u);
+    });
+
+    test('mudar o equipamento remonta os treinos e guarda o histórico; a mesma escolha não mexe', () => {
+        const u = comPlano({ equipamentos: ['Halteres', 'Barra'], modelos: { 'Superior A': [{ nome: 'X', series: 3 }] }, treinos: [treinoSalvo('Superior A', HOJE)] });
+        const novo = mudarPerfilDeTreino(u, { equipamentos: ['Nenhum'] });
+        assert.deepEqual([novo.equipamentos, novo.modelos, novo.treinos.length], [['Nenhum'], {}, 1]);
+        assert.ok(planejarTreino('Superior A', novo).every((e) => dadosDoExercicio(e.nome).equip === 'corpo'));
+        assert.equal(mudarPerfilDeTreino(u, { equipamentos: ['Barra', 'Halteres'] }), u);
+    });
+
+    test('perfil antigo sem equipamento salvo não é remontado à toa', () => {
+        const u = comPlano({ equipamentos: undefined });
+        assert.equal(mudarPerfilDeTreino(u, {}), u);
+    });
+
+    test('"Nenhum" não combina com outros equipamentos', () => {
+        assert.deepEqual(alternarEquipamento(['Halteres'], 'Barra'), ['Halteres', 'Barra']);
+        assert.deepEqual(alternarEquipamento(['Halteres', 'Barra'], 'Barra'), ['Halteres']);
+        assert.deepEqual(alternarEquipamento(['Halteres'], 'Nenhum'), ['Nenhum']);
+        assert.deepEqual(alternarEquipamento(['Nenhum'], 'Barra'), ['Barra']);
     });
 });
