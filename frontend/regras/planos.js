@@ -16,6 +16,14 @@ const EQUIPAMENTOS = {
     Halteres: ['halteres'],
     Kettlebell: ['kettlebell'],
 };
+const SEM_EQUIPAMENTO = 'Nenhum';
+
+/** Marca ou desmarca um equipamento. "Nenhum" não combina com os outros. */
+export function alternarEquipamento(equipamentos, escolhido) {
+    if (escolhido === SEM_EQUIPAMENTO) return [SEM_EQUIPAMENTO];
+    if (equipamentos.includes(escolhido)) return equipamentos.filter((e) => e !== escolhido);
+    return [...equipamentos.filter((e) => e !== SEM_EQUIPAMENTO), escolhido];
+}
 
 function exerciciosDisponiveis(equipamentos = [], limitacoes = []) {
     const tem = new Set(['corpo', ...equipamentos.flatMap((nome) => EQUIPAMENTOS[nome] ?? [])]);
@@ -166,11 +174,12 @@ export function planejarTreino(nome, { equipamentos, focos = [], iniciante = fal
 
 const mesmosItens = (a, b) => [...a].sort().join() === [...b].sort().join();
 
-/** Muda foco, experiência ou limitações. Os treinos são remontados; cargas, histórico e recordes ficam. */
+/** Muda equipamento, foco, experiência ou limitações. Os treinos são remontados; cargas, histórico e recordes ficam. */
 export function mudarPerfilDeTreino(usuario, mudancas) {
-    const { focos, iniciante, limitacoes } = { ...usuario, ...mudancas };
-    const igual = usuario.iniciante === iniciante && mesmosItens(usuario.focos, focos) && mesmosItens(usuario.limitacoes, limitacoes);
-    return igual ? usuario : { ...usuario, focos, iniciante, limitacoes, modelos: {} };
+    const novo = { ...usuario, ...mudancas };
+    const igual = usuario.iniciante === novo.iniciante
+        && ['equipamentos', 'focos', 'limitacoes'].every((campo) => mesmosItens(usuario[campo] ?? [], novo[campo] ?? []));
+    return igual ? usuario : { ...novo, modelos: {} };
 }
 
 /** Por que o app montou este treino assim, uma frase por motivo. Vazio quando a lista é a comum ou a pessoa mudou os exercícios. */

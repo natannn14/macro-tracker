@@ -33,6 +33,7 @@
     <symbol id="escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6q0 6-8 9-8-3-8-9V6z"/></symbol>
     <symbol id="lupa" viewBox="0 0 24 24"><path d="M16 10a6 6 0 11-12 0 6 6 0 0112 0zM15 15l6 6"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+    <symbol id="voltar" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
 </defs></svg>
 
     <section id="screen-login" class="screen active">
@@ -50,17 +51,20 @@
 
     <section id="screen-onboarding" class="screen">
         <div class="miolo">
-            <div class="passos" role="img" aria-label="Etapas do cadastro">
-                <i class="progress-step" data-step="1"></i><i class="progress-step" data-step="2"></i><i class="progress-step" data-step="3"></i><i class="progress-step" data-step="4"></i><i class="progress-step" data-step="5"></i><i class="progress-step" data-step="6"></i>
+            <div class="cadastro-topo">
+                <button id="btn-step-back" class="so-icone" aria-label="Voltar"><svg class="i" aria-hidden="true"><use href="#voltar"/></svg></button>
+                <div class="passos" role="img" aria-label="Etapas do cadastro">
+                    <i class="progress-step" data-step="1"></i><i class="progress-step" data-step="2"></i><i class="progress-step" data-step="3"></i><i class="progress-step" data-step="4"></i><i class="progress-step" data-step="5"></i><i class="progress-step" data-step="6"></i>
+                </div>
             </div>
 
             <div id="onboarding-step-1" class="onboarding-step active">
                 <h2>Qual é o seu objetivo?</h2>
                 <p>Ele define suas metas de comida.</p>
                 <div class="opcoes" id="goal-grid">
-                <button class="opcao goal-option" data-goaltype="perder" aria-pressed="false"><strong>Cut Radical</strong><small>Perder gordura e definir o corpo.</small></button>
-                <button class="opcao goal-option" data-goaltype="manter" aria-pressed="false"><strong>Estabilidade</strong><small>Manter a forma com rotina consistente.</small></button>
-                <button class="opcao goal-option" data-goaltype="ganhar" aria-pressed="false"><strong>Ganho de Força</strong><small>Construir massa com energia intensa.</small></button>
+                <button class="opcao goal-option" data-goaltype="perder" aria-pressed="false"><strong>Perder gordura</strong><small>Ficar mais leve e definido.</small></button>
+                <button class="opcao goal-option" data-goaltype="manter" aria-pressed="false"><strong>Manter o shape</strong><small>Seguir firme e ganhar consistência.</small></button>
+                <button class="opcao goal-option" data-goaltype="ganhar" aria-pressed="false"><strong>Ganhar força e massa</strong><small>Crescer devagar com mais energia.</small></button>
                 </div>
                 <button id="btn-step1-next" class="principal">Continuar</button>
             </div>
@@ -145,6 +149,13 @@
                         <button id="btn-cansado" class="interruptor" aria-pressed="false"><span>Hoje tô cansado</span><span class="num" id="modo-text"></span></button>
                         <p class="nota" id="modo-motivo" role="status"></p>
                     </section>
+                    <section class="bloco">
+                        <p id="header-name"></p>
+                        <div class="lado"><h2 id="streak-text"></h2><span class="num" id="streak-bonus"></span></div>
+                        <p id="titulo-text"></p>
+                        <div id="escudos" role="img"></div>
+                        <p class="nota" id="escudos-text"></p>
+                    </section>
                     <section class="bloco proximo" id="proximo-treino"></section>
                     <section class="bloco" id="semana-bloco">
                         <h2>Sua semana</h2>
@@ -156,13 +167,6 @@
                         <h2>Seus treinos</h2>
                         <ul class="lista" id="treinos-lista"></ul>
                         <button class="largo" data-termo="">Palavras do treino</button>
-                    </section>
-                    <section class="bloco">
-                        <p id="header-name"></p>
-                        <div class="lado"><h2 id="streak-text"></h2><span class="num" id="streak-bonus"></span></div>
-                        <p id="titulo-text"></p>
-                        <div id="escudos" role="img"></div>
-                        <p class="nota" id="escudos-text"></p>
                     </section>
                     <section class="bloco">
                         <details class="ajuda">
@@ -264,7 +268,7 @@
                     </section>
                     <section class="bloco">
                         <div class="lado"><h2>Porte do herói</h2><b id="porte-nome"></b></div>
-                        <p>Cresce um pouco a cada treino, devagar como na vida real.</p>
+                        <p>Cresce com o tempo em cada região, separado do Rank de XP.</p>
                         <div id="portes"></div>
                     </section>
                     <section class="bloco">
@@ -446,13 +450,15 @@
         <div class="lado"><h2 id="plano-title">Seu treino</h2><button data-fechar class="so-icone" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
         <p class="pergunta">Em quais dias você treina?</p>
         <div id="plano-ajuste"></div>
+        <p class="pergunta">Onde você treina?</p>
+        <div id="equip-ajuste" class="chips" role="group" aria-label="Equipamento"></div>
         <p class="pergunta">Você</p>
         <div id="perfil-ajuste"></div>
         <div id="avancado">
             <p class="pergunta">Avançado</p>
             <div id="avancado-lista"></div>
         </div>
-        <p class="nota">Mudar a experiência, o foco ou a limitação remonta seus treinos. Cargas, histórico e recordes continuam.</p>
+        <p class="nota">Mudar o equipamento, a experiência, o foco ou a limitação remonta seus treinos, inclusive os que você editou. Cargas, histórico e recordes continuam.</p>
         <button id="btn-save-plan" class="principal">Salvar</button>
     </dialog>
 
