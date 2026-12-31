@@ -57,8 +57,18 @@ export function entrarEmCena(aba) {
     setTimeout(() => el.classList.remove('cena'), 1800);
 }
 
+const HEROI_LOGIN = {
+    porte: { peito: 2, ombros: 2, bíceps: 2, tríceps: 2, costas: 2, abdômen: 1, quadríceps: 2 },
+    intensidades: {
+        peito: 4, ombros: 4, bíceps: 3, tríceps: 3, abdômen: 3,
+        quadríceps: 3, trapézio: 2, costas: 2, antebraço: 2, adutores: 2, panturrilha: 2,
+    },
+};
+
 export function desenharRetratos() {
-    for (const caixa of document.querySelectorAll('[data-heroi]')) porHeroi(caixa, {});
+    for (const caixa of document.querySelectorAll('[data-heroi]')) {
+        porHeroi(caixa, caixa.id === 'heroi-login' ? HEROI_LOGIN : {});
+    }
 }
 
 /** Destaca o músculo selecionado no SVG; `pulsar` dispara uma micro-animação rápida só no toque. */
