@@ -35,14 +35,12 @@ Cortar escopo foi a decisão mais importante do projeto. App rápido e usável g
 
 ## Iterações baseadas em uso
 
-| Feedback recebido | O que mudei | Por quê |
-|---|---|---|
-| (em validação com usuários reais) | | |
+Ainda não há feedback de outras pessoas registrado aqui.
 
 
 ## Estado atual
 
-Em uso próprio diário e validação com usuários reais. Testes automatizados rodando a cada mudança.
+Em uso próprio diário, ainda sem validação registrada com outros usuários. Testes automatizados rodando a cada mudança.
 
 ## O que ele faz
 
