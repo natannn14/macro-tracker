@@ -269,7 +269,8 @@ function bater() {
         // A vibração é um extra: nem todo aparelho permite.
         try { navigator.vibrate?.([200, 100, 200]); } catch { /* segue sem vibrar */ }
         $('fala').textContent = 'Descanso terminou';
-        return mudar(mudarDescanso(usuario(), null));
+        salvar(mudarDescanso(usuario(), null)); // sem redesenhar a lista: a pessoa pode estar digitando a carga
+        return bater();
     }
     const { feitas, total } = resumoDoTreino(t);
     $('treino-info').textContent = `${relogio((t.fim ?? agora) - t.inicio)}, ${feitas}/${total} séries`;
