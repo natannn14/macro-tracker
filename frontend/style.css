@@ -577,6 +577,11 @@ dialog h2 { font-size: 30px; }
 dialog > .principal { margin-top: 14px; }
 .erro { margin-bottom: 12px; padding: 8px 10px; background: var(--vermelho); color: var(--claro); font-weight: 700; }
 .erro:empty { display: none; }
+#sem-salvar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 480px; margin: 0 auto; }
+#sem-salvar p { color: var(--claro); }
+#sem-salvar button { flex: none; }
+#screen-resgate .miolo { padding-block: 24px; }
+#btn-maior { margin-top: 16px; }
 
 .avisos {
     position: fixed;

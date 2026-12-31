@@ -2,7 +2,7 @@
 import { usuario } from '../dados/estado.js';
 import { textoDaPorcao } from '../regras/alimentos.js';
 import { formatarNumero } from '../regras/numeros.js';
-import { REFEICOES, aproximar, calcularKcal, faixaDaMeta, refeicaoDaHora, refeicoesDeSempre, somarKcal, somarMacro } from '../regras/nutricao.js';
+import { REFEICOES, aproximar, calcularKcal, faixaDaMeta, faixaDeKcal, refeicaoDaHora, refeicoesDeSempre, somarKcal, somarMacro } from '../regras/nutricao.js';
 import { $, criar, encher } from './base.js';
 import { abrirRegistro, comer, imagemDoAlimento } from './comida.js';
 import { dataCurta } from './formatos.js';
@@ -14,7 +14,7 @@ const kcalAproximada = (registros) => `${aproximar(somarKcal(registros)).toLocal
 
 export function desenharNutricao() {
     const { refeicoes, metaProteina, metaCarbo, metaGordura } = usuario();
-    const [min, max] = faixaDaMeta(calcularKcal({ prot: metaProteina, carbo: metaCarbo, gordura: metaGordura }), 50);
+    const [min, max] = faixaDeKcal(calcularKcal({ prot: metaProteina, carbo: metaCarbo, gordura: metaGordura }));
     $('kcal-total').textContent = aproximar(somarKcal(refeicoes)).toLocaleString('pt-BR');
     $('kcal-meta').textContent = `kcal, de ${min.toLocaleString('pt-BR')} a ${max.toLocaleString('pt-BR')}`;
     $('macros').replaceChildren(

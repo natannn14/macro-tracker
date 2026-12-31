@@ -1,5 +1,5 @@
 // Entrada e cadastro. Cada resposta é salva na hora: dá para fechar o app e continuar depois.
-import { lerPerfis } from '../dados/armazenamento.js';
+import { lerPerfil } from '../dados/armazenamento.js';
 import { salvar, usuario } from '../dados/estado.js';
 import { diaLocal } from '../regras/datas.js';
 import { alternarEquipamento } from '../regras/planos.js';
@@ -18,14 +18,14 @@ const responder = (respostas) => salvar({ ...usuario(), ...respostas });
 $('btn-login').addEventListener('click', () => {
     const nome = $('login-nome').value.trim();
     if (!nome) return avisar('Digite seu nome.');
-    const salvo = lerPerfis()[nome];
+    const salvo = lerPerfil(nome);
     if (salvo?.onboardingCompleted) {
-        entrar(salvo);
-        return avisar(`Bem-vindo de volta, ${nome}!`);
+        return entrar(salvo) && avisar(`Bem-vindo de volta, ${nome}!`);
     }
     salvar(salvo ?? { nome, onboardingCompleted: false, currentStep: 1 });
     $('input-peso').value = usuario().peso ?? '';
-    irParaEtapa(usuario().currentStep ?? 1);
+    const etapa = usuario().currentStep ?? 1;
+    irParaEtapa(etapa > 2 && !usuario().maiorDeIdade ? 2 : etapa);
     mostrarTela('onboarding');
 });
 
@@ -62,6 +62,9 @@ function marcarRespostas() {
     marcar('.goal-option', (d) => d.goaltype === goalType);
     marcar('.duration-option', (d) => d.duration === duration);
     marcar('.equip-option', (d) => equipamentos.includes(d.equip));
+    const maior = Boolean(usuario().maiorDeIdade);
+    $('btn-maior').setAttribute('aria-pressed', String(maior));
+    $('maior-text').textContent = maior ? 'sim' : 'não';
     $('summary-text').textContent = duration ? `${NOME_DO_OBJETIVO[goalType]} em ${NOME_DO_PRAZO[duration]}.` : '';
 }
 
@@ -84,7 +87,13 @@ $('btn-step1-next').addEventListener('click', () => {
     irParaEtapa(2);
 });
 
+$('btn-maior').addEventListener('click', () => {
+    responder({ maiorDeIdade: !usuario().maiorDeIdade });
+    marcarRespostas();
+});
+
 $('btn-step2-next').addEventListener('click', () => {
+    if (!usuario().maiorDeIdade) return avisar('O app é para maiores de 18 anos. Confirme sua idade para continuar.');
     const peso = lerPeso($('input-peso'));
     const { erro } = validarPeso(peso);
     if (erro) return avisar(erro);

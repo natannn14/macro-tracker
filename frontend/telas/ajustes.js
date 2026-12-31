@@ -1,9 +1,9 @@
 // Ajustes: backup, instalar no celular e trocar de perfil.
-import { lembrarPerfil, lerPerfis, trocarPerfis } from '../dados/armazenamento.js';
-import { fecharPerfil } from '../dados/estado.js';
+import { dadosIlegiveis, lembrarPerfil, lerPerfis, trocarPerfis } from '../dados/armazenamento.js';
+import { fecharPerfil, perfisParaBackup } from '../dados/estado.js';
 import { lerBackup, montarBackup } from '../regras/backup.js';
 import { diaLocal } from '../regras/datas.js';
-import { $, avisar, mostrarTela } from './base.js';
+import { $, avisar, baixar, mostrarTela } from './base.js';
 import { abrirPerfilSalvo } from './navegacao.js';
 
 $('btn-open-settings').addEventListener('click', () => $('settings-modal').showModal());
@@ -25,12 +25,7 @@ $('btn-install').addEventListener('click', () => {
 
 $('btn-export').addEventListener('click', () => {
     const hoje = diaLocal();
-    const arquivo = new Blob([JSON.stringify(montarBackup(lerPerfis(), hoje), null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(arquivo);
-    link.download = `shape-hero-backup-${hoje}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    baixar(`shape-hero-backup-${hoje}.json`, JSON.stringify(montarBackup(perfisParaBackup(), hoje), null, 2), 'application/json');
     $('settings-modal').close();
     avisar('Backup gerado. Guarde uma cópia fora do celular.');
 });
@@ -47,10 +42,14 @@ $('import-file').addEventListener('change', async (e) => {
     if (erro) return avisar(erro);
 
     const nomes = Object.keys(usuarios);
-    const temDados = Object.keys(lerPerfis()).length > 0;
+    const temDados = dadosIlegiveis() || Object.keys(lerPerfis()).length > 0;
     if (temDados && !confirm(`Restaurar o backup de ${exportadoEm.split('-').reverse().join('/')} (${nomes.join(', ')})?\n\nTudo o que está salvo neste aparelho será substituído.`)) return;
 
-    trocarPerfis(usuarios);
+    try {
+        trocarPerfis(usuarios);
+    } catch {
+        return avisar('Não coube no aparelho. Libere espaço e tente de novo. Nada foi alterado.');
+    }
     fecharPerfil();
     if (nomes.length > 1 || !abrirPerfilSalvo(nomes[0])) mostrarTela('login');
     avisar('Backup restaurado!');

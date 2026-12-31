@@ -1,11 +1,12 @@
-// Estratégia: rede primeiro, cache como reserva.
-// Com internet, o app abre sempre na versão publicada mais nova.
-// Sem internet (ou com sinal muito lento), abre a última versão guardada.
+// Cada versão publicada é um pacote fechado: o app abre inteiro do cache, sem misturar arquivos de duas versões.
+// A versão nova é baixada em segundo plano e entra na próxima abertura (veja app.js).
+// No computador, sem o número do deploy, vale a rede primeiro, para ver as mudanças na hora.
 const PREFIXO = 'shape-hero-';
-const CACHE_NAME = `${PREFIXO}v7`;
+const VERSAO = '__VERSAO__'; // o deploy troca pelo número do commit (.github/workflows/publicar.yml)
+const PUBLICADO = !VERSAO.startsWith('__');
+const CACHE_NAME = `${PREFIXO}${VERSAO}`;
 // Desenhos não mudam: ficam num cache próprio e saem dele sem consultar a rede.
 const CACHE_DESENHOS = `${PREFIXO}desenhos-v1`;
-const ESPERA_MAXIMA_MS = 3000;
 // tests/publicacao.test.js confere se nenhum arquivo ficou de fora.
 const ASSETS = [
   './',
@@ -54,6 +55,7 @@ const ASSETS = [
   'telas/navegacao.js',
   'telas/nutricao.js',
   'telas/plano.js',
+  'telas/resgate.js',
   'telas/termos.js',
   'telas/treino.js',
   'icons/icon.svg',
@@ -72,7 +74,6 @@ self.addEventListener('install', (event) => {
       cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))
     )
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -88,16 +89,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function buscarNaRede(request) {
-  // 'no-cache' faz o navegador confirmar com o servidor se o arquivo mudou.
-  const response = await fetch(request, { cache: 'no-cache' });
-  if (response.ok) {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.put(request, response.clone());
-  }
-  return response;
-}
-
 async function buscarNoCache(request) {
   const cache = await caches.open(CACHE_NAME);
   const guardado = await cache.match(request, { ignoreSearch: true });
@@ -105,12 +96,10 @@ async function buscarNoCache(request) {
   return request.mode === 'navigate' ? cache.match('index.html') : undefined;
 }
 
-async function responder(request, rede) {
-  const espera = new Promise((resolve) => setTimeout(resolve, ESPERA_MAXIMA_MS));
-  // Falha de rede ou demora demais: os dois casos caem no cache.
-  const response = await Promise.race([rede.catch(() => undefined), espera]);
-  return response || (await buscarNoCache(request)) || rede;
-}
+const doPacote = async (request) => (await buscarNoCache(request)) || fetch(request);
+
+// 'no-cache' faz o navegador confirmar com o servidor se o arquivo mudou.
+const daRede = (request) => fetch(request, { cache: 'no-cache' }).catch(() => buscarNoCache(request));
 
 async function buscarDesenho(request) {
   const cache = await caches.open(CACHE_DESENHOS);
@@ -130,6 +119,7 @@ async function guardarDesenhos(caminhos) {
 }
 
 self.addEventListener('message', (event) => {
+  if (event.data?.tipo === 'atualizar') self.skipWaiting();
   if (event.data?.tipo === 'guardar-desenhos') {
     event.waitUntil(guardarDesenhos(event.data.caminhos).catch(() => undefined));
   }
@@ -145,8 +135,5 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const rede = buscarNaRede(request);
-  event.respondWith(responder(request, rede));
-  // Se o cache respondeu antes, ainda assim termina de baixar a versão nova.
-  event.waitUntil(rede.catch(() => undefined));
+  event.respondWith(PUBLICADO ? doPacote(request) : daRede(request));
 });

@@ -30,6 +30,15 @@ export function lerPeso(campo) {
     return campo.value === '' ? null : Number(campo.value);
 }
 
+/** Gera um arquivo para a pessoa guardar. */
+export function baixar(nome, conteudo, tipo) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+    link.download = nome;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+
 /** Barras usam scaleX: animar só transform mantém a tela leve. */
 export function encher(el, fracao) {
     el.style.transform = `scaleX(${Math.max(0, Math.min(fracao, 1))})`;
@@ -60,7 +69,7 @@ export function avisar(mensagem, desfazer = null) {
 
 // ---------- Telas e janelas ----------
 
-const TELAS = { login: 'screen-login', onboarding: 'screen-onboarding', dashboard: 'screen-dashboard', treino: 'screen-treino' };
+const TELAS = { login: 'screen-login', onboarding: 'screen-onboarding', dashboard: 'screen-dashboard', treino: 'screen-treino', resgate: 'screen-resgate' };
 
 export function mostrarTela(nome) {
     Object.entries(TELAS).forEach(([chave, id]) => $(id).classList.toggle('active', chave === nome));

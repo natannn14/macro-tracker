@@ -4,9 +4,13 @@ import { arredondar, formatarNumero } from '../frontend/regras/numeros.js';
 import {
     aproximar,
     calcularKcal,
+    MAXIMO_DE_PROTEINA,
+    MINIMO_DE_KCAL,
     calcularMetas,
     contarRefeicoes,
     faixaDaMeta,
+    faixaDeKcal,
+    protegerMetas,
     refeicaoDaHora,
     refeicoesDeSempre,
     somarMacro,
@@ -39,7 +43,7 @@ test('metas por quilo seguem o objetivo e o prazo', () => {
         const { metaProteina, metaCarbo, metaGordura } = calcularMetas(100, objetivo, prazo);
         return [metaProteina, metaCarbo, metaGordura].map(Math.round);
     };
-    assert.deepEqual(macros('perder', 'short'), [250, 150, 70]);
+    assert.deepEqual(macros('perder', 'short'), [220, 150, 70]); // 250 g passa do teto de proteína
     assert.deepEqual(macros('perder', 'medium'), [220, 250, 80]);
     assert.deepEqual(macros('perder', 'long'), [200, 300, 90]);
     assert.deepEqual(macros('manter', 'short'), [180, 350, 90]);
@@ -83,4 +87,15 @@ describe('refeições do dia', () => {
         assert.deepEqual(refeicoesDeSempre(u, 'jantar'), []);
         assert.deepEqual(refeicoesDeSempre({ dias: [dia(item('Marmita'))] }, 'jantar').length, 1); // registro antigo serve para qualquer uma
     });
+});
+
+test('nenhuma combinação de peso, objetivo e prazo fica abaixo de 1500 kcal nem passa de 220 g de proteína', () => {
+    for (const peso of [30, 45, 55, 70, 120, 300]) for (const objetivo of ['perder', 'manter', 'ganhar']) for (const prazo of ['short', 'medium', 'long']) {
+        const metas = calcularMetas(peso, objetivo, prazo);
+        const kcal = calcularKcal({ prot: metas.metaProteina, carbo: metas.metaCarbo, gordura: metas.metaGordura });
+        assert.ok(kcal >= MINIMO_DE_KCAL && metas.metaProteina <= MAXIMO_DE_PROTEINA, `${peso} ${objetivo} ${prazo}: ${kcal}`);
+        assert.equal(faixaDeKcal(kcal)[0] >= MINIMO_DE_KCAL, true);
+    }
+    assert.deepEqual(faixaDeKcal(1500), [1500, 1650]);
+    assert.deepEqual(protegerMetas({ metaProteina: 100, metaCarbo: 300, metaGordura: 60 }), { metaProteina: 100, metaCarbo: 300, metaGordura: 60 });
 });
