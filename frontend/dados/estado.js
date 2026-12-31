@@ -32,9 +32,16 @@ export function salvar(novo) {
     if (novo.onboardingCompleted) redesenhar();
 }
 
+/** Há algo na memória que o aparelho não guardou? Tenta mais uma vez antes de responder: o espaço pode ter voltado. */
+export function faltaGravar() {
+    if (atual && !gravado) salvar(atual);
+    return !gravado;
+}
+
 export function fecharPerfil() {
     atual = null;
     gravado = true;
+    aoGravar(true); // sem perfil aberto, não há mais o que salvar
 }
 
 /** Tudo o que vai para o backup, incluindo o que ainda não coube no aparelho. */

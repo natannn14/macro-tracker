@@ -580,6 +580,7 @@ dialog > .principal { margin-top: 14px; }
 #sem-salvar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 480px; margin: 0 auto; }
 #sem-salvar p { color: var(--claro); }
 #sem-salvar button { flex: none; }
+dialog:not(.conquista) > #sem-salvar { margin-bottom: 12px; }
 #screen-resgate .miolo { padding-block: 24px; }
 #btn-maior { margin-top: 16px; }
 

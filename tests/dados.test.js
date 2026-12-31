@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { dadosIlegiveis, guardarPerfil, lerPerfil, lerPerfis, textoSalvo } from '../frontend/dados/armazenamento.js';
-import { aoTentarGravar, fecharPerfil, perfisParaBackup, recarregar, salvar, usuario } from '../frontend/dados/estado.js';
+import { aoTentarGravar, faltaGravar, fecharPerfil, perfisParaBackup, recarregar, salvar, usuario } from '../frontend/dados/estado.js';
 import { novoPerfil } from './ajudantes.js';
 
 // Um localStorage de mentira, que também sabe ficar cheio.
@@ -65,4 +65,27 @@ test('o que outra janela gravou é trazido antes da próxima mudança', () => {
     guardado.set('esh_users', '{}');
     assert.equal(recarregar(), 'sumiu');
     assert.equal(usuario(), null);
+});
+
+test('antes de trocar de perfil, tenta gravar de novo e diz se algo ainda se perderia', () => {
+    assert.equal(faltaGravar(), false); // sem perfil aberto
+    salvar(novoPerfil({ water: 1 }));
+    assert.equal(faltaGravar(), false);
+    cheio = true;
+    salvar({ ...usuario(), water: 2 });
+    assert.equal(faltaGravar(), true);
+    assert.equal(usuario().water, 2); // perguntar não descarta nada
+    assert.equal(lerPerfil('Teste').water, 1);
+    cheio = false;
+    assert.equal(faltaGravar(), false);
+    assert.equal(lerPerfil('Teste').water, 2);
+});
+
+test('ao fechar o perfil, o aviso de que não deu para salvar some', () => {
+    const avisos = [];
+    aoTentarGravar((deuCerto) => avisos.push(deuCerto));
+    cheio = true;
+    salvar(novoPerfil());
+    fecharPerfil();
+    assert.deepEqual(avisos, [false, true]);
 });
