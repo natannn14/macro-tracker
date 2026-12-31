@@ -1,6 +1,6 @@
 // Ajustes: backup, instalar no celular e trocar de perfil.
 import { dadosIlegiveis, lembrarPerfil, lerPerfis, trocarPerfis } from '../dados/armazenamento.js';
-import { fecharPerfil, perfisParaBackup } from '../dados/estado.js';
+import { faltaGravar, fecharPerfil, perfisParaBackup } from '../dados/estado.js';
 import { lerBackup, montarBackup } from '../regras/backup.js';
 import { diaLocal } from '../regras/datas.js';
 import { $, avisar, baixar, mostrarTela } from './base.js';
@@ -56,6 +56,8 @@ $('import-file').addEventListener('change', async (e) => {
 });
 
 $('btn-logout').addEventListener('click', () => {
+    // Quem cancela continua em Ajustes, ao lado do botão de exportar.
+    if (faltaGravar() && !confirm('Seus últimos registros não couberam neste aparelho.\n\nSe trocar de perfil agora, eles se perdem. Para guardar, cancele e exporte um backup.')) return;
     $('settings-modal').close();
     fecharPerfil();
     lembrarPerfil(null);

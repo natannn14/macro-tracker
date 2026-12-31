@@ -84,9 +84,22 @@ export function criarOpcao(opcoes, ligado, ...filhos) {
     return botao;
 }
 
+let abertas = []; // na ordem em que abriram
+
+/** O aviso de que não deu para salvar vai para a janela de cima: atrás dela, ninguém o veria nem poderia tocá-lo. */
+function levarAvisoDeSalvar(janela) {
+    abertas = abertas.filter((outra) => outra !== janela);
+    if (janela.open) abertas.push(janela);
+    const lugar = abertas.at(-1) ?? document.body;
+    const aviso = $('sem-salvar');
+    if (aviso.parentElement !== lugar) lugar.prepend(aviso);
+}
+
 /** Toda janela fecha pelos botões [data-fechar]. As marcadas com data-fecha-fora, também ao tocar fora. */
 export function prepararJanelas() {
+    const observador = new MutationObserver((mudancas) => mudancas.forEach(({ target }) => levarAvisoDeSalvar(target)));
     document.querySelectorAll('dialog').forEach((janela) => {
+        observador.observe(janela, { attributeFilter: ['open'] });
         janela.addEventListener('click', (e) => {
             const tocouFora = e.target === janela && janela.dataset.fechaFora !== undefined;
             if (tocouFora || e.target.closest('[data-fechar]')) janela.close();
