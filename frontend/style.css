@@ -153,7 +153,10 @@ button:active { transform: translateY(2px); }
 #screen-login .principal { margin-top: 14px; }
 #screen-login .nota { margin: 10px 0 18px; }
 
-.passos { display: grid; grid-auto-flow: column; gap: 4px; margin-bottom: 22px; }
+.cadastro-topo { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+#btn-step-back { margin-left: -10px; }
+#btn-step-back.oculto { visibility: hidden; }
+.passos { flex: 1; display: grid; grid-auto-flow: column; gap: 4px; }
 .passos i { height: 8px; border: 1px solid var(--texto); background: var(--fundo-2); }
 .passos .ok { background: var(--texto); }
 
@@ -197,12 +200,15 @@ button:active { transform: translateY(2px); }
 .palco-inicio .corpo { right: -78px; top: calc(44px + env(safe-area-inset-top)); width: 300px; height: 680px; }
 .palco-evolucao .corpo { left: 50%; bottom: 6px; width: 226px; height: 512px; margin-left: -68px; }
 .palco-login .corpo { left: 50%; top: 12px; width: 290px; height: 657px; margin-left: -145px; }
-.musculo { cursor: pointer; }
+.musculo { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: opacity .18s ease-out; }
+.tem-escolha .musculo:not(.escolhido) { opacity: .48; }
+.musculo.pulso { animation: pulso-musculo .22s cubic-bezier(.2, .9, .3, 1); }
+@keyframes pulso-musculo { 45% { transform: scale(1.06); } }
 .calor { transition: opacity .35s ease-out; }
 .apagado .calor { opacity: 0; transition: none; }
 
 .lamina { position: absolute; inset: 0; background: var(--vermelho); clip-path: polygon(58% 0, 100% 0, 100% 62%, 22% 100%, 0 100%, 0 86%); }
-.palco-inicio .lamina { clip-path: polygon(62% 0, 100% 0, 100% 100%, 30% 100%); }
+.palco-inicio .lamina { clip-path: polygon(66% 0, 100% 0, 100% 100%, 46% 100%); }
 .palco-evolucao .lamina { background: #571313; } /* escuro, para o vermelho dos músculos se destacar */
 .raios { position: absolute; left: 50%; top: 44%; width: 1100px; height: 1100px; margin: -550px 0 0 -550px; }
 .raios path { fill: var(--fundo-2); }
@@ -213,9 +219,9 @@ button:active { transform: translateY(2px); }
 .titulo-cena { position: absolute; z-index: 2; left: 16px; }
 .titulo-cena h1 { overflow-wrap: break-word; }
 .palco-inicio .titulo-cena { bottom: 16px; }
-.palco-inicio .titulo-cena h1 { max-width: 4.6em; font-size: 34px; }
+.palco-inicio .titulo-cena h1 { max-width: 6.2em; font-size: 34px; text-shadow: 2px 2px 0 var(--fundo), 3px 3px 0 var(--fundo); }
 .palco-evolucao .titulo-cena { top: calc(14px + env(safe-area-inset-top)); }
-.palco-evolucao .titulo-cena h1 { max-width: 4.6em; font-size: 26px; }
+.palco-evolucao .titulo-cena h1 { max-width: 6.8em; font-size: 26px; }
 .etiqueta { display: inline-block; margin-bottom: 8px; padding: 2px 9px; background: var(--amarelo); color: var(--preto); font-weight: 700; }
 #btn-virar { position: absolute; z-index: 2; left: 16px; bottom: 16px; }
 

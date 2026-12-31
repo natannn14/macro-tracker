@@ -61,6 +61,23 @@ export function desenharRetratos() {
     for (const caixa of document.querySelectorAll('[data-heroi]')) porHeroi(caixa, {});
 }
 
+/** Destaca o músculo selecionado no SVG; `pulsar` dispara uma micro-animação rápida só no toque. */
+function marcarMusculoEscolhido(pulsar = false) {
+    const caixa = $('heroi-corpo');
+    const musculos = [...caixa.querySelectorAll('.musculo')];
+    const temAlvo = Boolean(escolhido) && musculos.some((g) => g.dataset.musculo === escolhido);
+    caixa.classList.toggle('tem-escolha', temAlvo);
+    for (const g of musculos) {
+        const ativo = temAlvo && g.dataset.musculo === escolhido;
+        g.classList.toggle('escolhido', ativo);
+        if (!pulsar) continue;
+        g.classList.remove('pulso');
+        if (!ativo || semMovimento()) continue;
+        void g.getBoundingClientRect();
+        g.classList.add('pulso');
+    }
+}
+
 export function desenharHerois() {
     const u = usuario();
     const hoje = diaLocal();
@@ -72,8 +89,9 @@ export function desenharHerois() {
 
     const series = seriesPorMusculo(u.treinos, hoje, periodo, grupoDe);
     porHeroi($('heroi-corpo'), { costas: deCostas, porte: tamanho, intensidades: intensidades(series) }, true);
+    marcarMusculoEscolhido(false);
     $('btn-virar').textContent = deCostas ? 'Ver frente' : 'Ver costas';
-    $('heroi-rank').textContent = `${nomeDoRank(rankDoUsuario(u))}, porte ${porte.geral} de ${NIVEIS_DE_PORTE.length}`;
+    $('heroi-rank').textContent = `${nomeDoRank(rankDoUsuario(u))} · Porte ${porte.geral}/${NIVEIS_DE_PORTE.length}`;
     $('heroi-titulo').textContent = tituloDoHeroi(rankDoUsuario(u), formaDaSequencia(u.streak));
     desenharConstancia(u, hoje, porte);
     desenharPortes(porte);
@@ -167,7 +185,7 @@ function desenharAtributos(u, hoje) {
     const atributos = [
         ['Força', forca === null ? 'sem comparação' : `+${forca}% em 30 dias`, blocos((forca ?? 0) / 2.5), 'Sua melhor marca de agora contra a de antes.'],
         ['Vigor', textoDeSeries(vigor), blocos(vigor / 10), 'Séries feitas em 7 dias.'],
-        ['Constância', plural(u.streak, 'dia', 'dias'), blocos(u.streak / 3), 'Sua sequência, com o descanso planejado.'],
+        ['Sequência', plural(u.streak, 'dia', 'dias'), blocos(u.streak / 3), 'Sua sequência, com o descanso planejado.'],
         ['Equilíbrio', `${equilibrio} de ${MUSCULOS.length}`, equilibrio, 'Músculos com 5 ou mais séries em 7 dias.'],
     ];
     $('atributos').replaceChildren(...atributos.map(([nome, valor, cheios, texto]) => {
@@ -201,6 +219,7 @@ $('aba-evolucao').addEventListener('click', (e) => {
     else if (novo) periodo = novo;
     else deCostas = !deCostas;
     desenharHerois();
+    if (musculo) marcarMusculoEscolhido(true);
     if (novo) $('periodo').querySelector(`[data-periodo="${novo}"]`).focus({ preventScroll: true });
 });
 
