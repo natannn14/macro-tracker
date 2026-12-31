@@ -192,14 +192,17 @@ button:active { transform: translateY(2px); }
 .palco { position: relative; overflow: hidden; border-bottom: var(--traco); background: var(--fundo); }
 .palco-inicio { height: 330px; }
 .palco-evolucao { height: calc(540px + env(safe-area-inset-top)); }
-.palco-login { height: 34dvh; min-height: 210px; margin: 14px -16px 0; }
+.palco-login { height: clamp(230px, 34dvh, 280px); margin: 14px -16px 0; border-top: var(--traco); }
 
 .corpo { position: absolute; transform-origin: 50% 100%; animation: respirar 4.5s ease-in-out infinite; }
 .corpo svg { display: block; width: 100%; height: 100%; }
 @keyframes respirar { 50% { transform: scale(1.006, 1.01); } }
 .palco-inicio .corpo { right: -78px; top: calc(44px + env(safe-area-inset-top)); width: 300px; height: 680px; }
 .palco-evolucao .corpo { left: 50%; bottom: 6px; width: 226px; height: 512px; margin-left: -68px; }
-.palco-login .corpo { left: 50%; top: 12px; width: 290px; height: 657px; margin-left: -145px; }
+.palco-login .corpo { right: 18px; top: 8px; bottom: 6px; height: calc(100% - 14px); aspect-ratio: 248 / 562; }
+.palco-login .lamina { clip-path: polygon(62% 0, 100% 0, 100% 100%, 42% 100%); }
+.login-chamada { position: relative; z-index: 2; max-width: 58%; height: 100%; padding: 20px 16px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.login-frase { color: var(--texto); font-size: 22px; font-weight: 900; line-height: 1.05; letter-spacing: -.02em; text-shadow: 2px 2px 0 var(--fundo); }
 .musculo { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: opacity .18s ease-out; }
 .tem-escolha .musculo:not(.escolhido) { opacity: .48; }
 .musculo.pulso { animation: pulso-musculo .22s cubic-bezier(.2, .9, .3, 1); }
